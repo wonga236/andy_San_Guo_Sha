@@ -21,6 +21,10 @@
  -webkit-tap-highlight-color: transparent;
  user-select: none;
  }
+ input, textarea, select {
+ user-select: text;
+ -webkit-user-select: text;
+ }
  html, body {
  margin: 0;
  padding: 0;
@@ -799,16 +803,23 @@
  <line x1="130" y1="106" x2="74.6" y2="138" />
  <line x1="130" y1="106" x2="74.6" y2="74" />
  </g>
+ <!-- Ring Scale Labels (5, 4, 3, 2) -->
+ <g fill="#8a7758" font-size="6.2" text-anchor="start" pointer-events="none">
+ <text x="133" y="45">5</text>
+ <text x="133" y="61">4</text>
+ <text x="133" y="77">3</text>
+ <text x="133" y="93">2</text>
+ </g>
  <!-- Data Polygon -->
- <polygon id="radar-data-polygon" points="130,56.1 178.8,77.8 181.0,135.4 130,158.5 87.9,130.3 80.1,77.2" fill="url(#radarFill)" stroke="#f2dfaa" stroke-width="1.8" stroke-linejoin="round" />
+ <polygon id="radar-data-polygon" points="130.0,59.6 177.1,78.8 179.9,134.8 130.0,155.6 91.2,128.4 81.5,78.0" fill="url(#radarFill)" stroke="#f2dfaa" stroke-width="1.8" stroke-linejoin="round" />
  <!-- Data Vertex Dots -->
  <g id="radar-data-dots" fill="#fffbeb" stroke="#d4af37" stroke-width="1">
- <circle cx="130" cy="56.1" r="2.8" />
- <circle cx="178.8" cy="77.8" r="2.8" />
- <circle cx="181.0" cy="135.4" r="2.8" />
- <circle cx="130" cy="158.5" r="2.8" />
- <circle cx="87.9" cy="130.3" r="2.8" />
- <circle cx="80.1" cy="77.2" r="2.8" />
+ <circle cx="130.0" cy="59.6" r="2.8" />
+ <circle cx="177.1" cy="78.8" r="2.8" />
+ <circle cx="179.9" cy="134.8" r="2.8" />
+ <circle cx="130.0" cy="155.6" r="2.8" />
+ <circle cx="91.2" cy="128.4" r="2.8" />
+ <circle cx="81.5" cy="78.0" r="2.8" />
  </g>
  <!-- 6 Vertex Medallions matching image.png -->
  <g text-anchor="middle" font-family="'Noto Sans TC', sans-serif">
@@ -816,37 +827,37 @@
  <g class="cursor-pointer" onclick="previewRadarRole('lord')">
  <circle id="radar-role-lord" cx="130" cy="20" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="130" y="21" fill="#f3e5c0" font-size="11" font-weight="800">主公</text>
- <text x="130" y="31" fill="#a89878" font-size="7.5">身份場</text>
+ <text id="radar-sub-lord" x="130" y="31" fill="#d8be82" font-size="7.2" font-weight="700">3.9分</text>
  </g>
  <!-- 忠臣 (Top Right) -->
  <g class="cursor-pointer" onclick="previewRadarRole('loyal')">
  <circle id="radar-role-loyal" cx="218" cy="64" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="218" y="65" fill="#f3e5c0" font-size="11" font-weight="800">忠臣</text>
- <text x="218" y="75" fill="#a89878" font-size="7.5">身份場</text>
+ <text id="radar-sub-loyal" x="218" y="75" fill="#d8be82" font-size="7.2" font-weight="700">4.4分</text>
  </g>
  <!-- 反賊 (Bottom Right) -->
  <g class="cursor-pointer" onclick="previewRadarRole('rebel')">
  <circle id="radar-role-rebel" cx="218" cy="148" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="218" y="149" fill="#f3e5c0" font-size="11" font-weight="800">反賊</text>
- <text x="218" y="159" fill="#a89878" font-size="7.5">身份場</text>
+ <text id="radar-sub-rebel" x="218" y="159" fill="#d8be82" font-size="7.2" font-weight="700">4.6分</text>
  </g>
  <!-- 內奸 (Bottom) -->
  <g class="cursor-pointer" onclick="previewRadarRole('spy')">
  <circle id="radar-role-spy" cx="130" cy="192" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="130" y="193" fill="#f3e5c0" font-size="11" font-weight="800">內奸</text>
- <text x="130" y="203" fill="#a89878" font-size="7.5">身份場</text>
+ <text id="radar-sub-spy" x="130" y="203" fill="#d8be82" font-size="7.2" font-weight="700">4.1分</text>
  </g>
  <!-- 地主 (Bottom Left) -->
  <g class="cursor-pointer" onclick="previewRadarRole('landlord')">
  <circle id="radar-role-landlord" cx="42" cy="148" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="42" y="149" fill="#f3e5c0" font-size="11" font-weight="800">地主</text>
- <text x="42" y="159" fill="#a89878" font-size="7.5">鬥地主</text>
+ <text id="radar-sub-landlord" x="42" y="159" fill="#d8be82" font-size="7.2" font-weight="700">3.8分</text>
  </g>
  <!-- 農民 (Top Left) -->
  <g class="cursor-pointer" onclick="previewRadarRole('farmer')">
  <circle id="radar-role-farmer" cx="42" cy="64" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="42" y="65" fill="#f3e5c0" font-size="11" font-weight="800">農民</text>
- <text x="42" y="75" fill="#a89878" font-size="7.5">鬥地主</text>
+ <text id="radar-sub-farmer" x="42" y="75" fill="#d8be82" font-size="7.2" font-weight="700">4.5分</text>
  </g>
  </g>
  </svg>
@@ -891,6 +902,34 @@
  <button onclick="startGame()" class="w-full py-3 sm:py-3.5 rounded-2xl gold-btn text-base tracking-widest shadow-xl">
  入座開戰
  </button>
+ </div>
+
+ <!-- Bottom: Player Feedback & Admin Portal Link -->
+ <div class="bg-[#111817]/90 gold-border rounded-2xl p-3.5 sm:p-4 mt-2.5 mb-2 space-y-2.5">
+ <div class="flex items-center justify-between gap-2">
+ <div class="flex items-center gap-2">
+ <span class="text-xs sm:text-sm font-bold text-amber-300 tracking-wide">💬 玩家留言與平衡建議</span>
+ <span class="text-[10px] text-stone-400 hidden sm:inline">將直接寫入 Google Sheets 後台</span>
+ </div>
+ <a href="admin.html" target="_blank" rel="noopener" class="text-[11px] text-amber-300/85 hover:text-amber-200 underline underline-offset-2 shrink-0">🔒 管理員後台 ↗</a>
+ </div>
+ <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+ <input id="fb-nickname" type="text" maxlength="24" placeholder="暱稱（選填，預設匿名）" class="sm:col-span-4 bg-black/45 border border-stone-700 focus:border-amber-400 outline-none rounded-xl px-3 py-2 text-xs text-stone-100 placeholder-stone-500" />
+ <select id="fb-category" class="sm:col-span-3 bg-black/45 border border-stone-700 focus:border-amber-400 outline-none rounded-xl px-3 py-2 text-xs text-amber-200">
+ <option value="技能平衡">技能平衡</option>
+ <option value="玩法建議">玩法建議</option>
+ <option value="BUG回報">BUG回報</option>
+ <option value="其他心得">其他心得</option>
+ </select>
+ <div class="sm:col-span-5 text-[10.5px] text-stone-400 flex items-center sm:justify-end">
+ 歡迎分享對【浪人】技能、AI 對戰或新模式的建議
+ </div>
+ </div>
+ <textarea id="fb-message" rows="2" maxlength="500" placeholder="請輸入您的建議、Bug 回報或實戰心得（最多 500 字）..." class="w-full bg-black/45 border border-stone-700 focus:border-amber-400 outline-none rounded-xl px-3 py-2 text-xs text-stone-100 placeholder-stone-500 resize-y"></textarea>
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+ <span id="fb-status" class="text-[11px] text-stone-400 min-h-[16px]"></span>
+ <button id="fb-submit-btn" type="button" onclick="submitPlayerFeedback()" class="px-5 py-2 rounded-xl gold-btn text-xs tracking-wider shrink-0">送出留言建議</button>
+ </div>
  </div>
  </div>
 
@@ -1106,15 +1145,15 @@ const appConfig = {
 // 部署 google_sheets_backend.gs 為 Google Apps Script Web App 後，將產生的 /exec 網址貼入此處：
 const STATS_API_URL = 'https://script.google.com/macros/s/AKfycbzux9ntlCgUh2vzyyB_zKBPlUkUFLwEQ-OJRA8my1cbFGUYj6EdzM90hT9zi_VZPiYopw/exec';
 
-const STATS_CACHE_KEY = 'sgs_langren_stats_cache_v1';
+const STATS_CACHE_KEY = 'sgs_langren_stats_cache_v2';
 const STATS_LOCAL_KEY = 'sgs_langren_local_records_v1';
 const STATS_QUEUE_KEY = 'sgs_langren_pending_queue_v1';
 const STATS_API_OVERRIDE_KEY = 'sgs_langren_stats_api';
 const STATS_PLAYER_ID_KEY = 'sgs_langren_player_id_v1';
 
-const PRIOR_ROLE_WEIGHT = 12;
+const PRIOR_ROLE_WEIGHT = 5;
 const PRIOR_POWER_SCORE = 4.35;
-const PRIOR_POWER_WEIGHT = 20;
+const PRIOR_POWER_WEIGHT = 12;
 
 const RADAR_ORDER = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer'];
 const ALL_STATS_ROLES = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer', 'rank2v2'];
@@ -1272,6 +1311,69 @@ let strategyState = {
  stats: computeStatsFromBuckets({}, { guiren: 0, guli: 0, none: 0 })
 };
 
+function rehydrateCloudStats(rawStats) {
+ if (!rawStats || !rawStats.roles) return rawStats;
+ if (rawStats.schemaVersion === 2) return rawStats;
+ let totalGames = 0;
+ let totalWins = 0;
+ let weightedEmpiricalSum = 0;
+ const roles = {};
+ for (const key of ALL_STATS_ROLES) {
+ const meta = STRATEGY_ROLE_META[key];
+ const src = rawStats.roles[key] || {};
+ const games = Number(src.games) || 0;
+ const wins = Number(src.wins) || 0;
+ let score = meta.prior;
+ let empirical = src.empiricalScore;
+ if (games > 0) {
+ if (typeof empirical !== 'number' || !isFinite(empirical)) {
+ empirical = calcEmpiricalScore(
+ games,
+ wins,
+ (Number(src.avgDamage) || 0) * games,
+ (Number(src.avgAssists) || 0) * games,
+ (Number(src.avgKills) || 0) * games,
+ meta
+ );
+ }
+ score = round2Num(clampNum((PRIOR_ROLE_WEIGHT * meta.prior + games * empirical) / (PRIOR_ROLE_WEIGHT + games), 1.0, 5.0));
+ totalGames += games;
+ totalWins += wins;
+ weightedEmpiricalSum += games * empirical;
+ }
+ roles[key] = {
+ label: src.label || meta.label,
+ modeLabel: src.modeLabel || meta.modeLabel,
+ prior: meta.prior,
+ games,
+ wins,
+ winRate: games > 0 ? round2Num(wins / games) : null,
+ expWin: typeof src.expWin === 'number' ? src.expWin : meta.expWin,
+ avgDamage: Number(src.avgDamage) || 0,
+ avgAssists: Number(src.avgAssists) || 0,
+ avgKills: Number(src.avgKills) || 0,
+ avgRounds: Number(src.avgRounds) || 0,
+ empiricalScore: typeof empirical === 'number' ? round2Num(empirical) : null,
+ score
+ };
+ }
+ const powerRaw = (PRIOR_POWER_WEIGHT * PRIOR_POWER_SCORE + weightedEmpiricalSum) / (PRIOR_POWER_WEIGHT + totalGames);
+ const powerScore = round2Num(clampNum(powerRaw, 1.0, 5.0));
+ const powerStars = clampNum(Math.round(powerScore * 2) / 2, 1.0, 5.0);
+ return {
+ schemaVersion: 2,
+ totalGames,
+ totalWins,
+ overallWinRate: totalGames > 0 ? round2Num(totalWins / totalGames) : null,
+ powerScore,
+ powerStars,
+ feedbackCount: rawStats.feedbackCount || 0,
+ missions: rawStats.missions || { guiren: 0, guli: 0, none: 0 },
+ roles,
+ updatedAt: rawStats.updatedAt || ''
+ };
+}
+
 function initStrategyState() {
  const apiUrl = getStatsApiUrl();
  if (apiUrl) {
@@ -1280,7 +1382,7 @@ function initStrategyState() {
  if (cached) {
  const parsed = JSON.parse(cached);
  if (parsed && parsed.roles && typeof parsed.powerScore === 'number') {
- strategyState = { source: 'cloud', stats: parsed };
+ strategyState = { source: 'cloud', stats: rehydrateCloudStats(parsed) };
  return;
  }
  }
@@ -1301,7 +1403,8 @@ function buildRadarSvgData(stats) {
  const meta = STRATEGY_ROLE_META[role];
  const roleStats = stats && stats.roles && stats.roles[role];
  const score = roleStats && typeof roleStats.score === 'number' ? roleStats.score : meta.prior;
- const r = (clampNum(score, 0.5, 5.0) / 5.0) * maxR;
+ // Ring mapping: 2.0 -> r=16, 3.0 -> r=32, 4.0 -> r=48, 5.0 -> r=64
+ const r = clampNum(16 * (clampNum(score, 1.0, 5.0) - 1.0), 6, maxR);
  const rad = (meta.angleDeg * Math.PI) / 180;
  const x = (cx + r * Math.cos(rad)).toFixed(1);
  const y = (cy + r * Math.sin(rad)).toFixed(1);
@@ -1325,6 +1428,16 @@ function renderStrategyGuide() {
  const { pointsStr, dots } = buildRadarSvgData(stats);
  polyEl.setAttribute('points', pointsStr);
  dotsEl.innerHTML = dots.map(d => `<circle cx="${d.x}" cy="${d.y}" r="2.8" />`).join('');
+ }
+
+ for (const role of RADAR_ORDER) {
+ const subEl = document.getElementById('radar-sub-' + role);
+ if (subEl) {
+ const roleStats = stats && stats.roles && stats.roles[role];
+ const sc = roleStats && typeof roleStats.score === 'number' ? roleStats.score : STRATEGY_ROLE_META[role].prior;
+ subEl.textContent = sc.toFixed(1) + '分';
+ subEl.setAttribute('fill', '#d8be82');
+ }
  }
 
  if (starsEl) {
@@ -1450,15 +1563,17 @@ async function syncCloudStatsOnLoad() {
  if (resp.ok) {
  const data = await resp.json();
  if (data && data.ok && data.stats && data.stats.roles) {
- strategyState = { source: 'cloud', stats: data.stats };
- safeStorageSet(STATS_CACHE_KEY, JSON.stringify(data.stats));
+ const normalized = rehydrateCloudStats(data.stats);
+ strategyState = { source: 'cloud', stats: normalized };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(normalized));
  renderStrategyGuide();
  return;
  }
  }
  if (flushedStats && flushedStats.roles) {
- strategyState = { source: 'cloud', stats: flushedStats };
- safeStorageSet(STATS_CACHE_KEY, JSON.stringify(flushedStats));
+ const normalized = rehydrateCloudStats(flushedStats);
+ strategyState = { source: 'cloud', stats: normalized };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(normalized));
  renderStrategyGuide();
  }
  } catch (e) {
@@ -1472,6 +1587,7 @@ async function submitMatchResult(win) {
  const mr = String((game.stats && game.stats.missionResult) || '');
  const mission = mr.includes('歸仁') ? 'guiren' : (mr.includes('孤戾') ? 'guli' : 'none');
  const payload = {
+ action: 'record',
  matchId: game.matchId || createMatchId(),
  mode: game.mode,
  role: human.role,
@@ -1516,12 +1632,13 @@ async function submitMatchResult(win) {
  try {
  const res = await postTelemetryPayload(apiUrl, payload);
  if (res && res.ok && res.stats && res.stats.roles) {
- strategyState = { source: 'cloud', stats: res.stats };
- safeStorageSet(STATS_CACHE_KEY, JSON.stringify(res.stats));
+ const normalized = rehydrateCloudStats(res.stats);
+ strategyState = { source: 'cloud', stats: normalized };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(normalized));
  renderStrategyGuide();
  if (syncEl) {
  syncEl.className = 'text-[11px] text-emerald-400 min-h-[16px]';
- syncEl.textContent = `✓ 已同步至 Google Sheets（全服累計 ${res.stats.totalGames} 局）`;
+ syncEl.textContent = `✓ 已同步至 Google Sheets（全服累計 ${normalized.totalGames} 局）`;
  }
  return;
  }
@@ -1536,6 +1653,83 @@ async function submitMatchResult(win) {
  syncEl.className = 'text-[11px] text-amber-400/80 min-h-[16px]';
  syncEl.textContent = '⚠ 雲端同步暫時失敗，已暫存本機將於下次自動補傳';
  }
+ }
+}
+
+let lastFeedbackSentAt = 0;
+async function submitPlayerFeedback() {
+ if (typeof document === 'undefined') return;
+ const nickEl = document.getElementById('fb-nickname');
+ const catEl = document.getElementById('fb-category');
+ const msgEl = document.getElementById('fb-message');
+ const statusEl = document.getElementById('fb-status');
+ const btnEl = document.getElementById('fb-submit-btn');
+
+ const message = msgEl ? msgEl.value.trim() : '';
+ if (!message) {
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-amber-300 min-h-[16px]';
+ statusEl.textContent = '請先輸入想留下的建議或心得內容';
+ }
+ if (msgEl) msgEl.focus();
+ return;
+ }
+ const now = Date.now();
+ if (now - lastFeedbackSentAt < 5000) {
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-amber-300 min-h-[16px]';
+ statusEl.textContent = '請稍候幾秒後再送出下一則留言';
+ }
+ return;
+ }
+
+ const apiUrl = getStatsApiUrl();
+ if (!apiUrl) {
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-red-400 min-h-[16px]';
+ statusEl.textContent = '尚未設定 Google Sheets API 網址，無法送出留言';
+ }
+ return;
+ }
+
+ const payload = {
+ action: 'feedback',
+ feedbackId: 'fb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+ nickname: (nickEl && nickEl.value.trim()) ? nickEl.value.trim().slice(0, 24) : '匿名玩家',
+ category: catEl ? catEl.value : '玩法建議',
+ message: message.slice(0, 500),
+ playerId: getOrCreateAnonPlayerId()
+ };
+
+ if (btnEl) { btnEl.disabled = true; btnEl.textContent = '傳送中...'; }
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-amber-300/80 min-h-[16px]';
+ statusEl.textContent = '正在寫入 Google Sheets...';
+ }
+ try {
+ const res = await postTelemetryPayload(apiUrl, payload);
+ if (res && res.ok) {
+ lastFeedbackSentAt = Date.now();
+ if (msgEl) msgEl.value = '';
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-emerald-400 min-h-[16px]';
+ statusEl.textContent = '✓ 感謝回饋！您的留言已寫入 Google Sheets';
+ }
+ } else if (res && res.error === 'Invalid mode') {
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-amber-400 min-h-[16px]';
+ statusEl.textContent = '⚠ 後端 Apps Script 尚未更新部署版本，請更新部署後再試';
+ }
+ } else {
+ throw new Error((res && res.error) || '送出失敗');
+ }
+ } catch (err) {
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-red-400 min-h-[16px]';
+ statusEl.textContent = '⚠ 留言傳送失敗：' + (err && err.message ? err.message : '請稍後再試');
+ }
+ } finally {
+ if (btnEl) { btnEl.disabled = false; btnEl.textContent = '送出留言建議'; }
  }
 }
 

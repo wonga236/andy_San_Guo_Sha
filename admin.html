@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>三國殺【浪人】管理員後台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #d4af37;
+      --gold-bright: #f5d97e;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: #091210;
+      color: #f3efe4;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+    .font-serif-tc { font-family: 'Noto Serif TC', serif; }
+    .sgs-table-bg {
+      background:
+        radial-gradient(ellipse at 50% 25%, rgba(22, 66, 56, 0.78) 0%, rgba(11, 31, 28, 0.94) 55%, rgba(12, 10, 9, 0.98) 100%),
+        repeating-linear-gradient(45deg, rgba(212,175,55,0.025) 0px, rgba(212,175,55,0.025) 2px, transparent 2px, transparent 10px);
+    }
+    .gold-border {
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(212, 175, 55, 0.08);
+    }
+    .gold-btn {
+      background: linear-gradient(180deg, #ebd078 0%, #b88b24 100%);
+      color: #1c1406;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(212, 175, 55, 0.35), inset 0 1px 0 rgba(255,255,255,0.5);
+    }
+    .gold-btn:active:not(:disabled) { transform: scale(0.97); }
+    .dark-btn {
+      background: linear-gradient(180deg, #272b36 0%, #151820 100%);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      color: #e8e2d2;
+    }
+    .dark-btn:active:not(:disabled) { transform: scale(0.97); }
+    .cap-panel {
+      background: linear-gradient(180deg, rgba(44, 37, 29, 0.96) 0%, rgba(25, 21, 16, 0.98) 100%);
+      border: 1.5px solid #8c7343;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.7), inset 0 0 18px rgba(212,175,55,0.08);
+    }
+    .admin-tab-active {
+      background: linear-gradient(180deg, #9a3412 0%, #7c2d12 100%);
+      color: #fef3c7;
+      border-color: #f59e0b;
+    }
+    .admin-tab-idle {
+      background: rgba(0, 0, 0, 0.35);
+      color: #b7a685;
+      border-color: rgba(140, 115, 67, 0.35);
+    }
+    .admin-tab-idle:hover { color: #f3e5c0; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="sgs-table-bg">
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center px-4 py-8">
+    <div class="w-full max-w-sm bg-[#111817]/95 gold-border rounded-2xl p-6 space-y-5">
+      <div class="text-center space-y-1">
+        <div class="inline-block px-3 py-0.5 rounded-full text-[11px] tracking-widest bg-amber-950/70 text-amber-300 border border-amber-500/40">
+          三國殺大陸移動版・數據後台
+        </div>
+        <h1 class="font-serif-tc text-2xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-400 to-amber-600">
+          浪人・管理員登入
+        </h1>
+        <p class="text-xs text-stone-400">帳號與密碼由 Google Sheets「管理員帳號」分頁即時驗證</p>
+      </div>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3.5">
+        <div>
+          <label for="login-username" class="block text-xs font-bold text-amber-300 mb-1">管理員帳號</label>
+          <input id="login-username" type="text" autocomplete="username" required placeholder="請輸入管理員帳號" class="w-full bg-black/50 border border-stone-700 focus:border-amber-400 outline-none rounded-xl px-3.5 py-2.5 text-sm text-stone-100 placeholder-stone-500" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-bold text-amber-300 mb-1">管理員密碼</label>
+          <div class="relative">
+            <input id="login-password" type="password" autocomplete="current-password" required placeholder="請輸入密碼" class="w-full bg-black/50 border border-stone-700 focus:border-amber-400 outline-none rounded-xl px-3.5 py-2.5 pr-16 text-sm text-stone-100 placeholder-stone-500" />
+            <button type="button" onclick="togglePasswordVis()" id="btn-toggle-pw" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-amber-300/80 hover:text-amber-200 px-2 py-1">顯示</button>
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden text-xs text-red-300 bg-red-950/50 border border-red-500/40 rounded-xl px-3 py-2 leading-relaxed"></div>
+
+        <button id="login-submit-btn" type="submit" class="w-full py-2.5 rounded-xl gold-btn text-sm tracking-widest">
+          登入後台
+        </button>
+      </form>
+
+      <div class="pt-2 border-t border-stone-800 flex items-center justify-between text-xs text-stone-400">
+        <a href="index.html" class="hover:text-amber-300 transition">← 返回遊戲主頁</a>
+        <span id="login-session-hint" class="text-[11px] text-stone-500">12 小時工作階段保護</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN DASHBOARD SCREEN ==================== -->
+  <div id="dashboard-screen" class="hidden min-h-screen max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+    <!-- Top Header -->
+    <header class="bg-[#111817]/95 gold-border rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="font-serif-tc text-xl sm:text-2xl font-black tracking-wider text-amber-300">《三國殺・浪人》管理員後台</h1>
+          <span id="admin-user-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-950/70 border border-emerald-500/40 text-emerald-300">已登入</span>
+        </div>
+        <p id="admin-updated-at" class="text-xs text-stone-400 mt-1">正在載入最新資料...</p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <a id="btn-open-sheet" href="#" target="_blank" rel="noopener" class="hidden px-3 py-1.5 rounded-xl dark-btn text-xs hover:border-amber-400 transition">📄 Google Sheet ↗</a>
+        <button id="btn-refresh-admin" type="button" onclick="refreshAdminData()" class="px-3 py-1.5 rounded-xl dark-btn text-xs hover:border-amber-400 transition">🔄 重新整理</button>
+        <a href="index.html" class="px-3 py-1.5 rounded-xl dark-btn text-xs hover:border-amber-400 transition">🎮 遊戲主頁</a>
+        <button type="button" onclick="adminLogout()" class="px-3 py-1.5 rounded-xl bg-red-950/70 border border-red-500/40 text-red-200 text-xs font-bold hover:bg-red-900/70 transition">登出</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="grid grid-cols-3 gap-2">
+      <button type="button" id="nav-tab-overview" onclick="switchAdminTab('overview')" class="py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition admin-tab-active">
+        📊 攻略評分總覽
+      </button>
+      <button type="button" id="nav-tab-matches" onclick="switchAdminTab('matches')" class="py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition admin-tab-idle">
+        ⚔️ 對局紀錄 <span id="tab-badge-matches" class="ml-1 text-[11px] opacity-80">(0)</span>
+      </button>
+      <button type="button" id="nav-tab-feedback" onclick="switchAdminTab('feedback')" class="py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition admin-tab-idle">
+        💬 玩家留言 <span id="tab-badge-feedback" class="ml-1 text-[11px] opacity-80">(0)</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="space-y-4">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-[#111817]/90 gold-border rounded-2xl p-3.5">
+          <div class="text-xs text-stone-400">累計對局數</div>
+          <div id="kpi-total-games" class="text-2xl font-black text-amber-300 mt-1">0</div>
+          <div id="kpi-total-wins" class="text-[11px] text-stone-400 mt-0.5">總勝場 0 局</div>
+        </div>
+        <div class="bg-[#111817]/90 gold-border rounded-2xl p-3.5">
+          <div class="text-xs text-stone-400">全模式整體勝率</div>
+          <div id="kpi-overall-wr" class="text-2xl font-black text-emerald-300 mt-1">-</div>
+          <div class="text-[11px] text-stone-400 mt-0.5">含軍八 / 鬥地主 / 2v2排位</div>
+        </div>
+        <div class="bg-[#111817]/90 gold-border rounded-2xl p-3.5">
+          <div class="text-xs text-stone-400">動態強力指數</div>
+          <div class="flex items-center gap-2 mt-1.5">
+            <div id="admin-power-diamonds" class="flex items-center gap-1"></div>
+            <span id="kpi-power-score" class="text-lg font-black text-amber-300">4.4</span>
+          </div>
+          <div class="text-[11px] text-stone-400 mt-1">依基準勝率與貢獻貝氏平滑計算</div>
+        </div>
+        <div class="bg-[#111817]/90 gold-border rounded-2xl p-3.5">
+          <div class="text-xs text-stone-400">【擇途】使命 & 留言</div>
+          <div id="kpi-missions" class="text-sm font-bold text-stone-100 mt-1.5">歸仁 0 / 孤戾 0</div>
+          <div id="kpi-feedback-count" class="text-[11px] text-amber-300/80 mt-1">玩家留言 0 則</div>
+        </div>
+      </div>
+
+      <!-- Radar + Table Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Radar Card -->
+        <div class="lg:col-span-4 cap-panel p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-[#dccaa5]">身份適性六角雷達圖</span>
+            <span class="text-[10px] text-amber-300/80">刻度 2～5 分</span>
+          </div>
+          <div class="flex items-center justify-center my-2">
+            <svg viewBox="0 0 260 214" class="w-full max-w-[270px] select-none" aria-label="後台身份適性雷達圖">
+              <defs>
+                <linearGradient id="adminRadarFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f2dfaa" stop-opacity="0.48" />
+                  <stop offset="100%" stop-color="#a8905e" stop-opacity="0.28" />
+                </linearGradient>
+              </defs>
+              <polygon points="130,42 185.4,74 185.4,138 130,170 74.6,138 74.6,74" fill="rgba(0,0,0,0.22)" stroke="#685944" stroke-width="1" />
+              <polygon points="130,58 171.6,82 171.6,130 130,154 88.4,130 88.4,82" fill="none" stroke="#5b4e3c" stroke-width="0.9" />
+              <polygon points="130,74 157.7,90 157.7,122 130,138 102.3,122 102.3,90" fill="none" stroke="#5b4e3c" stroke-width="0.9" />
+              <polygon points="130,90 143.9,98 143.9,114 130,122 116.1,114 116.1,98" fill="none" stroke="#5b4e3c" stroke-width="0.9" />
+              <g stroke="#5b4e3c" stroke-width="0.9">
+                <line x1="130" y1="106" x2="130" y2="42" />
+                <line x1="130" y1="106" x2="185.4" y2="74" />
+                <line x1="130" y1="106" x2="185.4" y2="138" />
+                <line x1="130" y1="106" x2="130" y2="170" />
+                <line x1="130" y1="106" x2="74.6" y2="138" />
+                <line x1="130" y1="106" x2="74.6" y2="74" />
+              </g>
+              <g fill="#8a7758" font-size="6.2" text-anchor="start">
+                <text x="133" y="45">5</text>
+                <text x="133" y="61">4</text>
+                <text x="133" y="77">3</text>
+                <text x="133" y="93">2</text>
+              </g>
+              <polygon id="admin-radar-poly" points="130.0,59.6 177.1,78.8 179.9,134.8 130.0,155.6 91.2,128.4 81.5,78.0" fill="url(#adminRadarFill)" stroke="#f2dfaa" stroke-width="1.8" stroke-linejoin="round" />
+              <g id="admin-radar-dots" fill="#fffbeb" stroke="#d4af37" stroke-width="1"></g>
+              <g text-anchor="middle" font-family="'Noto Sans TC', sans-serif">
+                <circle cx="130" cy="20" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
+                <text x="130" y="21" fill="#f3e5c0" font-size="11" font-weight="800">主公</text>
+                <text id="admin-radar-sub-lord" x="130" y="31" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
+
+                <circle cx="218" cy="64" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
+                <text x="218" y="65" fill="#f3e5c0" font-size="11" font-weight="800">忠臣</text>
+                <text id="admin-radar-sub-loyal" x="218" y="75" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
+
+                <circle cx="218" cy="148" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
+                <text x="218" y="149" fill="#f3e5c0" font-size="11" font-weight="800">反賊</text>
+                <text id="admin-radar-sub-rebel" x="218" y="159" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
+
+                <circle cx="130" cy="192" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
+                <text x="130" y="193" fill="#f3e5c0" font-size="11" font-weight="800">內奸</text>
+                <text id="admin-radar-sub-spy" x="130" y="203" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
+
+                <circle cx="42" cy="148" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
+                <text x="42" y="149" fill="#f3e5c0" font-size="11" font-weight="800">地主</text>
+                <text id="admin-radar-sub-landlord" x="42" y="159" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
+
+                <circle cx="42" cy="64" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
+                <text x="42" y="65" fill="#f3e5c0" font-size="11" font-weight="800">農民</text>
+                <text id="admin-radar-sub-farmer" x="42" y="75" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
+              </g>
+            </svg>
+          </div>
+          <div class="text-[11px] text-stone-400 border-t border-[#4b3e2e] pt-2 text-center">
+            內環至外環對應 2.0 / 3.0 / 4.0 / 5.0 分
+          </div>
+        </div>
+
+        <!-- Role Score Table -->
+        <div class="lg:col-span-8 bg-[#111817]/90 gold-border rounded-2xl p-4 overflow-x-auto">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-amber-300">各身份與模式詳細數據</h2>
+            <span class="text-[11px] text-stone-400">已套用基準勝率與貝氏平滑</span>
+          </div>
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-stone-700 text-stone-300">
+                <th class="py-2 pr-3">模式・身份</th>
+                <th class="py-2 px-2 text-right">場次</th>
+                <th class="py-2 px-2 text-right">勝場</th>
+                <th class="py-2 px-2 text-right">實戰勝率</th>
+                <th class="py-2 px-2 text-right">期望勝率</th>
+                <th class="py-2 px-2 text-right">場均傷害</th>
+                <th class="py-2 px-2 text-right">場均輔助</th>
+                <th class="py-2 px-2 text-right">場均擊殺</th>
+                <th class="py-2 px-2 text-right">實戰純分</th>
+                <th class="py-2 pl-2 text-right text-amber-300">動態評分</th>
+              </tr>
+            </thead>
+            <tbody id="overview-role-tbody" class="divide-y divide-stone-800/80 text-stone-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MATCHES -->
+    <section id="tab-matches" class="hidden space-y-3">
+      <div class="bg-[#111817]/90 gold-border rounded-2xl p-3.5 flex flex-wrap items-center gap-2.5">
+        <select id="filter-match-mode" onchange="renderMatchesTable()" class="bg-black/50 border border-stone-700 rounded-xl px-3 py-1.5 text-xs text-amber-200 outline-none">
+          <option value="">全部模式</option>
+          <option value="軍八">軍八</option>
+          <option value="鬥地主">鬥地主</option>
+          <option value="排位賽">排位賽</option>
+        </select>
+        <select id="filter-match-result" onchange="renderMatchesTable()" class="bg-black/50 border border-stone-700 rounded-xl px-3 py-1.5 text-xs text-amber-200 outline-none">
+          <option value="">全部勝負</option>
+          <option value="勝">僅看勝利</option>
+          <option value="敗">僅看敗北</option>
+        </select>
+        <input id="filter-match-search" oninput="renderMatchesTable()" type="text" placeholder="搜尋身份、使命、對局ID或玩家ID..." class="flex-1 min-w-[180px] bg-black/50 border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-1.5 text-xs text-stone-100 outline-none placeholder-stone-500" />
+        <span id="matches-count-label" class="text-xs text-stone-400 ml-auto">共 0 筆</span>
+      </div>
+
+      <div class="bg-[#111817]/90 gold-border rounded-2xl p-3 sm:p-4 overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse min-w-[740px]">
+          <thead>
+            <tr class="border-b border-stone-700 text-stone-300">
+              <th class="py-2 pr-3">時間 (HKT)</th>
+              <th class="py-2 px-2">模式</th>
+              <th class="py-2 px-2">身份</th>
+              <th class="py-2 px-2">勝負</th>
+              <th class="py-2 px-2 text-right">輪數</th>
+              <th class="py-2 px-2">【擇途】使命</th>
+              <th class="py-2 px-2 text-right">傷害 / 輔助 / 擊殺</th>
+              <th class="py-2 pl-2">對局 / 玩家匿名ID</th>
+            </tr>
+          </thead>
+          <tbody id="matches-tbody" class="divide-y divide-stone-800/80 text-stone-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: FEEDBACK -->
+    <section id="tab-feedback" class="hidden space-y-3">
+      <div class="bg-[#111817]/90 gold-border rounded-2xl p-3.5 flex flex-wrap items-center gap-2.5">
+        <select id="filter-fb-cat" onchange="renderFeedbackList()" class="bg-black/50 border border-stone-700 rounded-xl px-3 py-1.5 text-xs text-amber-200 outline-none">
+          <option value="">全部分類</option>
+          <option value="技能平衡">技能平衡</option>
+          <option value="玩法建議">玩法建議</option>
+          <option value="BUG回報">BUG回報</option>
+          <option value="其他心得">其他心得</option>
+        </select>
+        <input id="filter-fb-search" oninput="renderFeedbackList()" type="text" placeholder="搜尋玩家暱稱或留言內容..." class="flex-1 min-w-[180px] bg-black/50 border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-1.5 text-xs text-stone-100 outline-none placeholder-stone-500" />
+        <span id="feedback-count-label" class="text-xs text-stone-400 ml-auto">共 0 則</span>
+      </div>
+
+      <div id="feedback-list-container" class="space-y-2.5"></div>
+    </section>
+  </div>
+
+<script>
+const STATS_API_URL = 'https://script.google.com/macros/s/AKfycbzux9ntlCgUh2vzyyB_zKBPlUkUFLwEQ-OJRA8my1cbFGUYj6EdzM90hT9zi_VZPiYopw/exec';
+const ADMIN_TOKEN_KEY = 'sgs_langren_admin_token_v1';
+const STATS_API_OVERRIDE_KEY = 'sgs_langren_stats_api';
+
+const ALL_ROLE_ORDER = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer', 'rank2v2'];
+const RADAR_META = [
+  { key: 'lord', angleDeg: -90 },
+  { key: 'loyal', angleDeg: -30 },
+  { key: 'rebel', angleDeg: 30 },
+  { key: 'spy', angleDeg: 90 },
+  { key: 'landlord', angleDeg: 150 },
+  { key: 'farmer', angleDeg: 210 }
+];
+
+let adminState = {
+  token: '',
+  adminUser: '',
+  stats: null,
+  matches: [],
+  feedbacks: [],
+  totalMatchRows: 0,
+  totalFeedbackRows: 0,
+  sheetUrl: ''
+};
+
+function isValidAppsScriptUrl(url) {
+  return typeof url === 'string' && /^https:\/\/script\.google\.com\/macros\/s\/[^/\s]+\/exec(\?.*)?$/.test(url.trim());
+}
+
+function getStatsApiUrl() {
+  try {
+    if (typeof window !== 'undefined' && window.location && window.location.search) {
+      const qp = new URLSearchParams(window.location.search).get('statsApi');
+      if (qp && isValidAppsScriptUrl(qp)) return qp.trim();
+    }
+  } catch (e) {}
+  if (isValidAppsScriptUrl(STATS_API_URL)) return STATS_API_URL.trim();
+  try {
+    const saved = localStorage.getItem(STATS_API_OVERRIDE_KEY);
+    if (saved && isValidAppsScriptUrl(saved)) return saved.trim();
+  } catch (e) {}
+  return '';
+}
+
+function safeSessionGet(key) {
+  try { return typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(key) : null; } catch (e) { return null; }
+}
+function safeSessionSet(key, val) {
+  try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, val); } catch (e) {}
+}
+function safeSessionRemove(key) {
+  try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(key); } catch (e) {}
+}
+
+function escapeHtml(str) {
+  return String(str === null || str === undefined ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function clampNum(val, minVal, maxVal) {
+  return Math.max(minVal, Math.min(maxVal, val));
+}
+
+async function postAdminRequest(payload) {
+  const apiUrl = getStatsApiUrl();
+  if (!apiUrl) throw new Error('尚未設定 Google Sheets API 網址');
+  const resp = await fetch(apiUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    redirect: 'follow'
+  });
+  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  return await resp.json();
+}
+
+function togglePasswordVis() {
+  const pwEl = document.getElementById('login-password');
+  const btn = document.getElementById('btn-toggle-pw');
+  if (!pwEl || !btn) return;
+  if (pwEl.type === 'password') {
+    pwEl.type = 'text';
+    btn.textContent = '隱藏';
+  } else {
+    pwEl.type = 'password';
+    btn.textContent = '顯示';
+  }
+}
+
+function showLoginError(msg) {
+  const errEl = document.getElementById('login-error');
+  if (!errEl) return;
+  if (!msg) {
+    errEl.classList.add('hidden');
+    errEl.textContent = '';
+  } else {
+    errEl.classList.remove('hidden');
+    errEl.textContent = msg;
+  }
+}
+
+async function handleAdminLogin(ev) {
+  if (ev) ev.preventDefault();
+  const userEl = document.getElementById('login-username');
+  const passEl = document.getElementById('login-password');
+  const btnEl = document.getElementById('login-submit-btn');
+
+  const username = userEl ? userEl.value.trim() : '';
+  const password = passEl ? passEl.value : '';
+  showLoginError('');
+
+  if (!username || !password) {
+    showLoginError('請輸入帳號與密碼');
+    return;
+  }
+
+  if (btnEl) { btnEl.disabled = true; btnEl.textContent = '驗證中...'; }
+  try {
+    const res = await postAdminRequest({ action: 'adminLogin', username, password });
+    if (res && res.ok && res.token) {
+      safeSessionSet(ADMIN_TOKEN_KEY, res.token);
+      applyDashboardData(res, res.token);
+      if (passEl) passEl.value = '';
+    } else if (res && res.error === 'Invalid mode') {
+      showLoginError('後端 Apps Script 尚未更新部署版本（請將 google_sheets_backend.gs 更新貼上並發佈新版本後再登入）。');
+    } else {
+      showLoginError((res && res.error) || '帳號或密碼錯誤');
+    }
+  } catch (err) {
+    showLoginError('連線失敗：' + (err && err.message ? err.message : '請檢查網路與 API 狀態'));
+  } finally {
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = '登入後台'; }
+  }
+}
+
+async function refreshAdminData() {
+  if (!adminState.token) return;
+  const btn = document.getElementById('btn-refresh-admin');
+  if (btn) { btn.disabled = true; btn.textContent = '更新中...'; }
+  try {
+    const res = await postAdminRequest({ action: 'adminData', token: adminState.token });
+    if (res && res.ok) {
+      applyDashboardData(res, adminState.token);
+    } else if (res && res.authExpired) {
+      adminLogout('登入工作階段已過期，請重新登入');
+    } else {
+      alert((res && res.error) || '資料重新整理失敗');
+    }
+  } catch (err) {
+    alert('連線錯誤：' + (err && err.message ? err.message : '請稍後再試'));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 重新整理'; }
+  }
+}
+
+function adminLogout(message) {
+  safeSessionRemove(ADMIN_TOKEN_KEY);
+  adminState.token = '';
+  document.getElementById('dashboard-screen').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  showLoginError(message || '');
+}
+
+function applyDashboardData(res, token) {
+  adminState = {
+    token,
+    adminUser: res.adminUser || 'Admin',
+    stats: res.stats || null,
+    matches: Array.isArray(res.matches) ? res.matches : [],
+    feedbacks: Array.isArray(res.feedbacks) ? res.feedbacks : [],
+    totalMatchRows: Number(res.totalMatchRows) || (Array.isArray(res.matches) ? res.matches.length : 0),
+    totalFeedbackRows: Number(res.totalFeedbackRows) || (Array.isArray(res.feedbacks) ? res.feedbacks.length : 0),
+    sheetUrl: res.sheetUrl || ''
+  };
+
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('dashboard-screen').classList.remove('hidden');
+
+  document.getElementById('admin-user-badge').textContent = '管理員：' + adminState.adminUser;
+  const updated = (adminState.stats && adminState.stats.updatedAt) || '-';
+  document.getElementById('admin-updated-at').textContent = `資料最後更新 (HKT)：${updated}`;
+
+  const sheetBtn = document.getElementById('btn-open-sheet');
+  if (adminState.sheetUrl) {
+    sheetBtn.href = adminState.sheetUrl;
+    sheetBtn.classList.remove('hidden');
+  } else {
+    sheetBtn.classList.add('hidden');
+  }
+
+  document.getElementById('tab-badge-matches').textContent = `(${adminState.totalMatchRows})`;
+  document.getElementById('tab-badge-feedback').textContent = `(${adminState.totalFeedbackRows})`;
+
+  renderOverview();
+  renderMatchesTable();
+  renderFeedbackList();
+}
+
+function switchAdminTab(tab) {
+  const tabs = ['overview', 'matches', 'feedback'];
+  tabs.forEach(t => {
+    const btn = document.getElementById('nav-tab-' + t);
+    const panel = document.getElementById('tab-' + t);
+    if (btn) {
+      btn.className = 'py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition ' + (t === tab ? 'admin-tab-active' : 'admin-tab-idle');
+    }
+    if (panel) panel.classList.toggle('hidden', t !== tab);
+  });
+}
+
+function renderDiamondsHtml(powerStars) {
+  const stars = clampNum(Number(powerStars) || 4.5, 1.0, 5.0);
+  const full = Math.floor(stars);
+  const hasHalf = (stars - full) >= 0.5;
+  let html = '';
+  for (let i = 1; i <= 5; i++) {
+    if (i <= full) {
+      html += '<svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 23,12 12,23 1,12" fill="#eab308" stroke="#fef08a" stroke-width="1.3"/><polygon points="12,1 23,12 12,12" fill="#fde047" opacity="0.65"/></svg>';
+    } else if (hasHalf && i === full + 1) {
+      html += '<svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 12,23 1,12" fill="#eab308"/><polygon points="12,1 23,12 12,23" fill="#6b7280"/><polygon points="12,1 12,12 1,12" fill="#fde047" opacity="0.4"/><polygon points="12,1 23,12 12,23 1,12" fill="none" stroke="#fde047" stroke-width="1.2"/></svg>';
+    } else {
+      html += '<svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 23,12 12,23 1,12" fill="#6b7280" stroke="#9ca3af" stroke-width="1.3"/><polygon points="12,1 23,12 12,12" fill="#9ca3af" opacity="0.4"/></svg>';
+    }
+  }
+  return html;
+}
+
+function renderOverview() {
+  const s = adminState.stats;
+  if (!s) return;
+
+  document.getElementById('kpi-total-games').textContent = s.totalGames || 0;
+  document.getElementById('kpi-total-wins').textContent = `總勝場 ${s.totalWins || 0} 局`;
+  document.getElementById('kpi-overall-wr').textContent = s.overallWinRate !== null && s.overallWinRate !== undefined
+    ? `${Math.round(s.overallWinRate * 100)}%`
+    : '-';
+
+  document.getElementById('admin-power-diamonds').innerHTML = renderDiamondsHtml(s.powerStars);
+  document.getElementById('kpi-power-score').textContent = Number(s.powerScore || 0).toFixed(2);
+
+  const m = s.missions || { guiren: 0, guli: 0, none: 0 };
+  document.getElementById('kpi-missions').textContent = `歸仁 ${m.guiren || 0} / 孤戾 ${m.guli || 0} / 未觸發 ${m.none || 0}`;
+  document.getElementById('kpi-feedback-count').textContent = `玩家留言 ${adminState.totalFeedbackRows} 則`;
+
+  // Radar
+  const cx = 130, cy = 106, maxR = 64;
+  const pts = [];
+  const dots = [];
+  RADAR_META.forEach(item => {
+    const rObj = s.roles && s.roles[item.key];
+    const score = rObj && typeof rObj.score === 'number' ? rObj.score : 4.0;
+    const r = clampNum(16 * (clampNum(score, 1.0, 5.0) - 1.0), 6, maxR);
+    const rad = (item.angleDeg * Math.PI) / 180;
+    const x = (cx + r * Math.cos(rad)).toFixed(1);
+    const y = (cy + r * Math.sin(rad)).toFixed(1);
+    pts.push(`${x},${y}`);
+    dots.push(`<circle cx="${x}" cy="${y}" r="2.8" />`);
+    const subEl = document.getElementById('admin-radar-sub-' + item.key);
+    if (subEl) subEl.textContent = score.toFixed(1) + '分';
+  });
+  document.getElementById('admin-radar-poly').setAttribute('points', pts.join(' '));
+  document.getElementById('admin-radar-dots').innerHTML = dots.join('');
+
+  // Role table
+  const tbody = document.getElementById('overview-role-tbody');
+  tbody.innerHTML = ALL_ROLE_ORDER.map(key => {
+    const r = s.roles && s.roles[key];
+    if (!r) return '';
+    const wr = r.winRate !== null && r.winRate !== undefined ? `${Math.round(r.winRate * 100)}%` : '-';
+    const expWr = `${Math.round((r.expWin || 0) * 100)}%`;
+    const emp = r.empiricalScore !== null && r.empiricalScore !== undefined ? Number(r.empiricalScore).toFixed(2) : '-';
+    return `
+      <tr class="hover:bg-white/5">
+        <td class="py-2 pr-3 font-bold">${escapeHtml(r.modeLabel)}・${escapeHtml(r.label)}</td>
+        <td class="py-2 px-2 text-right">${r.games || 0}</td>
+        <td class="py-2 px-2 text-right">${r.wins || 0}</td>
+        <td class="py-2 px-2 text-right">${wr}</td>
+        <td class="py-2 px-2 text-right text-stone-400">${expWr}</td>
+        <td class="py-2 px-2 text-right">${r.games > 0 ? Number(r.avgDamage || 0).toFixed(2) : '-'}</td>
+        <td class="py-2 px-2 text-right">${r.games > 0 ? Number(r.avgAssists || 0).toFixed(2) : '-'}</td>
+        <td class="py-2 px-2 text-right">${r.games > 0 ? Number(r.avgKills || 0).toFixed(2) : '-'}</td>
+        <td class="py-2 px-2 text-right text-stone-400">${emp}</td>
+        <td class="py-2 pl-2 text-right font-black text-amber-300">${Number(r.score || 0).toFixed(2)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderMatchesTable() {
+  const modeF = document.getElementById('filter-match-mode').value;
+  const resF = document.getElementById('filter-match-result').value;
+  const kw = document.getElementById('filter-match-search').value.trim().toLowerCase();
+
+  const filtered = adminState.matches.filter(m => {
+    if (modeF && m.mode !== modeF) return false;
+    if (resF && m.result !== resF) return false;
+    if (kw) {
+      const hay = `${m.mode} ${m.role} ${m.mission} ${m.matchId} ${m.playerId} ${m.time}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('matches-count-label').textContent = `顯示 ${filtered.length} / ${adminState.totalMatchRows} 筆`;
+  const tbody = document.getElementById('matches-tbody');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-stone-400">查無符合條件的對局紀錄</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(m => {
+    const isWin = m.result === '勝';
+    const resBadge = isWin
+      ? '<span class="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 font-bold">勝</span>'
+      : '<span class="px-2 py-0.5 rounded bg-red-950/80 border border-red-500/40 text-red-300 font-bold">敗</span>';
+    return `
+      <tr class="hover:bg-white/5">
+        <td class="py-2 pr-3 whitespace-nowrap text-stone-300">${escapeHtml(m.time)}</td>
+        <td class="py-2 px-2 whitespace-nowrap">${escapeHtml(m.mode)}</td>
+        <td class="py-2 px-2 whitespace-nowrap font-bold text-amber-200">${escapeHtml(m.role)}</td>
+        <td class="py-2 px-2 whitespace-nowrap">${resBadge}</td>
+        <td class="py-2 px-2 text-right whitespace-nowrap">第 ${Number(m.rounds) || 0} 輪</td>
+        <td class="py-2 px-2 whitespace-nowrap">${escapeHtml(m.mission)}</td>
+        <td class="py-2 px-2 text-right whitespace-nowrap text-stone-300">${Number(m.damage) || 0} / ${Number(m.assists) || 0} / ${Number(m.kills) || 0}</td>
+        <td class="py-2 pl-2 text-[11px] text-stone-400 font-mono">${escapeHtml(m.matchId)}<br/>${escapeHtml(m.playerId)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderFeedbackList() {
+  const catF = document.getElementById('filter-fb-cat').value;
+  const kw = document.getElementById('filter-fb-search').value.trim().toLowerCase();
+
+  const filtered = adminState.feedbacks.filter(fb => {
+    if (catF && fb.category !== catF) return false;
+    if (kw) {
+      const hay = `${fb.nickname} ${fb.category} ${fb.message} ${fb.playerId} ${fb.time}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('feedback-count-label').textContent = `顯示 ${filtered.length} / ${adminState.totalFeedbackRows} 則`;
+  const box = document.getElementById('feedback-list-container');
+
+  if (filtered.length === 0) {
+    box.innerHTML = '<div class="bg-[#111817]/90 gold-border rounded-2xl p-8 text-center text-xs text-stone-400">目前尚無符合條件的玩家留言</div>';
+    return;
+  }
+
+  box.innerHTML = filtered.map(fb => {
+    let catClass = 'bg-amber-950/80 border-amber-500/40 text-amber-300';
+    if (fb.category === 'BUG回報') catClass = 'bg-red-950/80 border-red-500/40 text-red-300';
+    else if (fb.category === '技能平衡') catClass = 'bg-emerald-950/80 border-emerald-500/40 text-emerald-300';
+    return `
+      <article class="bg-[#111817]/90 gold-border rounded-2xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${catClass}">${escapeHtml(fb.category || '玩法建議')}</span>
+            <span class="text-xs font-bold text-stone-100">${escapeHtml(fb.nickname || '匿名玩家')}</span>
+          </div>
+          <span class="text-[11px] text-stone-400">${escapeHtml(fb.time)}</span>
+        </div>
+        <p class="text-xs sm:text-sm text-stone-200 whitespace-pre-wrap leading-relaxed break-words">${escapeHtml(fb.message)}</p>
+        <div class="text-[10px] text-stone-500 font-mono">ID: ${escapeHtml(fb.feedbackId)} ｜ 玩家: ${escapeHtml(fb.playerId)}</div>
+      </article>
+    `;
+  }).join('');
+}
+
+window.onload = async function() {
+  const existingToken = safeSessionGet(ADMIN_TOKEN_KEY);
+  if (!existingToken) return;
+  try {
+    const res = await postAdminRequest({ action: 'adminData', token: existingToken });
+    if (res && res.ok) {
+      applyDashboardData(res, existingToken);
+    } else {
+      safeSessionRemove(ADMIN_TOKEN_KEY);
+      if (res && res.error && res.error !== 'Invalid mode') {
+        showLoginError(res.error);
+      }
+    }
+  } catch (e) {
+    // Wait for manual login
+  }
+};
+</script>
+</body>
+</html>

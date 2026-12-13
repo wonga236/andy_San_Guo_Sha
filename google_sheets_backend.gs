@@ -1,24 +1,27 @@
 /**
- * 《三國殺・浪人》Google Sheets 實戰數據收集與攻略動態評分後台 (Google Apps Script)
+ * 《三國殺・浪人》Google Sheets 實戰數據、玩家留言與管理員後台 (Google Apps Script v2)
  *
- * 使用方式：
- * 1. 開啟 Google Sheet，點選上方選單「擴充功能」→「Apps Script」
+ * 更新／部署方式：
+ * 1. 開啟 Google Sheet「浪人_實戰數據後台」，點選上方選單「擴充功能」→「Apps Script」
  * 2. 將本檔案全部程式碼貼入 Code.gs（覆蓋原有內容）並儲存
- * 3. 可先於上方函數選單選擇 `setupSheet` 並點「執行」一次，以初始化兩個工作表並完成授權
- * 4. 點選右上角「部署」→「新增部署作業」→ 類型選「網頁應用程式」
- *    - 執行身分：我
- *    - 誰可以存取：所有人
- *    - 部署後複製產生的 /exec 網址，回傳並寫入前端 index.html 的 STATS_API_URL
+ * 3. 在上方函式下拉選單選擇 `setupSheet` 並點「執行」一次，自動建立「玩家留言」與「管理員帳號」(Andy / 1028mail) 分頁
+ * 4. 點選右上角「部署」→「管理部署作業」→ 點右上角鉛筆「編輯」→ 版本選「建立新版本」→「部署」
+ *    （保持「執行身分：我」、「誰可以存取：所有人」，即可沿用原本同一個 /exec 網址！）
  */
 
 const LOG_SHEET_NAME = '對局紀錄';
 const SUMMARY_SHEET_NAME = '攻略評分總覽';
-const CACHE_KEY = 'LANGREN_STATS_V1';
-const CACHE_TTL_SECONDS = 60;
+const FEEDBACK_SHEET_NAME = '玩家留言';
+const ADMIN_SHEET_NAME = '管理員帳號';
 
-const PRIOR_ROLE_WEIGHT = 12;
+const CACHE_KEY = 'LANGREN_STATS_V2';
+const CACHE_TTL_SECONDS = 60;
+const ADMIN_SECRET_PROP = 'ADMIN_HMAC_SECRET';
+const ADMIN_SESSION_TTL_MS = 12 * 3600 * 1000;
+
+const PRIOR_ROLE_WEIGHT = 5;
 const PRIOR_POWER_SCORE = 4.35;
-const PRIOR_POWER_WEIGHT = 20;
+const PRIOR_POWER_WEIGHT = 12;
 
 const ROLE_ORDER = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer', 'rank2v2'];
 
@@ -46,6 +49,23 @@ const LOG_HEADERS = [
   '玩家匿名ID'
 ];
 
+const FEEDBACK_HEADERS = [
+  '時間 (HKT)',
+  '留言ID',
+  '玩家暱稱',
+  '分類',
+  '留言建議內容',
+  '玩家匿名ID'
+];
+
+const ADMIN_HEADERS = [
+  '帳號',
+  '密碼',
+  '備註'
+];
+
+const VALID_FEEDBACK_CATEGORIES = ['技能平衡', '玩法建議', 'BUG回報', '其他心得'];
+
 const MODE_LABELS = {
   jun8: '軍八',
   doudizhu: '鬥地主',
@@ -64,7 +84,7 @@ const MISSION_LABELS = {
   none: '未觸發'
 };
 
-// -------------------- Math & Scoring --------------------
+// -------------------- Math, Sanitization & Auth Helpers --------------------
 
 function clamp_(val, minVal, maxVal) {
   return Math.max(minVal, Math.min(maxVal, val));
@@ -102,7 +122,7 @@ function normalizeMode_(rawMode) {
 
 function normalizeRoleKey_(mode, rawRole) {
   const s = String(rawRole || '').trim();
-  if (mode === 'rank2v2' || s === 'rank2v2' || s === '2v2排位' || s === 'red' || s === 'blue' || s === '紅隊' || s === '藍隊') {
+  if (mode === 'rank2v2' || s === 'rank2v2' || s === '2v2排位' || s === 'red' || s === 'blue' || s === '紅隊' || s === '藍隊' || s === '2v2排位(紅)' || s === '2v2排位(藍)') {
     return 'rank2v2';
   }
   const map = {
@@ -135,9 +155,135 @@ function toIntClamped_(val, minVal, maxVal, fallback) {
   return Math.round(clamp_(n, minVal, maxVal));
 }
 
+function sanitizeSheetText_(str, maxLen) {
+  let s = String(str === null || str === undefined ? '' : str).replace(/\r\n/g, '\n').trim();
+  if (maxLen && s.length > maxLen) s = s.slice(0, maxLen);
+  if (/^[=+\-@]/.test(s)) {
+    s = "'" + s;
+  }
+  return s;
+}
+
+function formatCellTime_(val) {
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Hong_Kong', 'yyyy-MM-dd HH:mm:ss');
+  }
+  return String(val === null || val === undefined ? '' : val).trim();
+}
+
+function getAdminHmacSecret_() {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty(ADMIN_SECRET_PROP);
+  if (!secret) {
+    secret = Utilities.getUuid() + '-' + Utilities.getUuid();
+    props.setProperty(ADMIN_SECRET_PROP, secret);
+  }
+  return secret;
+}
+
+function toBase64Url_(bytesOrStr) {
+  const bytes = typeof bytesOrStr === 'string'
+    ? Utilities.newBlob(bytesOrStr, 'text/plain; charset=utf-8').getBytes()
+    : bytesOrStr;
+  return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, '');
+}
+
+function fromBase64UrlToString_(b64u) {
+  const padLen = (4 - (b64u.length % 4)) % 4;
+  const padded = b64u + new Array(padLen + 1).join('=');
+  const bytes = Utilities.base64DecodeWebSafe(padded);
+  return Utilities.newBlob(bytes).getDataAsString('UTF-8');
+}
+
+function constantTimeEqual_(a, b) {
+  const sa = String(a || '');
+  const sb = String(b || '');
+  if (sa.length !== sb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < sa.length; i++) {
+    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function issueAdminToken_(username) {
+  const payload = JSON.stringify({
+    u: String(username),
+    exp: Date.now() + ADMIN_SESSION_TTL_MS
+  });
+  const payloadB64 = toBase64Url_(payload);
+  const sigBytes = Utilities.computeHmacSha256Signature(payloadB64, getAdminHmacSecret_());
+  const sigB64 = toBase64Url_(sigBytes);
+  return payloadB64 + '.' + sigB64;
+}
+
+function verifyAdminToken_(token, adminSheet) {
+  try {
+    const raw = String(token || '').trim();
+    const parts = raw.split('.');
+    if (parts.length !== 2) return null;
+    const payloadB64 = parts[0];
+    const sigB64 = parts[1];
+    const expectedBytes = Utilities.computeHmacSha256Signature(payloadB64, getAdminHmacSecret_());
+    const expectedB64 = toBase64Url_(expectedBytes);
+    if (!constantTimeEqual_(sigB64, expectedB64)) return null;
+
+    const payload = JSON.parse(fromBase64UrlToString_(payloadB64));
+    if (!payload || !payload.u || !payload.exp || Date.now() > Number(payload.exp)) {
+      return null;
+    }
+
+    const lastRow = adminSheet.getLastRow();
+    if (lastRow < 2) return null;
+    const rows = adminSheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim() === String(payload.u)) {
+        return String(payload.u);
+      }
+    }
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
 // -------------------- Sheet Initialization --------------------
 
+function styleDarkGoldHeader_(sheet, headers, widths) {
+  const headerRange = sheet.getRange(1, 1, 1, headers.length);
+  headerRange
+    .setBackground('#2a2116')
+    .setFontColor('#f3e5c0')
+    .setFontWeight('bold')
+    .setHorizontalAlignment('center');
+  sheet.setFrozenRows(1);
+  if (widths) {
+    for (let i = 0; i < widths.length; i++) {
+      sheet.setColumnWidth(i + 1, widths[i]);
+    }
+  }
+}
+
+function ensureHeaderRow_(sheet, headers, widths) {
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    styleDarkGoldHeader_(sheet, headers, widths);
+  } else {
+    const firstRow = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+    if (String(firstRow[0] || '').trim() !== headers[0]) {
+      sheet.insertRowBefore(1);
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+      styleDarkGoldHeader_(sheet, headers, widths);
+    }
+  }
+}
+
 function ensureSheets_(ss) {
+  const logWidths = [165, 195, 78, 92, 62, 62, 128, 72, 82, 72, 175];
+  const fbWidths = [165, 195, 130, 105, 440, 175];
+  const adminWidths = [140, 180, 360];
+
+  // 1. 對局紀錄
   let logSheet = ss.getSheetByName(LOG_SHEET_NAME);
   if (!logSheet) {
     const sheets = ss.getSheets();
@@ -145,7 +291,9 @@ function ensureSheets_(ss) {
     let reusable = null;
     for (let i = 0; i < sheets.length; i++) {
       const sh = sheets[i];
-      if (sh.getName() !== SUMMARY_SHEET_NAME && (candidateNames.indexOf(sh.getName()) !== -1 || sheets.length === 1)) {
+      const shName = sh.getName();
+      if (shName !== SUMMARY_SHEET_NAME && shName !== FEEDBACK_SHEET_NAME && shName !== ADMIN_SHEET_NAME &&
+          (candidateNames.indexOf(shName) !== -1 || sheets.length === 1)) {
         if (sh.getLastRow() <= 1) {
           reusable = sh;
           break;
@@ -159,51 +307,54 @@ function ensureSheets_(ss) {
       logSheet = ss.insertSheet(LOG_SHEET_NAME);
     }
   }
+  ensureHeaderRow_(logSheet, LOG_HEADERS, logWidths);
 
-  if (logSheet.getLastRow() === 0) {
-    logSheet.getRange(1, 1, 1, LOG_HEADERS.length).setValues([LOG_HEADERS]);
-    styleLogHeader_(logSheet);
-  } else {
-    const firstRow = logSheet.getRange(1, 1, 1, LOG_HEADERS.length).getValues()[0];
-    if (String(firstRow[0] || '').trim() !== LOG_HEADERS[0]) {
-      logSheet.insertRowBefore(1);
-      logSheet.getRange(1, 1, 1, LOG_HEADERS.length).setValues([LOG_HEADERS]);
-      styleLogHeader_(logSheet);
-    }
-  }
-
+  // 2. 攻略評分總覽
   let summarySheet = ss.getSheetByName(SUMMARY_SHEET_NAME);
   if (!summarySheet) {
     summarySheet = ss.insertSheet(SUMMARY_SHEET_NAME, 0);
   }
   summarySheet.setFrozenRows(1);
 
-  return { logSheet: logSheet, summarySheet: summarySheet };
-}
-
-function styleLogHeader_(logSheet) {
-  const headerRange = logSheet.getRange(1, 1, 1, LOG_HEADERS.length);
-  headerRange
-    .setBackground('#2a2116')
-    .setFontColor('#f3e5c0')
-    .setFontWeight('bold')
-    .setHorizontalAlignment('center');
-  logSheet.setFrozenRows(1);
-  const widths = [165, 195, 78, 92, 62, 62, 128, 72, 82, 72, 175];
-  for (let i = 0; i < widths.length; i++) {
-    logSheet.setColumnWidth(i + 1, widths[i]);
+  // 3. 玩家留言
+  let feedbackSheet = ss.getSheetByName(FEEDBACK_SHEET_NAME);
+  if (!feedbackSheet) {
+    feedbackSheet = ss.insertSheet(FEEDBACK_SHEET_NAME);
   }
+  ensureHeaderRow_(feedbackSheet, FEEDBACK_HEADERS, fbWidths);
+
+  // 4. 管理員帳號
+  let adminSheet = ss.getSheetByName(ADMIN_SHEET_NAME);
+  if (!adminSheet) {
+    adminSheet = ss.insertSheet(ADMIN_SHEET_NAME);
+  }
+  adminSheet.getRange('A:B').setNumberFormat('@');
+  ensureHeaderRow_(adminSheet, ADMIN_HEADERS, adminWidths);
+  if (adminSheet.getLastRow() <= 1) {
+    adminSheet.getRange(2, 1, 1, 3).setValues([
+      ['Andy', '1028mail', '預設管理員（可直接於此表修改密碼或新增管理員列）']
+    ]);
+  }
+
+  return {
+    logSheet: logSheet,
+    summarySheet: summarySheet,
+    feedbackSheet: feedbackSheet,
+    adminSheet: adminSheet
+  };
 }
 
 /**
- * 可於 Apps Script 編輯器手動執行一次，立即建立並格式化「攻略評分總覽」與「對局紀錄」工作表
+ * 可於 Apps Script 編輯器手動執行一次，立即建立並格式化四個工作表：
+ * 「攻略評分總覽」、「對局紀錄」、「玩家留言」、「管理員帳號」
  */
 function setupSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheets = ensureSheets_(ss);
-  styleLogHeader_(sheets.logSheet);
-  const stats = computeAndRefreshSummary_(ss, true);
-  return stats;
+  styleDarkGoldHeader_(sheets.logSheet, LOG_HEADERS, [165, 195, 78, 92, 62, 62, 128, 72, 82, 72, 175]);
+  styleDarkGoldHeader_(sheets.feedbackSheet, FEEDBACK_HEADERS, [165, 195, 130, 105, 440, 175]);
+  styleDarkGoldHeader_(sheets.adminSheet, ADMIN_HEADERS, [140, 180, 360]);
+  return computeAndRefreshSummary_(ss, true);
 }
 
 // -------------------- Aggregation & Dashboard --------------------
@@ -212,6 +363,7 @@ function computeAndRefreshSummary_(ss, writeSheet) {
   const sheets = ensureSheets_(ss);
   const logSheet = sheets.logSheet;
   const summarySheet = sheets.summarySheet;
+  const feedbackSheet = sheets.feedbackSheet;
 
   const buckets = {};
   for (let i = 0; i < ROLE_ORDER.length; i++) {
@@ -282,6 +434,7 @@ function computeAndRefreshSummary_(ss, writeSheet) {
     rolesOut[key] = {
       label: meta.label,
       modeLabel: meta.modeLabel,
+      prior: meta.prior,
       games: b.games,
       wins: b.wins,
       winRate: winRate,
@@ -299,13 +452,16 @@ function computeAndRefreshSummary_(ss, writeSheet) {
   const powerScore = round2_(clamp_(powerRaw, 1.0, 5.0));
   const powerStars = clamp_(Math.round(powerScore * 2) / 2, 1.0, 5.0);
   const nowStr = Utilities.formatDate(new Date(), 'Asia/Hong_Kong', 'yyyy-MM-dd HH:mm:ss');
+  const feedbackCount = Math.max(0, feedbackSheet.getLastRow() - 1);
 
   const stats = {
+    schemaVersion: 2,
     totalGames: totalGames,
     totalWins: totalWins,
     overallWinRate: totalGames > 0 ? round2_(totalWins / totalGames) : null,
     powerScore: powerScore,
     powerStars: powerStars,
+    feedbackCount: feedbackCount,
     missions: missions,
     roles: rolesOut,
     updatedAt: nowStr
@@ -318,7 +474,7 @@ function computeAndRefreshSummary_(ss, writeSheet) {
   try {
     CacheService.getScriptCache().put(CACHE_KEY, JSON.stringify(stats), CACHE_TTL_SECONDS);
   } catch (err) {
-    // Cache failure should not break response
+    // Ignore cache write errors
   }
 
   return stats;
@@ -331,7 +487,7 @@ function writeSummarySheet_(sheet, stats) {
   const rows = [
     ['《三國殺・浪人》攻略動態評分總覽', '', '', '', '', '', '', '', ''],
     ['最後更新 (HKT)', stats.updatedAt, '累計對局數', stats.totalGames, '整體勝率', stats.overallWinRate !== null ? stats.overallWinRate : '-', '強力指數', stats.powerScore + ' / 5.0 (' + stats.powerStars + '★)', ''],
-    ['【擇途】歸仁（正道）', stats.missions.guiren, '【擇途】孤戾（魔道）', stats.missions.guli, '未觸發', stats.missions.none, '', '', ''],
+    ['【擇途】歸仁（正道）', stats.missions.guiren, '【擇途】孤戾（魔道）', stats.missions.guli, '未觸發', stats.missions.none, '玩家留言數', stats.feedbackCount || 0, ''],
     ['', '', '', '', '', '', '', '', ''],
     ['身份 / 模式', '場次', '勝場', '實戰勝率', '基準期望勝率', '場均傷害', '場均輔助', '場均擊殺', '動態適性評分 (1-5)']
   ];
@@ -354,7 +510,6 @@ function writeSummarySheet_(sheet, stats) {
 
   sheet.getRange(1, 1, rows.length, 9).setValues(rows);
 
-  // Title styling
   sheet.getRange(1, 1, 1, 9).merge()
     .setBackground('#2a2116')
     .setFontColor('#f3e5c0')
@@ -362,7 +517,6 @@ function writeSummarySheet_(sheet, stats) {
     .setFontSize(12)
     .setHorizontalAlignment('center');
 
-  // KPI rows
   sheet.getRange(2, 1, 2, 9).setBackground('#fbf7ee').setFontSize(10);
   sheet.getRange(2, 1).setFontWeight('bold');
   sheet.getRange(2, 3).setFontWeight('bold');
@@ -371,18 +525,17 @@ function writeSummarySheet_(sheet, stats) {
   sheet.getRange(3, 1).setFontWeight('bold');
   sheet.getRange(3, 3).setFontWeight('bold');
   sheet.getRange(3, 5).setFontWeight('bold');
+  sheet.getRange(3, 7).setFontWeight('bold');
   if (stats.overallWinRate !== null) {
     sheet.getRange(2, 6).setNumberFormat('0.0%');
   }
 
-  // Table header
   sheet.getRange(5, 1, 1, 9)
     .setBackground('#493824')
     .setFontColor('#fffbeb')
     .setFontWeight('bold')
     .setHorizontalAlignment('center');
 
-  // Table body formatting
   const bodyRange = sheet.getRange(6, 1, ROLE_ORDER.length, 9);
   bodyRange.setHorizontalAlignment('center');
   sheet.getRange(6, 1, ROLE_ORDER.length, 1).setHorizontalAlignment('left').setFontWeight('bold');
@@ -401,6 +554,71 @@ function writeSummarySheet_(sheet, stats) {
   for (let i = 0; i < widths.length; i++) {
     sheet.setColumnWidth(i + 1, widths[i]);
   }
+}
+
+function buildAdminDashboardData_(ss) {
+  const sheets = ensureSheets_(ss);
+  const stats = computeAndRefreshSummary_(ss, true);
+  const maxRows = 500;
+
+  // Read 對局紀錄 (newest first)
+  const matches = [];
+  const logLast = sheets.logSheet.getLastRow();
+  const totalMatchRows = Math.max(0, logLast - 1);
+  if (totalMatchRows > 0) {
+    const count = Math.min(maxRows, totalMatchRows);
+    const startRow = logLast - count + 1;
+    const rawMatches = sheets.logSheet.getRange(startRow, 1, count, LOG_HEADERS.length).getValues();
+    for (let i = rawMatches.length - 1; i >= 0; i--) {
+      const r = rawMatches[i];
+      matches.push({
+        time: formatCellTime_(r[0]),
+        matchId: String(r[1] || ''),
+        mode: String(r[2] || ''),
+        role: String(r[3] || ''),
+        result: String(r[4] || ''),
+        rounds: Number(r[5]) || 0,
+        mission: String(r[6] || ''),
+        damage: Number(r[7]) || 0,
+        assists: Number(r[8]) || 0,
+        kills: Number(r[9]) || 0,
+        playerId: String(r[10] || '')
+      });
+    }
+  }
+
+  // Read 玩家留言 (newest first)
+  const feedbacks = [];
+  const fbLast = sheets.feedbackSheet.getLastRow();
+  const totalFeedbackRows = Math.max(0, fbLast - 1);
+  if (totalFeedbackRows > 0) {
+    const count = Math.min(maxRows, totalFeedbackRows);
+    const startRow = fbLast - count + 1;
+    const rawFeedbacks = sheets.feedbackSheet.getRange(startRow, 1, count, FEEDBACK_HEADERS.length).getValues();
+    for (let i = rawFeedbacks.length - 1; i >= 0; i--) {
+      const r = rawFeedbacks[i];
+      feedbacks.push({
+        time: formatCellTime_(r[0]),
+        feedbackId: String(r[1] || ''),
+        nickname: String(r[2] || '匿名玩家'),
+        category: String(r[3] || ''),
+        message: String(r[4] || ''),
+        playerId: String(r[5] || '')
+      });
+    }
+  }
+
+  let sheetUrl = '';
+  try { sheetUrl = ss.getUrl(); } catch (e) {}
+
+  return {
+    stats: stats,
+    matches: matches,
+    feedbacks: feedbacks,
+    totalMatchRows: totalMatchRows,
+    totalFeedbackRows: totalFeedbackRows,
+    sheetUrl: sheetUrl
+  };
 }
 
 // -------------------- Web App Entrypoints --------------------
@@ -433,7 +651,104 @@ function doPost(e) {
   try {
     const rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
     const data = JSON.parse(rawBody);
+    const action = String(data.action || 'record').trim();
 
+    if (action === 'adminLogin') {
+      const username = String(data.username || '').trim();
+      const password = String(data.password || '');
+      if (!username || !password) {
+        return jsonResponse_({ ok: false, error: '請輸入帳號與密碼' });
+      }
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheets = ensureSheets_(ss);
+      const lastRow = sheets.adminSheet.getLastRow();
+      let matchedUser = null;
+      if (lastRow >= 2) {
+        const rows = sheets.adminSheet.getRange(2, 1, lastRow - 1, 2).getDisplayValues();
+        for (let i = 0; i < rows.length; i++) {
+          const rowUser = String(rows[i][0] || '').trim();
+          const rowPass = String(rows[i][1] || '');
+          if (rowUser && rowUser === username && constantTimeEqual_(rowPass, password)) {
+            matchedUser = rowUser;
+            break;
+          }
+        }
+      }
+      if (!matchedUser) {
+        return jsonResponse_({ ok: false, error: '帳號或密碼錯誤' });
+      }
+      const token = issueAdminToken_(matchedUser);
+      const dashboard = buildAdminDashboardData_(ss);
+      dashboard.ok = true;
+      dashboard.token = token;
+      dashboard.adminUser = matchedUser;
+      return jsonResponse_(dashboard);
+    }
+
+    if (action === 'adminData') {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheets = ensureSheets_(ss);
+      const verifiedUser = verifyAdminToken_(data.token, sheets.adminSheet);
+      if (!verifiedUser) {
+        return jsonResponse_({ ok: false, authExpired: true, error: '登入工作階段已過期，請重新登入' });
+      }
+      const dashboard = buildAdminDashboardData_(ss);
+      dashboard.ok = true;
+      dashboard.adminUser = verifiedUser;
+      return jsonResponse_(dashboard);
+    }
+
+    if (action === 'feedback') {
+      const msgRaw = String(data.message || '').trim();
+      if (!msgRaw) {
+        return jsonResponse_({ ok: false, error: '請輸入留言建議內容' });
+      }
+      const nickname = sanitizeSheetText_(data.nickname || '匿名玩家', 24) || '匿名玩家';
+      const rawCat = String(data.category || '').trim();
+      const category = VALID_FEEDBACK_CATEGORIES.indexOf(rawCat) !== -1 ? rawCat : '玩法建議';
+      const message = sanitizeSheetText_(msgRaw, 500);
+      const playerId = sanitizeSheetText_(data.playerId || 'anon', 64) || 'anon';
+      const feedbackId = sanitizeSheetText_(data.feedbackId || ('fb_' + Utilities.getUuid().slice(0, 12)), 64);
+
+      lock.waitLock(10000);
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheets = ensureSheets_(ss);
+      const fbSheet = sheets.feedbackSheet;
+
+      const fbLast = fbSheet.getLastRow();
+      if (fbLast > 1) {
+        const checkCount = Math.min(30, fbLast - 1);
+        const recentFbIds = fbSheet.getRange(fbLast - checkCount + 1, 2, checkCount, 1).getValues();
+        for (let i = 0; i < recentFbIds.length; i++) {
+          if (String(recentFbIds[i][0]) === feedbackId) {
+            return jsonResponse_({ ok: true, deduplicated: true, feedbackId: feedbackId });
+          }
+        }
+      }
+
+      const timestamp = Utilities.formatDate(new Date(), 'Asia/Hong_Kong', 'yyyy-MM-dd HH:mm:ss');
+      fbSheet.appendRow([
+        timestamp,
+        feedbackId,
+        nickname,
+        category,
+        message,
+        playerId
+      ]);
+
+      try {
+        CacheService.getScriptCache().remove(CACHE_KEY);
+      } catch (ignore) {}
+
+      return jsonResponse_({
+        ok: true,
+        deduplicated: false,
+        feedbackId: feedbackId,
+        timestamp: timestamp
+      });
+    }
+
+    // Default: record match result
     const mode = normalizeMode_(data.mode);
     if (!mode || !VALID_ROLES_BY_MODE[mode]) {
       return jsonResponse_({ ok: false, error: 'Invalid mode' });
@@ -455,15 +770,14 @@ function doPost(e) {
     const damage = toIntClamped_(data.damage, 0, 100, 0);
     const assists = toIntClamped_(data.assists, 0, 100, 0);
     const kills = toIntClamped_(data.kills, 0, 7, 0);
-    const matchId = String(data.matchId || Utilities.getUuid()).slice(0, 64);
-    const playerId = String(data.playerId || 'anon').slice(0, 64);
+    const matchId = sanitizeSheetText_(data.matchId || Utilities.getUuid(), 64);
+    const playerId = sanitizeSheetText_(data.playerId || 'anon', 64) || 'anon';
 
     lock.waitLock(10000);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheets = ensureSheets_(ss);
     const logSheet = sheets.logSheet;
 
-    // Deduplicate recent matchIds (last 50 rows)
     const lastRow = logSheet.getLastRow();
     if (lastRow > 1) {
       const checkCount = Math.min(50, lastRow - 1);

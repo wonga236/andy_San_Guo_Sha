@@ -774,7 +774,7 @@
  <div id="cap-panel-guide" class="p-3 flex-1 flex flex-col justify-between">
  <div class="flex items-center justify-between">
  <span class="text-xs font-bold text-[#dccaa5] tracking-wide">身份適性：</span>
- <span class="text-[10px] text-amber-300/80">群・浪人</span>
+ <span id="guide-sample-badge" class="text-[10px] text-amber-300/80">群・浪人｜基準評分</span>
  </div>
 
  <div class="flex items-center justify-center my-1">
@@ -800,9 +800,9 @@
  <line x1="130" y1="106" x2="74.6" y2="74" />
  </g>
  <!-- Data Polygon -->
- <polygon points="130,56.1 178.8,77.8 181.0,135.4 130,158.5 87.9,130.3 80.1,77.2" fill="url(#radarFill)" stroke="#f2dfaa" stroke-width="1.8" stroke-linejoin="round" />
+ <polygon id="radar-data-polygon" points="130,56.1 178.8,77.8 181.0,135.4 130,158.5 87.9,130.3 80.1,77.2" fill="url(#radarFill)" stroke="#f2dfaa" stroke-width="1.8" stroke-linejoin="round" />
  <!-- Data Vertex Dots -->
- <g fill="#fffbeb" stroke="#d4af37" stroke-width="1">
+ <g id="radar-data-dots" fill="#fffbeb" stroke="#d4af37" stroke-width="1">
  <circle cx="130" cy="56.1" r="2.8" />
  <circle cx="178.8" cy="77.8" r="2.8" />
  <circle cx="181.0" cy="135.4" r="2.8" />
@@ -813,41 +813,52 @@
  <!-- 6 Vertex Medallions matching image.png -->
  <g text-anchor="middle" font-family="'Noto Sans TC', sans-serif">
  <!-- 主公 (Top) -->
+ <g class="cursor-pointer" onclick="previewRadarRole('lord')">
  <circle id="radar-role-lord" cx="130" cy="20" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="130" y="21" fill="#f3e5c0" font-size="11" font-weight="800">主公</text>
  <text x="130" y="31" fill="#a89878" font-size="7.5">身份場</text>
+ </g>
  <!-- 忠臣 (Top Right) -->
+ <g class="cursor-pointer" onclick="previewRadarRole('loyal')">
  <circle id="radar-role-loyal" cx="218" cy="64" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="218" y="65" fill="#f3e5c0" font-size="11" font-weight="800">忠臣</text>
  <text x="218" y="75" fill="#a89878" font-size="7.5">身份場</text>
+ </g>
  <!-- 反賊 (Bottom Right) -->
+ <g class="cursor-pointer" onclick="previewRadarRole('rebel')">
  <circle id="radar-role-rebel" cx="218" cy="148" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="218" y="149" fill="#f3e5c0" font-size="11" font-weight="800">反賊</text>
  <text x="218" y="159" fill="#a89878" font-size="7.5">身份場</text>
+ </g>
  <!-- 內奸 (Bottom) -->
+ <g class="cursor-pointer" onclick="previewRadarRole('spy')">
  <circle id="radar-role-spy" cx="130" cy="192" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="130" y="193" fill="#f3e5c0" font-size="11" font-weight="800">內奸</text>
  <text x="130" y="203" fill="#a89878" font-size="7.5">身份場</text>
+ </g>
  <!-- 地主 (Bottom Left) -->
+ <g class="cursor-pointer" onclick="previewRadarRole('landlord')">
  <circle id="radar-role-landlord" cx="42" cy="148" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="42" y="149" fill="#f3e5c0" font-size="11" font-weight="800">地主</text>
  <text x="42" y="159" fill="#a89878" font-size="7.5">鬥地主</text>
+ </g>
  <!-- 農民 (Top Left) -->
+ <g class="cursor-pointer" onclick="previewRadarRole('farmer')">
  <circle id="radar-role-farmer" cx="42" cy="64" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
  <text x="42" y="65" fill="#f3e5c0" font-size="11" font-weight="800">農民</text>
  <text x="42" y="75" fill="#a89878" font-size="7.5">鬥地主</text>
  </g>
+ </g>
  </svg>
  </div>
 
+ <div id="guide-role-detail" class="text-[10.5px] text-[#d6c5a3] bg-black/30 border border-[#4b3e2e]/80 rounded-lg px-2.5 py-1 mb-1.5 text-center truncate">點擊身份圓章可查看實戰勝率與適性評分</div>
+
  <div class="flex items-center justify-between border-t border-[#4b3e2e] pt-2">
  <span class="text-xs font-bold text-[#dccaa5] tracking-wide">強力指數：</span>
- <div class="flex items-center gap-1.5" aria-label="強力指數四星半">
- <svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 23,12 12,23 1,12" fill="#eab308" stroke="#fef08a" stroke-width="1.3"/><polygon points="12,1 23,12 12,12" fill="#fde047" opacity="0.65"/></svg>
- <svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 23,12 12,23 1,12" fill="#eab308" stroke="#fef08a" stroke-width="1.3"/><polygon points="12,1 23,12 12,12" fill="#fde047" opacity="0.65"/></svg>
- <svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 23,12 12,23 1,12" fill="#eab308" stroke="#fef08a" stroke-width="1.3"/><polygon points="12,1 23,12 12,12" fill="#fde047" opacity="0.65"/></svg>
- <svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 23,12 12,23 1,12" fill="#eab308" stroke="#fef08a" stroke-width="1.3"/><polygon points="12,1 23,12 12,12" fill="#fde047" opacity="0.65"/></svg>
- <svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 23,12 12,23 1,12" fill="#6b7280" stroke="#9ca3af" stroke-width="1.3"/><polygon points="12,1 23,12 12,12" fill="#9ca3af" opacity="0.4"/></svg>
+ <div class="flex items-center gap-1.5">
+ <div id="power-diamonds-box" class="flex items-center gap-1" aria-label="強力指數"></div>
+ <span id="power-score-num" class="text-[11px] font-bold text-amber-300 ml-0.5">4.4</span>
  </div>
  </div>
  </div>
@@ -1069,6 +1080,7 @@
  <div id="go-title" class="font-serif-tc text-3xl font-black tracking-widest"></div>
  <div id="go-reason" class="text-xs text-stone-300"></div>
  <div id="go-stats" class="bg-black/45 rounded-xl p-3 text-xs text-stone-200 space-y-1.5 text-left border border-stone-800"></div>
+ <div id="go-sync-status" class="text-[11px] text-stone-400 min-h-[16px]"></div>
  <div class="grid grid-cols-2 gap-2 pt-1">
  <button onclick="startGame()" class="py-2.5 rounded-xl gold-btn text-sm">再戰一局</button>
  <button onclick="returnHome()" class="py-2.5 rounded-xl dark-btn text-sm">返回大廳</button>
@@ -1089,6 +1101,444 @@ const appConfig = {
  ddzRole: 'farmer', // 'farmer' | 'landlord'
  speedIdx: 2 // 0: 0.5x, 1: 0.75x, 2: 1x, 3: 1.5x, 4: 2x
 };
+
+// -------------------- 攻略動態評分 & Google Sheets 遙測模組 --------------------
+// 部署 google_sheets_backend.gs 為 Google Apps Script Web App 後，將產生的 /exec 網址貼入此處：
+const STATS_API_URL = '';
+
+const STATS_CACHE_KEY = 'sgs_langren_stats_cache_v1';
+const STATS_LOCAL_KEY = 'sgs_langren_local_records_v1';
+const STATS_QUEUE_KEY = 'sgs_langren_pending_queue_v1';
+const STATS_API_OVERRIDE_KEY = 'sgs_langren_stats_api';
+const STATS_PLAYER_ID_KEY = 'sgs_langren_player_id_v1';
+
+const PRIOR_ROLE_WEIGHT = 12;
+const PRIOR_POWER_SCORE = 4.35;
+const PRIOR_POWER_WEIGHT = 20;
+
+const RADAR_ORDER = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer'];
+const ALL_STATS_ROLES = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer', 'rank2v2'];
+
+const STRATEGY_ROLE_META = {
+ lord:     { label: '主公',    modeLabel: '軍八',   prior: 3.90, expWin: 0.42, expImpact: 5.5, angleDeg: -90 },
+ loyal:    { label: '忠臣',    modeLabel: '軍八',   prior: 4.40, expWin: 0.42, expImpact: 5.0, angleDeg: -30 },
+ rebel:    { label: '反賊',    modeLabel: '軍八',   prior: 4.60, expWin: 0.43, expImpact: 4.8, angleDeg: 30 },
+ spy:      { label: '內奸',    modeLabel: '軍八',   prior: 4.10, expWin: 0.15, expImpact: 6.5, angleDeg: 90 },
+ landlord: { label: '地主',    modeLabel: '鬥地主', prior: 3.80, expWin: 0.46, expImpact: 5.5, angleDeg: 150 },
+ farmer:   { label: '農民',    modeLabel: '鬥地主', prior: 4.50, expWin: 0.54, expImpact: 4.2, angleDeg: 210 },
+ rank2v2:  { label: '2v2排位', modeLabel: '排位賽', prior: 4.30, expWin: 0.50, expImpact: 4.8, angleDeg: null }
+};
+
+function safeStorageGet(key) {
+ try { return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null; } catch (e) { return null; }
+}
+function safeStorageSet(key, val) {
+ try { if (typeof localStorage !== 'undefined') localStorage.setItem(key, val); } catch (e) {}
+}
+function safeStorageRemove(key) {
+ try { if (typeof localStorage !== 'undefined') localStorage.removeItem(key); } catch (e) {}
+}
+function isValidAppsScriptUrl(url) {
+ return typeof url === 'string' && /^https:\/\/script\.google\.com\/macros\/s\/[^/\s]+\/exec(\?.*)?$/.test(url.trim());
+}
+function getStatsApiUrl() {
+ try {
+ if (typeof window !== 'undefined' && window.location && window.location.search) {
+ const params = new URLSearchParams(window.location.search);
+ const qp = params.get('statsApi');
+ if (qp === 'clear') {
+ safeStorageRemove(STATS_API_OVERRIDE_KEY);
+ } else if (qp && isValidAppsScriptUrl(qp)) {
+ const clean = qp.trim();
+ safeStorageSet(STATS_API_OVERRIDE_KEY, clean);
+ return clean;
+ }
+ }
+ } catch (e) {}
+ if (isValidAppsScriptUrl(STATS_API_URL)) return STATS_API_URL.trim();
+ const saved = safeStorageGet(STATS_API_OVERRIDE_KEY);
+ return (saved && isValidAppsScriptUrl(saved)) ? saved.trim() : '';
+}
+function getOrCreateAnonPlayerId() {
+ let id = safeStorageGet(STATS_PLAYER_ID_KEY);
+ if (!id) {
+ id = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+ safeStorageSet(STATS_PLAYER_ID_KEY, id);
+ }
+ return id;
+}
+function createMatchId() {
+ return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+}
+
+function clampNum(val, minVal, maxVal) {
+ return Math.max(minVal, Math.min(maxVal, val));
+}
+function round2Num(val) {
+ return Math.round(val * 100) / 100;
+}
+function calcWinScore(winRate, expWin) {
+ if (winRate <= expWin) {
+ return 1.5 + 2.1 * (winRate / expWin);
+ }
+ const headroom = Math.min(1 - expWin, expWin * 1.2);
+ const ratio = headroom > 0 ? Math.min(1, (winRate - expWin) / headroom) : 1;
+ return 3.6 + 1.4 * ratio;
+}
+function calcEmpiricalScore(games, wins, damage, assists, kills, meta) {
+ const winRate = wins / games;
+ const winScore = calcWinScore(winRate, meta.expWin);
+ const avgImpact = (damage * 0.6 + assists * 0.7 + kills * 1.2) / games;
+ const impactRatio = Math.min(2.0, avgImpact / meta.expImpact);
+ const impactScore = clampNum(1.4 + 2.2 * impactRatio, 1.2, 5.0);
+ return 0.75 * winScore + 0.25 * impactScore;
+}
+function computeStatsFromBuckets(buckets, missions) {
+ let totalGames = 0;
+ let totalWins = 0;
+ let weightedEmpiricalSum = 0;
+ const roles = {};
+
+ for (const key of ALL_STATS_ROLES) {
+ const meta = STRATEGY_ROLE_META[key];
+ const b = buckets && buckets[key] ? buckets[key] : { games: 0, wins: 0, damage: 0, assists: 0, kills: 0, rounds: 0 };
+ let score = meta.prior;
+ let empirical = null;
+ let winRate = null;
+ if (b.games > 0) {
+ empirical = calcEmpiricalScore(b.games, b.wins, b.damage || 0, b.assists || 0, b.kills || 0, meta);
+ score = round2Num(clampNum((PRIOR_ROLE_WEIGHT * meta.prior + b.games * empirical) / (PRIOR_ROLE_WEIGHT + b.games), 1.0, 5.0));
+ winRate = round2Num(b.wins / b.games);
+ totalGames += b.games;
+ totalWins += b.wins;
+ weightedEmpiricalSum += b.games * empirical;
+ }
+ roles[key] = {
+ label: meta.label,
+ modeLabel: meta.modeLabel,
+ games: b.games || 0,
+ wins: b.wins || 0,
+ winRate,
+ expWin: meta.expWin,
+ score
+ };
+ }
+
+ const powerRaw = (PRIOR_POWER_WEIGHT * PRIOR_POWER_SCORE + weightedEmpiricalSum) / (PRIOR_POWER_WEIGHT + totalGames);
+ const powerScore = round2Num(clampNum(powerRaw, 1.0, 5.0));
+ const powerStars = clampNum(Math.round(powerScore * 2) / 2, 1.0, 5.0);
+
+ return {
+ totalGames,
+ totalWins,
+ overallWinRate: totalGames > 0 ? round2Num(totalWins / totalGames) : null,
+ powerScore,
+ powerStars,
+ missions: missions || { guiren: 0, guli: 0, none: 0 },
+ roles
+ };
+}
+function loadLocalMatchRecords() {
+ try {
+ const raw = safeStorageGet(STATS_LOCAL_KEY);
+ const parsed = raw ? JSON.parse(raw) : [];
+ return Array.isArray(parsed) ? parsed : [];
+ } catch (e) { return []; }
+}
+function computeLocalStatsFromRecords(records) {
+ const buckets = {};
+ for (const key of ALL_STATS_ROLES) buckets[key] = { games: 0, wins: 0, damage: 0, assists: 0, kills: 0, rounds: 0 };
+ const missions = { guiren: 0, guli: 0, none: 0 };
+
+ for (const rec of records) {
+ if (!rec || !rec.mode) continue;
+ const roleKey = rec.mode === 'rank2v2' ? 'rank2v2' : rec.role;
+ const b = buckets[roleKey];
+ if (!b) continue;
+ b.games += 1;
+ if (rec.win) b.wins += 1;
+ b.rounds += Number(rec.rounds) || 1;
+ b.damage += Number(rec.damage) || 0;
+ b.assists += Number(rec.assists) || 0;
+ b.kills += Number(rec.kills) || 0;
+ const m = rec.mission === 'guiren' || rec.mission === 'guli' ? rec.mission : 'none';
+ missions[m] += 1;
+ }
+ return computeStatsFromBuckets(buckets, missions);
+}
+
+let strategyState = {
+ source: 'baseline',
+ stats: computeStatsFromBuckets({}, { guiren: 0, guli: 0, none: 0 })
+};
+
+function initStrategyState() {
+ const apiUrl = getStatsApiUrl();
+ if (apiUrl) {
+ try {
+ const cached = safeStorageGet(STATS_CACHE_KEY);
+ if (cached) {
+ const parsed = JSON.parse(cached);
+ if (parsed && parsed.roles && typeof parsed.powerScore === 'number') {
+ strategyState = { source: 'cloud', stats: parsed };
+ return;
+ }
+ }
+ } catch (e) {}
+ }
+ const records = loadLocalMatchRecords();
+ strategyState = {
+ source: records.length > 0 ? 'local' : 'baseline',
+ stats: computeLocalStatsFromRecords(records)
+ };
+}
+
+function buildRadarSvgData(stats) {
+ const cx = 130, cy = 106, maxR = 64;
+ const points = [];
+ const dots = [];
+ for (const role of RADAR_ORDER) {
+ const meta = STRATEGY_ROLE_META[role];
+ const roleStats = stats && stats.roles && stats.roles[role];
+ const score = roleStats && typeof roleStats.score === 'number' ? roleStats.score : meta.prior;
+ const r = (clampNum(score, 0.5, 5.0) / 5.0) * maxR;
+ const rad = (meta.angleDeg * Math.PI) / 180;
+ const x = (cx + r * Math.cos(rad)).toFixed(1);
+ const y = (cy + r * Math.sin(rad)).toFixed(1);
+ points.push(`${x},${y}`);
+ dots.push({ x, y });
+ }
+ return { pointsStr: points.join(' '), dots };
+}
+
+function renderStrategyGuide() {
+ if (typeof document === 'undefined') return;
+ const stats = strategyState.stats;
+ const polyEl = document.getElementById('radar-data-polygon');
+ const dotsEl = document.getElementById('radar-data-dots');
+ const starsEl = document.getElementById('power-diamonds-box');
+ const scoreNumEl = document.getElementById('power-score-num');
+ const badgeEl = document.getElementById('guide-sample-badge');
+ const detailEl = document.getElementById('guide-role-detail');
+
+ if (polyEl && dotsEl) {
+ const { pointsStr, dots } = buildRadarSvgData(stats);
+ polyEl.setAttribute('points', pointsStr);
+ dotsEl.innerHTML = dots.map(d => `<circle cx="${d.x}" cy="${d.y}" r="2.8" />`).join('');
+ }
+
+ if (starsEl) {
+ const stars = clampNum(Number(stats.powerStars) || 4.5, 1.0, 5.0);
+ const full = Math.floor(stars);
+ const hasHalf = (stars - full) >= 0.5;
+ let html = '';
+ for (let i = 1; i <= 5; i++) {
+ if (i <= full) {
+ html += '<svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 23,12 12,23 1,12" fill="#eab308" stroke="#fef08a" stroke-width="1.3"/><polygon points="12,1 23,12 12,12" fill="#fde047" opacity="0.65"/></svg>';
+ } else if (hasHalf && i === full + 1) {
+ html += '<svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 12,23 1,12" fill="#eab308"/><polygon points="12,1 23,12 12,23" fill="#6b7280"/><polygon points="12,1 12,12 1,12" fill="#fde047" opacity="0.4"/><polygon points="12,1 23,12 12,23 1,12" fill="none" stroke="#fde047" stroke-width="1.2"/></svg>';
+ } else {
+ html += '<svg viewBox="0 0 24 24" class="w-4 h-4"><polygon points="12,1 23,12 12,23 1,12" fill="#6b7280" stroke="#9ca3af" stroke-width="1.3"/><polygon points="12,1 23,12 12,12" fill="#9ca3af" opacity="0.4"/></svg>';
+ }
+ }
+ starsEl.innerHTML = html;
+ starsEl.setAttribute('aria-label', `強力指數 ${stats.powerScore.toFixed(1)} 分（${stars} 顆星）`);
+ }
+
+ if (scoreNumEl) {
+ scoreNumEl.textContent = stats.powerScore.toFixed(1);
+ }
+
+ if (badgeEl) {
+ if (strategyState.source === 'cloud' && stats.totalGames > 0) {
+ badgeEl.textContent = `群・浪人｜全服實戰 ${stats.totalGames} 局`;
+ } else if (strategyState.source === 'local' && stats.totalGames > 0) {
+ badgeEl.textContent = `群・浪人｜本機實戰 ${stats.totalGames} 局`;
+ } else if (getStatsApiUrl()) {
+ badgeEl.textContent = '群・浪人｜雲端基準評分';
+ } else {
+ badgeEl.textContent = '群・浪人｜基準評分';
+ }
+ }
+
+ if (detailEl) {
+ const activeKey = appConfig.mode === 'rank2v2'
+ ? 'rank2v2'
+ : (appConfig.mode === 'doudizhu' ? appConfig.ddzRole : (appConfig.jun8Role === 'random' ? null : appConfig.jun8Role));
+ const roleStats = activeKey && stats.roles ? stats.roles[activeKey] : null;
+ if (roleStats) {
+ if (roleStats.games > 0) {
+ const wrPct = Math.round((roleStats.winRate || 0) * 100);
+ detailEl.textContent = `${roleStats.modeLabel}・${roleStats.label}｜評分 ${roleStats.score.toFixed(1)}/5.0｜實戰 ${roleStats.games} 局・勝率 ${wrPct}%`;
+ } else {
+ const expPct = Math.round((roleStats.expWin || 0) * 100);
+ detailEl.textContent = `${roleStats.modeLabel}・${roleStats.label}｜基準評分 ${roleStats.score.toFixed(1)}/5.0（期望勝率 ${expPct}%｜尚無實戰）`;
+ }
+ } else if (stats.totalGames > 0) {
+ const allWrPct = Math.round((stats.overallWinRate || 0) * 100);
+ const g1 = (stats.missions && stats.missions.guiren) || 0;
+ const g2 = (stats.missions && stats.missions.guli) || 0;
+ detailEl.textContent = `全模式 ${stats.totalGames} 局（勝率 ${allWrPct}%）｜歸仁 ${g1}・孤戾 ${g2}`;
+ } else {
+ detailEl.textContent = '點擊身份圓章可查看實戰勝率與適性評分';
+ }
+ }
+}
+
+function previewRadarRole(role) {
+ if (role === 'landlord' || role === 'farmer') {
+ appConfig.mode = 'doudizhu';
+ appConfig.ddzRole = role;
+ } else {
+ appConfig.mode = 'jun8';
+ appConfig.jun8Role = role;
+ }
+ updateHomeButtons();
+}
+
+function loadPendingQueue() {
+ try {
+ const raw = safeStorageGet(STATS_QUEUE_KEY);
+ const arr = raw ? JSON.parse(raw) : [];
+ return Array.isArray(arr) ? arr : [];
+ } catch (e) { return []; }
+}
+function savePendingQueue(queue) {
+ safeStorageSet(STATS_QUEUE_KEY, JSON.stringify(queue.slice(-50)));
+}
+
+async function postTelemetryPayload(apiUrl, payload) {
+ const resp = await fetch(apiUrl, {
+ method: 'POST',
+ headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+ body: JSON.stringify(payload),
+ redirect: 'follow'
+ });
+ if (!resp.ok) throw new Error('HTTP ' + resp.status);
+ return await resp.json();
+}
+
+async function flushPendingTelemetryQueue(apiUrl) {
+ const queue = loadPendingQueue();
+ if (queue.length === 0) return null;
+ const remaining = [];
+ let latestStats = null;
+ for (let i = 0; i < queue.length; i++) {
+ const item = queue[i];
+ try {
+ const res = await postTelemetryPayload(apiUrl, item);
+ if (res && res.ok) {
+ if (res.stats) latestStats = res.stats;
+ } else {
+ remaining.push(item);
+ }
+ } catch (e) {
+ remaining.push(...queue.slice(i));
+ break;
+ }
+ }
+ savePendingQueue(remaining);
+ return latestStats;
+}
+
+async function syncCloudStatsOnLoad() {
+ const apiUrl = getStatsApiUrl();
+ if (!apiUrl || typeof fetch !== 'function') return;
+ try {
+ const flushedStats = await flushPendingTelemetryQueue(apiUrl);
+ const resp = await fetch(apiUrl, { method: 'GET', redirect: 'follow' });
+ if (resp.ok) {
+ const data = await resp.json();
+ if (data && data.ok && data.stats && data.stats.roles) {
+ strategyState = { source: 'cloud', stats: data.stats };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(data.stats));
+ renderStrategyGuide();
+ return;
+ }
+ }
+ if (flushedStats && flushedStats.roles) {
+ strategyState = { source: 'cloud', stats: flushedStats };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(flushedStats));
+ renderStrategyGuide();
+ }
+ } catch (e) {
+ // 離線或未連線時保留快取/本機數據，不影響遊戲流程
+ }
+}
+
+async function submitMatchResult(win) {
+ if (!game || !game.players || !game.players[0]) return;
+ const human = game.players[0];
+ const mr = String((game.stats && game.stats.missionResult) || '');
+ const mission = mr.includes('歸仁') ? 'guiren' : (mr.includes('孤戾') ? 'guli' : 'none');
+ const payload = {
+ matchId: game.matchId || createMatchId(),
+ mode: game.mode,
+ role: human.role,
+ win: Boolean(win),
+ rounds: game.round || 1,
+ mission,
+ damage: (game.stats && game.stats.totalDamage) || 0,
+ assists: (game.stats && game.stats.assists) || 0,
+ kills: (game.stats && game.stats.kills) || 0,
+ playerId: getOrCreateAnonPlayerId()
+ };
+
+ // 1. 儲存至本機紀錄並立即刷新攻略顯示（若尚未連上雲端）
+ const localRecords = loadLocalMatchRecords();
+ if (!localRecords.some(r => r && r.matchId === payload.matchId)) {
+ localRecords.push(payload);
+ if (localRecords.length > 300) localRecords.splice(0, localRecords.length - 300);
+ safeStorageSet(STATS_LOCAL_KEY, JSON.stringify(localRecords));
+ }
+ if (strategyState.source !== 'cloud') {
+ strategyState = {
+ source: 'local',
+ stats: computeLocalStatsFromRecords(localRecords)
+ };
+ renderStrategyGuide();
+ }
+
+ const syncEl = typeof document !== 'undefined' ? document.getElementById('go-sync-status') : null;
+ const apiUrl = getStatsApiUrl();
+ if (!apiUrl) {
+ if (syncEl) {
+ syncEl.className = 'text-[11px] text-stone-400 min-h-[16px]';
+ syncEl.textContent = `已記錄於本機攻略數據（累計 ${localRecords.length} 局）`;
+ }
+ return;
+ }
+
+ if (syncEl) {
+ syncEl.className = 'text-[11px] text-amber-300/80 min-h-[16px]';
+ syncEl.textContent = '正在同步實戰數據至 Google Sheets...';
+ }
+ try {
+ const res = await postTelemetryPayload(apiUrl, payload);
+ if (res && res.ok && res.stats && res.stats.roles) {
+ strategyState = { source: 'cloud', stats: res.stats };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(res.stats));
+ renderStrategyGuide();
+ if (syncEl) {
+ syncEl.className = 'text-[11px] text-emerald-400 min-h-[16px]';
+ syncEl.textContent = `✓ 已同步至 Google Sheets（全服累計 ${res.stats.totalGames} 局）`;
+ }
+ return;
+ }
+ throw new Error((res && res.error) || 'Invalid response');
+ } catch (e) {
+ const queue = loadPendingQueue();
+ if (!queue.some(q => q && q.matchId === payload.matchId)) {
+ queue.push(payload);
+ savePendingQueue(queue);
+ }
+ if (syncEl) {
+ syncEl.className = 'text-[11px] text-amber-400/80 min-h-[16px]';
+ syncEl.textContent = '⚠ 雲端同步暫時失敗，已暫存本機將於下次自動補傳';
+ }
+ }
+}
+
 
 const SPEEDS = [
  { label: '0.5x', factor: 4.0, baseMs: 2240 },
@@ -1510,6 +1960,7 @@ function updateHomeButtons() {
  node.setAttribute('stroke-width', isAct ? '2.2' : '1.2');
  node.setAttribute('fill', isAct ? 'rgba(180,115,24,0.85)' : 'rgba(42,33,22,0.92)');
  });
+ renderStrategyGuide();
 }
 
 function syncSpeedUi() {
@@ -1541,6 +1992,7 @@ function returnHome() {
  closeAllModals();
  document.getElementById('game-screen').classList.add('hidden');
  document.getElementById('home-screen').classList.remove('hidden');
+ renderStrategyGuide();
 }
 function closeAllModals() {
  ['prompt-modal', 'inspect-modal', 'log-drawer', 'gameover-modal', 'awaken-overlay'].forEach(id => {
@@ -1996,14 +2448,14 @@ async function startGame() {
  }
 
  game = {
- sessionId: mySession, mode, players,
+ sessionId: mySession, matchId: createMatchId(), mode, players,
  deck: createDeck(), discardPile: [], centerCards: [],
  qiluYuanId: null,
  damagedThisTurnIds: new Set(),
  caopiDmgGainThisTurn: false,
  firstTurnIdx: mode === 'jun8' ? players.findIndex(p => p.role === 'lord') : (mode === 'doudizhu' ? players.findIndex(p => p.role === 'landlord') : (window.__rankFirstIdx || 0)),
  turnIdx: mode === 'jun8' ? players.findIndex(p => p.role === 'lord') : (mode === 'doudizhu' ? players.findIndex(p => p.role === 'landlord') : (window.__rankFirstIdx || 0)),
- round: 1, logs: [], isOver: false, aborted: false,
+ round: 1, logs: [], isOver: false, aborted: false, telemetrySubmitted: false,
  stats: { totalDamage: 0, assists: 0, kills: 0, missionResult: '未觸發' }
  };
 
@@ -5136,6 +5588,10 @@ function checkVictory() {
  <div class="flex justify-between"><span>親手擊殺</span><span class="text-amber-300 font-bold">${game.stats.kills} 人</span></div>
  `;
  document.getElementById('gameover-modal').classList.remove('hidden');
+ if (!game.telemetrySubmitted) {
+ game.telemetrySubmitted = true;
+ submitMatchResult(win);
+ }
  return true;
  }
  return false;
@@ -5678,7 +6134,9 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 
 window.onload = function() {
  syncViewportHeight();
+ initStrategyState();
  updateHomeButtons();
+ syncCloudStatsOnLoad();
 };
 </script>
 </body>

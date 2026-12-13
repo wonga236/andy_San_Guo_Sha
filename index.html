@@ -2582,6 +2582,10 @@ function hasJudge(p, name) {
  return p.judges.some(c => c.name === name);
 }
 
+function isCardNoHandLimit(p, c) {
+ return !!(c && c.noHandLimit && getSkillGenId(p) === 'shi_dongzhao');
+}
+
 function checkLostWhiteSilverLion(player, oldArmor) {
  if (oldArmor && oldArmor.name === '白銀獅子' && player.alive && player.hp < player.maxHp) {
  player.hp = Math.min(player.maxHp, player.hp + 1);
@@ -3006,6 +3010,15 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  let skipPlay = false;
 
  // ---- Prepare Phase General Skills ----
+ // 鬥地主地主技【跋扈】：準備階段摸牌數+1
+ if (game.mode === 'doudizhu' && p.role === 'landlord') {
+ showSkillToast(p.name, '跋扈', '天下之大，莫非王土！');
+ drawCards(p, 1, false, true);
+ addLog(`${p.name} 發動【跋扈】，準備階段額外摸1張牌！`, true);
+ renderAll();
+ await delay(280);
+ }
+
  // 謀孫權【統業】結算上回合裝備變化
  if (gid === 'mou_sunquan' && p.tongyeEquipSnap !== null) {
  const nowEq = countAllEquips();
@@ -3089,6 +3102,60 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  if (p.judges.length > 0) {
  p.phaseText = '判定';
  renderAll();
+
+ // 鬥地主地主技【飛揚】：判定階段開始時，若判定區有牌，可棄置兩張牌，並棄置判定區的一張牌
+ if (game.mode === 'doudizhu' && p.role === 'landlord' && p.judges.length > 0 && !game.aborted && !game.isOver) {
+ if (p.isHuman && getAllCards(p, false).length >= 2) {
+ const judgeNames = p.judges.map(j => `【${j.name}】`).join('、');
+ const picked = await requestHumanCardResponse({
+ title: `【飛揚】判定區有 ${judgeNames}`,
+ sub: '可選擇 2 張牌（手牌或已裝備）棄置，以棄置判定區的一張牌；點取消則正常判定',
+ count: 2,
+ includeEquips: true,
+ filterFn: () => true
+ });
+ if (game.aborted) return;
+ if (picked && picked.length === 2 && p.judges.length > 0) {
+ let dropJudge = p.judges[0];
+ if (p.judges.length > 1) {
+ const chosenUid = await showCardPickerModal(
+ '【飛揚】選擇棄置的判定牌',
+ '請點選要從判定區棄置的一張牌：',
+ [{ label: '判定區', items: p.judges.map(j => ({ card: j, value: j.uid, faceDown: false })) }]
+ );
+ dropJudge = p.judges.find(j => j.uid === chosenUid) || p.judges[0];
+ }
+ if (dropJudge) {
+ discardCard(p, dropJudge.uid);
+ showSkillToast(p.name, '飛揚', '飛揚跋扈，誰敢阻我！');
+ addLog(`${p.name} 發動【飛揚】，棄置【${picked[0].name}】、【${picked[1].name}】，棄置判定區【${dropJudge.name}】！`, true);
+ renderAll();
+ await delay(320);
+ }
+ }
+ } else if (!p.isHuman && p.hand.length >= 2) {
+ const priority = ['樂不思蜀', '兵糧寸斷', '閃電'];
+ let dropJudge = null;
+ for (const nm of priority) {
+ const found = p.judges.find(j => j.name === nm);
+ if (found && (nm !== '閃電' || p.hp <= 3 || p.hand.length >= 4)) {
+ dropJudge = found;
+ break;
+ }
+ }
+ if (dropJudge) {
+ const sorted = [...p.hand].sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ const d1 = discardCard(p, sorted[0].uid);
+ const d2 = discardCard(p, sorted[1].uid);
+ discardCard(p, dropJudge.uid);
+ showSkillToast(p.name, '飛揚', '飛揚跋扈，誰敢阻我！');
+ addLog(`${p.name} 發動【飛揚】，棄置2張牌（${d1 ? d1.name : ''}、${d2 ? d2.name : ''}），棄置判定區【${dropJudge.name}】！`, true);
+ renderAll();
+ await delay(320);
+ }
+ }
+ }
+
  const stack = [...p.judges].reverse();
  for (const jCard of stack) {
  if (!p.alive || game.isOver || game.aborted) break;
@@ -3171,7 +3238,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  // ---- Draw Phase ----
  if (!skipDraw) {
  p.phaseText = '摸牌';
- let drawCount = 2 + (p.role === 'landlord' ? 1 : 0);
+ let drawCount = 2;
  drawCards(p, drawCount, false, true);
  renderAll();
  await delay(320);
@@ -3254,7 +3321,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
 
  // ---- Discard Phase ----
  p.phaseText = '棄牌';
- const normalHand = p.hand.filter(c => !c.noHandLimit);
+ const normalHand = p.hand.filter(c => !isCardNoHandLimit(p, c));
  let handLimit = Math.max(0, p.hp);
  if (gid === 'mou_lumeng') handLimit += p.armor;
  if (normalHand.length > handLimit) {
@@ -3263,7 +3330,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  await humanDiscardPhase(p, need);
  } else {
  for (let i = 0; i < need; i++) {
- const candidates = p.hand.filter(c => !c.noHandLimit).sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ const candidates = p.hand.filter(c => !isCardNoHandLimit(p, c)).sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
  if (candidates.length > 0) discardCard(p, candidates[0].uid);
  }
  addLog(`${p.name} 棄置了 ${need} 張牌`);
@@ -3452,6 +3519,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
 function cardKeepScore(c) {
  if (c.name === '桃') return 10;
  if (c.name === '無懈可擊') return 9;
+ if (c.name === '瞞天過海') return 8;
  if (c.name === '閃') return 7;
  if (c.name === '酒') return 6;
  if (c.subType === 'slash') return 5;
@@ -4618,22 +4686,56 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  renderAll();
  }
  } else if (card.name === '瞞天過海') {
- const targets = game.players.filter(x => x.alive && x.id !== user.id && getAllCards(x, true).length > 0)
+ const targets = (user.isHuman && Array.isArray(multiTargets) && multiTargets.length > 0)
+ ? multiTargets.filter(x => x && x.alive && x.id !== user.id && getAllCards(x, true).length > 0).slice(0, 2)
+ : game.players.filter(x => x.alive && x.id !== user.id && getAllCards(x, true).length > 0)
  .sort((a, b) => (isAlly(user, a) && a.judges.length > 0 ? 0 : 1) - (isAlly(user, b) && b.judges.length > 0 ? 0 : 1) || (isEnemy(user, a) ? 0 : 1) - (isEnemy(user, b) ? 0 : 1))
  .slice(0, 2);
  for (const t of targets) {
+ if (!t.alive || game.isOver || game.aborted) continue;
  if (await checkWuxie('瞞天過海', t, false, user)) continue;
+ recordLuxunQianxun(t);
+ if (user.isHuman) {
+ const pickedUid = await pickTargetCardForHuman('【瞞天過海】選擇獲得牌', t, '獲得');
+ if (pickedUid !== null) {
+ const take = removeCardFromPlayer(t, pickedUid, true);
+ if (take) user.hand.push(take);
+ }
+ if (user.hand.length > 0 && t.alive) {
+ const give = await requestHumanCardResponse({
+ title: `【瞞天過海】請返還 1 張手牌給 ${t.name}`,
+ sub: '請點選下方 1 張手牌交給目標',
+ mandatory: true,
+ keepCard: true,
+ filterFn: () => true
+ });
+ if (give) {
+ const moved = removeCardFromPlayer(user, give.uid, true);
+ if (moved) {
+ delete moved.noHandLimit;
+ t.hand.push(moved);
+ await animateCardFly(user.id, t.id, moved);
+ }
+ }
+ }
+ } else {
  const pool = (isAlly(user, t) && t.judges.length > 0) ? t.judges : getAllCards(t, true);
  if (pool.length > 0) {
  const take = removeCardFromPlayer(t, pool[0].uid, true);
  if (take) user.hand.push(take);
  }
  if (user.hand.length > 0 && t.alive) {
- user.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
- const give = removeCardFromPlayer(user, user.hand[0].uid, true);
- if (give) t.hand.push(give);
+ const nonMantian = user.hand.filter(c => c.name !== '瞞天過海');
+ const givePool = nonMantian.length > 0 ? nonMantian : user.hand;
+ givePool.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ const give = removeCardFromPlayer(user, givePool[0].uid, true);
+ if (give) {
+ if (give.name === '瞞天過海') delete give.noHandLimit;
+ t.hand.push(give);
  }
- addLog(`勢董昭對 ${t.name} 使用【瞞天過海】，換取1張牌！`);
+ }
+ }
+ addLog(`${user.name} 對 ${t.name} 使用【瞞天過海】，換取1張牌！`);
  }
  } else if (card.name === '決鬥' && target) {
  await runDuel(user, target, card);
@@ -4809,7 +4911,7 @@ function getHumanMaxSlash(p) {
 
 function cardNeedsTarget(c) {
  if (!c) return false;
- return c.subType === 'slash' || ['過河拆橋', '順手牽羊', '借刀殺人', '火攻', '決鬥', '樂不思蜀', '兵糧寸斷'].includes(c.name);
+ return c.subType === 'slash' || ['過河拆橋', '順手牽羊', '借刀殺人', '火攻', '決鬥', '樂不思蜀', '兵糧寸斷', '瞞天過海'].includes(c.name);
 }
 
 function cardOptionalTarget(c) {
@@ -4822,7 +4924,7 @@ function getValidTargetsForCard(p, c) {
  const range = getAttackRange(p);
  return others.filter(x => getDistance(p, x) <= range).map(x => x.id);
  }
- if (c.name === '過河拆橋') return others.filter(x => getAllCards(x, true).length > 0).map(x => x.id);
+ if (c.name === '過河拆橋' || c.name === '瞞天過海') return others.filter(x => getAllCards(x, true).length > 0).map(x => x.id);
  if (c.name === '順手牽羊') return others.filter(x => getDistance(p, x) <= 1 && getAllCards(x, true).length > 0).map(x => x.id);
  if (c.name === '借刀殺人') {
  return others.filter(x => x.equips.weapon && game.players.some(v => v.alive && v.id !== x.id && getDistance(x, v) <= getAttackRange(x))).map(x => x.id);
@@ -4897,7 +4999,7 @@ function getValidTargetsForHuman(p) {
 function getMaxTargetsForHuman(p) {
  if (uiState.mode === 'play' && !uiState.activeSkill && uiState.selectedCardUids.length === 1) {
  const c = p.hand.find(x => x.uid === uiState.selectedCardUids[0]);
- if (c && (c.name === '鐵索連環' || c.name === '借刀殺人')) return 2;
+ if (c && (c.name === '鐵索連環' || c.name === '借刀殺人' || c.name === '瞞天過海')) return 2;
  }
  return 1;
 }
@@ -5067,7 +5169,7 @@ function onCardClick(uid) {
  }
  if (uiState.mode === 'discard') {
  const c = p.hand.find(x => x.uid === uid);
- if (c && c.noHandLimit) return;
+ if (isCardNoHandLimit(p, c)) return;
  const idx = uiState.selectedCardUids.indexOf(uid);
  if (idx !== -1) uiState.selectedCardUids.splice(idx, 1);
  else if (uiState.selectedCardUids.length < uiState.needDiscardCount) uiState.selectedCardUids.push(uid);
@@ -5824,7 +5926,16 @@ function inspectPlayer(id) {
  <div class="text-amber-300 font-bold mb-0.5">📜 武將簡介</div>
  <div class="text-stone-300 leading-relaxed">${p.general.bio}</div>
  </div>` : '';
- document.getElementById('insp-skills').innerHTML = zhuisiNote + skillSourceGen.skills.map(s => `
+ const landlordSkillsHtml = (game.mode === 'doudizhu' && p.role === 'landlord') ? `
+ <div class="bg-amber-950/40 p-2 rounded-lg border border-amber-500/40">
+ <div class="text-amber-300 font-bold mb-0.5">【跋扈】（地主專有）</div>
+ <div class="text-stone-200">鎖定技，準備階段摸牌數+1；出牌階段使用【殺】的限制次數+1。</div>
+ </div>
+ <div class="bg-amber-950/40 p-2 rounded-lg border border-amber-500/40">
+ <div class="text-amber-300 font-bold mb-0.5">【飛揚】（地主專有）</div>
+ <div class="text-stone-200">判定階段開始時，若你的判定區有牌，可棄置兩張牌，並棄置判定區的一張牌。</div>
+ </div>` : '';
+ document.getElementById('insp-skills').innerHTML = zhuisiNote + landlordSkillsHtml + skillSourceGen.skills.map(s => `
  <div class="bg-black/45 p-2 rounded-lg border border-stone-800">
  <div class="text-amber-300 font-bold mb-0.5">【${s.name}】</div>
  <div class="text-stone-300">${s.desc}</div>
@@ -6057,7 +6168,11 @@ function renderPlayerDashboard() {
  const passiveBox = document.getElementById('p-passive-skills');
  if (passiveBox) {
  const zetuTxt = p.wenxinState === 'pending' ? '擇途' : (p.wenxinState === 'success' ? '擇途(成)' : '擇途(敗)');
+ const ddzLandlordTags = (game.mode === 'doudizhu' && p.role === 'landlord')
+ ? `<span onclick="inspectPlayer(0)" class="sgs-passive-skill-text text-amber-300">跋扈・飛揚</span>`
+ : '';
  passiveBox.innerHTML = `
+ ${ddzLandlordTags}
  <span onclick="inspectPlayer(0)" class="sgs-passive-skill-text">困奮${p.kunfenLocked ? '' : '(選)'}</span>
  <span onclick="inspectPlayer(0)" class="sgs-passive-skill-text ${p.wenxinState === 'pending' ? 'text-amber-300' : 'opacity-65'}">${zetuTxt}</span>
  `;
@@ -6116,6 +6231,7 @@ function renderPlayerDashboard() {
  else if (uiState.activeSkill === 'guli') hint = '孤戾：請點選1名武將（體力大於你+1傷）';
  else if (uiState.activeSkill === 'zhangba') hint = '丈八蛇矛：請選2張手牌並點選攻擊範圍內目標當【殺】';
  else if (singleSelCard && singleSelCard.name === '鐵索連環') hint = `鐵索連環：直接點確定重鑄摸1牌，或點選1~2名角色連環（已選 ${uiState.selectedTargetIds.length}/2）`;
+ else if (singleSelCard && singleSelCard.name === '瞞天過海') hint = `瞞天過海：請點選 1~2 名區域有牌的其他角色交換 1 張牌（已選 ${uiState.selectedTargetIds.length}/2）`;
  else if (singleSelCard && singleSelCard.name === '借刀殺人') {
  if (uiState.selectedTargetIds.length === 0) hint = '借刀殺人：請先點選 1 名裝備武器的武將（出刀者）';
  else if (uiState.selectedTargetIds.length === 1) hint = `借刀殺人：已選 ${game.players[uiState.selectedTargetIds[0]].name}，請再點選其攻擊範圍內的被殺目標`;
@@ -6142,7 +6258,7 @@ function renderPlayerDashboard() {
  isRespondValid = uiState.respondConfig.filterFn(c);
  usable = isRespondValid;
  } else if (uiState.mode === 'discard') {
- usable = !c.noHandLimit;
+ usable = !isCardNoHandLimit(p, c);
  } else if (uiState.mode === 'play') {
  if (uiState.activeSkill === 'qilu_yang' || uiState.activeSkill === 'guiren' || uiState.activeSkill === 'zhangba') usable = true;
  else if (!uiState.activeSkill) usable = canHumanUseCard(p, c);

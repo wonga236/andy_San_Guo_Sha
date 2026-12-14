@@ -387,7 +387,7 @@
  .seat-card { min-height: 68px; padding: 2px 4px; }
  .sgs-card { width: 54px; height: 76px; }
  #p-hand { min-height: 82px !important; }
- #p-equips-zone, #seat-0 { min-height: 76px !important; }
+ #seat-0 { min-height: 76px !important; }
  }
 
  /* Skill Quote Toast */
@@ -693,6 +693,29 @@
  .swipe-hand-anim {
  display: inline-block;
  animation: swipeHandSlide 1.3s ease-in-out infinite;
+ }
+ .card-center-symbol {
+ position: absolute;
+ left: 50%;
+ top: 52%;
+ transform: translate(-50%, -50%);
+ font-size: 26px;
+ line-height: 1;
+ opacity: 0.28;
+ pointer-events: none;
+ z-index: 0;
+ user-select: none;
+ }
+ .card-name-front {
+ position: relative;
+ z-index: 2;
+ text-shadow: 0 1px 2px rgba(255, 251, 235, 0.92), 0 0 4px rgba(255, 251, 235, 0.85);
+ }
+ .wugu-card-taken {
+ filter: grayscale(0.95) brightness(0.42);
+ opacity: 0.72;
+ pointer-events: none;
+ border-color: #57534e !important;
  }
  </style>
 </head>
@@ -1050,17 +1073,9 @@
  </div>
  </div>
 
- <!-- Bottom Row: Equips (Left) | Hand Cards (Center) | Outside Judge | Skills Column (Left of Portrait) | General Portrait (Right) -->
+ <!-- Bottom Row: Hand Cards (Left/Center) | Outside Judge | Skills Column (Left of Portrait) | General Portrait (Right) -->
  <div class="flex items-end gap-1.5 w-full">
- <!-- Left: Compact Equip Zone -->
- <div id="p-equips-zone" class="w-[62px] sm:w-[78px] lg:w-[92px] shrink-0 bg-black/45 border border-amber-500/30 rounded-lg p-1 flex flex-col justify-between gap-0.5 text-[9px] min-h-[94px]">
- <div id="eq-weapon" class="truncate px-1 py-0.5 rounded bg-stone-900/80 text-stone-500">⚔ 武器</div>
- <div id="eq-armor" class="truncate px-1 py-0.5 rounded bg-stone-900/80 text-stone-500">🛡 防具</div>
- <div id="eq-minus1" class="truncate px-1 py-0.5 rounded bg-stone-900/80 text-stone-500">🐎 -1馬</div>
- <div id="eq-plus1" class="truncate px-1 py-0.5 rounded bg-stone-900/80 text-stone-500">🐎 +1馬</div>
- </div>
-
- <!-- Center: Horizontally Scrollable Hand Cards -->
+ <!-- Left/Center: Horizontally Scrollable Hand Cards -->
  <div id="p-hand" class="flex-1 flex items-end gap-1 overflow-x-auto no-scrollbar pt-4 pb-0.5 px-1 min-h-[104px] -mt-3"></div>
 
  <!-- Outside Judgment Zone for Player Seat 0 -->
@@ -1113,6 +1128,17 @@
  <div id="awaken-title" class="font-serif-tc text-3xl sm:text-4xl font-black tracking-widest mt-1"></div>
  <div id="awaken-quote" class="text-xs sm:text-sm italic mt-2.5 opacity-95 font-medium"></div>
  <div id="awaken-sub" class="text-xs sm:text-sm font-black mt-3.5 px-3.5 py-1.5 rounded-xl inline-block border"></div>
+ </div>
+ </div>
+
+ <!-- 五穀豐登 Persistent Picker Overlay -->
+ <div id="wugu-modal" class="hidden fixed inset-x-0 top-[42%] -translate-y-1/2 z-[62] flex justify-center px-3 pointer-events-none">
+ <div class="w-full max-w-lg bg-[#14191e]/95 gold-border rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xl pointer-events-auto">
+ <div class="flex items-center justify-between gap-2 border-b border-amber-500/30 pb-1.5">
+ <div class="font-serif-tc text-sm sm:text-base font-bold text-amber-300">🌾 【五穀豐登】</div>
+ <div id="wugu-subtitle" class="text-[11px] text-amber-100/90 truncate"></div>
+ </div>
+ <div id="wugu-cards-grid" class="flex flex-wrap justify-center gap-2 py-1 max-h-[42dvh] overflow-y-auto no-scrollbar"></div>
  </div>
  </div>
 
@@ -2146,7 +2172,7 @@ function returnHome() {
  renderStrategyGuide();
 }
 function closeAllModals() {
- ['prompt-modal', 'inspect-modal', 'log-drawer', 'gameover-modal', 'awaken-overlay', 'hand-swipe-tip'].forEach(id => {
+ ['prompt-modal', 'inspect-modal', 'log-drawer', 'gameover-modal', 'awaken-overlay', 'hand-swipe-tip', 'wugu-modal'].forEach(id => {
  const el = document.getElementById(id);
  if (el) el.classList.add('hidden');
  });
@@ -2184,6 +2210,63 @@ function addCenterTableCard(card, casterName, tag = '') {
  renderCenterCards();
 }
 
+const CARD_VISUAL_MAP = {
+ '殺': { icon: '⚔️', nameCls: 'text-stone-900' },
+ '火殺': { icon: '🔥', nameCls: 'text-red-600' },
+ '雷殺': { icon: '⚡', nameCls: 'text-indigo-700' },
+ '閃': { icon: '💨', nameCls: 'text-sky-800' },
+ '桃': { icon: '🍑', nameCls: 'text-rose-600' },
+ '酒': { icon: '🍶', nameCls: 'text-amber-800' },
+ '無中生有': { icon: '✨', nameCls: 'text-stone-900' },
+ '過河拆橋': { icon: '🌉', nameCls: 'text-stone-900' },
+ '順手牽羊': { icon: '🐑', nameCls: 'text-stone-900' },
+ '決鬥': { icon: '🤺', nameCls: 'text-red-700' },
+ '南蠻入侵': { icon: '🐘', nameCls: 'text-stone-900' },
+ '萬箭齊發': { icon: '🏹', nameCls: 'text-stone-900' },
+ '桃園結義': { icon: '🌸', nameCls: 'text-rose-600' },
+ '五穀豐登': { icon: '🌾', nameCls: 'text-amber-800' },
+ '借刀殺人': { icon: '🗡️', nameCls: 'text-stone-900' },
+ '無懈可擊': { icon: '🛡️', nameCls: 'text-indigo-800' },
+ '火攻': { icon: '🔥', nameCls: 'text-red-600' },
+ '鐵索連環': { icon: '⛓️', nameCls: 'text-slate-800' },
+ '瞞天過海': { icon: '🌊', nameCls: 'text-sky-800' },
+ '樂不思蜀': { icon: '🎭', nameCls: 'text-purple-800' },
+ '兵糧寸斷': { icon: '🌾', nameCls: 'text-amber-900' },
+ '閃電': { icon: '⚡', nameCls: 'text-indigo-700' },
+ '諸葛連弩': { icon: '🏹', nameCls: 'text-stone-900' },
+ '雌雄雙股劍': { icon: '⚔️', nameCls: 'text-stone-900' },
+ '寒冰劍': { icon: '❄️', nameCls: 'text-sky-700' },
+ '青釭劍': { icon: '🗡️', nameCls: 'text-stone-900' },
+ '古錠刀': { icon: '🔪', nameCls: 'text-stone-900' },
+ '青龍偃月刀': { icon: '🌙', nameCls: 'text-emerald-800' },
+ '丈八蛇矛': { icon: '🔱', nameCls: 'text-stone-900' },
+ '貫石斧': { icon: '🪓', nameCls: 'text-stone-900' },
+ '朱雀羽扇': { icon: '🔥', nameCls: 'text-red-600' },
+ '方天畫戟': { icon: '🔱', nameCls: 'text-stone-900' },
+ '麒麟弓': { icon: '🏹', nameCls: 'text-amber-800' },
+ '八卦陣': { icon: '☯️', nameCls: 'text-stone-900' },
+ '仁王盾': { icon: '🛡️', nameCls: 'text-stone-900' },
+ '藤甲': { icon: '🌿', nameCls: 'text-emerald-800' },
+ '白銀獅子': { icon: '🦁', nameCls: 'text-slate-700' },
+ '赤兔': { icon: '🐎', nameCls: 'text-red-700' },
+ '大宛': { icon: '🐎', nameCls: 'text-stone-900' },
+ '紫騂': { icon: '🐎', nameCls: 'text-stone-900' },
+ '絕影': { icon: '🐴', nameCls: 'text-stone-900' },
+ '的盧': { icon: '🐴', nameCls: 'text-stone-900' },
+ '爪黃飛電': { icon: '🐴', nameCls: 'text-amber-800' },
+ '驊騮': { icon: '🐴', nameCls: 'text-stone-900' }
+};
+
+function getCardVisualMeta(c) {
+ if (!c) return { icon: '🃏', nameCls: 'text-stone-900' };
+ if (CARD_VISUAL_MAP[c.name]) return CARD_VISUAL_MAP[c.name];
+ if (c.elem === 'fire') return { icon: '🔥', nameCls: 'text-red-600' };
+ if (c.elem === 'thunder') return { icon: '⚡', nameCls: 'text-indigo-700' };
+ if (c.type === 'equip') return { icon: '⚔️', nameCls: 'text-stone-900' };
+ if (c.type === 'scroll') return { icon: '📜', nameCls: 'text-stone-900' };
+ return { icon: '🃏', nameCls: 'text-stone-900' };
+}
+
 function renderCenterCards() {
  const row = document.getElementById('center-cards-row');
  if (!row || !game) return;
@@ -2195,9 +2278,10 @@ function renderCenterCards() {
  const badge = c.suit ? `${c.suit}${c.rank}` : '虛擬';
  return `
  <div class="table-card" style="transform: rotate(${rot}deg); opacity:${op};">
- <div class="text-[10px] font-bold leading-none ${sc}">${badge}</div>
- <div class="font-serif-tc font-black text-center text-[12px] leading-tight my-auto text-stone-900">${c.name}</div>
- <div class="text-[8px] text-center bg-stone-900/85 text-amber-200 rounded px-0.5 truncate">${item.casterName}</div>
+ <div class="card-center-symbol" style="font-size:22px;">${getCardVisualMeta(c).icon}</div>
+ <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${badge}</div>
+ <div class="font-serif-tc font-black text-center text-[12px] leading-tight my-auto card-name-front ${getCardVisualMeta(c).nameCls}">${c.name}</div>
+ <div class="text-[8px] text-center bg-stone-900/85 text-amber-200 rounded px-0.5 truncate relative z-[2]">${item.casterName}</div>
  </div>
  `;
  }).join('');
@@ -2234,10 +2318,12 @@ async function animateCardFly(fromId, toIdOrCenter, card, casterName = '', faceD
  el.className = 'flying-card';
  const sc = card.color === 'red' ? 'text-red-600' : (card.color === 'none' ? 'text-amber-700' : 'text-stone-900');
  const badge = card.suit ? `${card.suit}${card.rank}` : '虛擬';
+ const vm = getCardVisualMeta(card);
  el.innerHTML = `
- <div class="text-[10px] font-bold leading-none ${sc}">${badge}</div>
- <div class="font-serif-tc font-black text-center text-[12px] leading-tight my-auto">${card.name}</div>
- <div class="text-[8px] text-center text-stone-500">${card.type === 'basic' ? '基本' : (card.type === 'scroll' ? '錦囊' : '裝備')}</div>
+ <div class="card-center-symbol" style="font-size:22px;">${vm.icon}</div>
+ <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${badge}</div>
+ <div class="font-serif-tc font-black text-center text-[12px] leading-tight my-auto card-name-front ${vm.nameCls}">${card.name}</div>
+ <div class="text-[8px] text-center text-stone-500 relative z-[2]">${card.type === 'basic' ? '基本' : (card.type === 'scroll' ? '錦囊' : '裝備')}</div>
  `;
  }
  el.style.transitionDuration = flyMs + 'ms';
@@ -2269,10 +2355,12 @@ async function animateEquipFly(userId, card) {
  el.className = 'flying-card';
  const sc = card.color === 'red' ? 'text-red-600' : (card.color === 'none' ? 'text-amber-700' : 'text-stone-900');
  const badge = card.suit ? `${card.suit}${card.rank}` : '虛擬';
+ const vm = getCardVisualMeta(card);
  el.innerHTML = `
- <div class="text-[10px] font-bold leading-none ${sc}">${badge}</div>
- <div class="font-serif-tc font-black text-center text-[12px] leading-tight my-auto">${card.name}</div>
- <div class="text-[8px] text-center text-stone-500">裝備</div>
+ <div class="card-center-symbol" style="font-size:22px;">${vm.icon}</div>
+ <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${badge}</div>
+ <div class="font-serif-tc font-black text-center text-[12px] leading-tight my-auto card-name-front ${vm.nameCls}">${card.name}</div>
+ <div class="text-[8px] text-center text-stone-500 relative z-[2]">裝備</div>
  `;
  el.style.transitionDuration = outMs + 'ms';
  el.style.left = seatPos.x + 'px';
@@ -2774,9 +2862,10 @@ async function showJudgePopup(label, jc, verdict, isHumanJudge = false) {
  el.innerHTML = `<div class="jbox" style="${boxStyle}">
  <div style="color:${isHumanJudge ? '#fef08a' : '#f5d97e'};font-size:15px;font-weight:900;">⚖ ${isHumanJudge ? '你的判定・' : ''}${label}</div>
  <div class="jcard" style="color:${col}">
- <div style="font-size:21px;text-align:left;line-height:1;">${jc.suit}${jc.rank}</div>
- <div style="font-size:20px;text-align:center;">${jc.name}</div>
- <div style="font-size:21px;text-align:right;line-height:1;">${jc.suit}</div>
+ <div class="card-center-symbol" style="font-size:44px;">${getCardVisualMeta(jc).icon}</div>
+ <div style="font-size:21px;text-align:left;line-height:1;position:relative;z-index:2;">${jc.suit}${jc.rank}</div>
+ <div class="card-name-front ${getCardVisualMeta(jc).nameCls}" style="font-size:20px;text-align:center;">${jc.name}</div>
+ <div style="font-size:21px;text-align:right;line-height:1;position:relative;z-index:2;">${jc.suit}</div>
  ${stampHtml}
  </div>
  ${verdict ? `<div style="font-size:15px;font-weight:900;color:${isEff ? '#34d399' : '#f87171'};">${isEff ? '✓ ' : '✕ '}${verdict.text}</div>` : ''}
@@ -4643,30 +4732,82 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  const t = game.players[(user.id + off) % game.players.length];
  if (t.alive) aliveList.push(t);
  }
- const pool = [];
+ const wuguSlots = [];
  for (let k = 0; k < aliveList.length; k++) {
  const c = popOneCardFromDeck();
- if (c) pool.push(c);
+ if (c) wuguSlots.push({ card: c, takenBy: null });
  }
+ const wuguModal = document.getElementById('wugu-modal');
+ const wuguGrid = document.getElementById('wugu-cards-grid');
+ const wuguSub = document.getElementById('wugu-subtitle');
+
+ const renderWuguBoard = (subText, clickableCb = null) => {
+ if (!wuguModal || !wuguGrid) return;
+ if (wuguSub) wuguSub.textContent = subText;
+ wuguGrid.innerHTML = '';
+ wuguSlots.forEach((slot, idx) => {
+ const c = slot.card;
+ const sc = c.color === 'red' ? 'text-red-600' : 'text-stone-900';
+ const vm = getCardVisualMeta(c);
+ const typeLbl = c.type === 'basic' ? '基本' : (c.type === 'scroll' ? '錦囊' : '裝備');
+ const el = document.createElement('div');
+ const isTaken = !!slot.takenBy;
+ el.className = 'sgs-card ' + (isTaken ? 'wugu-card-taken' : (clickableCb ? 'hover:-translate-y-1.5 hover:border-amber-400 ring-1 ring-amber-400/70' : ''));
+ el.innerHTML = `
+ <div class="card-center-symbol">${vm.icon}</div>
+ <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${c.suit}${c.rank}</div>
+ <div class="font-serif-tc font-black text-center text-[13px] leading-tight my-auto card-name-front ${vm.nameCls}">${c.name}</div>
+ <div class="text-[8px] text-center relative z-[2] ${isTaken ? 'bg-stone-900/90 text-amber-300 rounded px-0.5 truncate font-bold' : 'text-stone-500'}">${isTaken ? slot.takenBy : typeLbl}</div>
+ `;
+ if (!isTaken && clickableCb) {
+ el.onclick = () => clickableCb(idx);
+ }
+ wuguGrid.appendChild(el);
+ });
+ wuguModal.classList.remove('hidden');
+ };
+
+ renderWuguBoard('亮出所有牌堆牌，依序挑選中...');
+ await delay(320);
+
  for (const t of aliveList) {
- if (!t.alive || pool.length === 0 || game.isOver) continue;
- if (await checkWuxie('五穀豐登', t, true, user)) continue;
+ const availIndices = wuguSlots.map((s, idx) => s.takenBy ? -1 : idx).filter(idx => idx !== -1);
+ if (!t.alive || availIndices.length === 0 || game.isOver || game.aborted) continue;
+ renderWuguBoard(`等待 ${t.name} 結算【五穀豐登】...`);
+ if (await checkWuxie('五穀豐登', t, true, user)) {
+ addLog(`${t.name} 的【五穀豐登】被【無懈可擊】抵消`);
+ continue;
+ }
  recordLuxunQianxun(t);
- let pickIdx = 0;
- if (t.isHuman && pool.length >= 1) {
- pickIdx = await showCardPickerModal(
- '【五穀豐登】挑選牌堆牌',
- '請直接點選要收入手牌的牌：',
- [{ label: '', items: pool.map((c, idx) => ({ card: c, value: idx, faceDown: false })) }]
- );
+ let pickIdx = availIndices[0];
+ if (t.isHuman) {
+ pickIdx = await new Promise(resolve => {
+ renderWuguBoard('輪到你挑選！請點選一張亮起的卡牌', idx => resolve(idx));
+ });
  } else {
+ renderWuguBoard(`${t.name} 正在挑選卡牌...`);
+ await delay(260);
  let bestS = -1;
- pool.forEach((c, idx) => { const s = cardKeepScore(c); if (s > bestS) { bestS = s; pickIdx = idx; } });
+ for (const idx of availIndices) {
+ const s = cardKeepScore(wuguSlots[idx].card);
+ if (s > bestS) { bestS = s; pickIdx = idx; }
  }
- const chosen = pool.splice(pickIdx || 0, 1)[0];
- if (chosen) { t.hand.push(chosen); addLog(`${t.name} 從五穀豐登獲得【${chosen.name}】`); }
  }
- for (const rem of pool) toDiscard(rem);
+ const chosenSlot = wuguSlots[pickIdx];
+ if (chosenSlot && !chosenSlot.takenBy) {
+ chosenSlot.takenBy = t.name;
+ t.hand.push(chosenSlot.card);
+ addLog(`${t.name} 從五穀豐登獲得【${chosenSlot.card.name}】`);
+ renderWuguBoard(`${t.name} 拿走了【${chosenSlot.card.name}】`);
+ renderAll();
+ await delay(320);
+ }
+ }
+ await delay(360);
+ if (wuguModal) wuguModal.classList.add('hidden');
+ for (const slot of wuguSlots) {
+ if (!slot.takenBy) toDiscard(slot.card);
+ }
  } else if (card.name === '過河拆橋' && target) {
  if (!await checkWuxie('過河拆橋', target, false, user)) {
  recordLuxunQianxun(target);
@@ -6010,11 +6151,13 @@ function showCardPickerModal(title, desc, sections) {
  const c = item.card;
  const sc = c.color === 'red' ? 'text-red-600' : 'text-stone-900';
  const typeLbl = c.type === 'basic' ? '基本' : (c.type === 'scroll' ? '錦囊' : '裝備');
+ const vm = getCardVisualMeta(c);
  el.className = 'sgs-card hover:-translate-y-1.5 hover:border-amber-400';
  el.innerHTML = `
- <div class="text-[10px] font-bold leading-none ${sc}">${c.suit}${c.rank}</div>
- <div class="font-serif-tc font-black text-center text-[13px] leading-tight my-auto">${c.name}</div>
- <div class="text-[8px] text-center text-stone-500">${typeLbl}</div>
+ <div class="card-center-symbol">${vm.icon}</div>
+ <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${c.suit}${c.rank}</div>
+ <div class="font-serif-tc font-black text-center text-[13px] leading-tight my-auto card-name-front ${vm.nameCls}">${c.name}</div>
+ <div class="text-[8px] text-center text-stone-500 relative z-[2]">${typeLbl}</div>
  `;
  }
  el.onclick = () => closeWith(item.value);
@@ -6323,16 +6466,6 @@ function renderPlayerDashboard() {
  const handRatioEl = document.getElementById('p-hand-ratio');
  if (handRatioEl) handRatioEl.textContent = `🃏 ${p.hand.length}/${Math.max(0, p.hp)}`;
 
- const setEq = (id, label, card) => {
- const el = document.getElementById(id);
- if (card) { el.textContent = label + ' ' + card.name; el.className = 'truncate px-1 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-200 font-bold'; }
- else { el.textContent = label; el.className = 'truncate px-1 py-0.5 rounded bg-stone-900/70 text-stone-500'; }
- };
- setEq('eq-weapon', '⚔', p.equips.weapon);
- setEq('eq-armor', '🛡', p.equips.armor);
- setEq('eq-minus1', '-1', p.equips.minus1);
- setEq('eq-plus1', '+1', p.equips.plus1);
-
  // Passive / Mission Skills: Text Only (No Buttons)
  const passiveBox = document.getElementById('p-passive-skills');
  if (passiveBox) {
@@ -6433,16 +6566,18 @@ function renderPlayerDashboard() {
  else if (!uiState.activeSkill) usable = canHumanUseCard(p, c);
  }
  const sc = c.color === 'red' ? 'text-red-600' : 'text-stone-900';
+ const vm = getCardVisualMeta(c);
  const dimCls = (!usable && (uiState.mode === 'play' || uiState.mode === 'respond')) ? 'disabled' : '';
  const respCls = (isRespondValid && !sel) ? 'respond-valid' : '';
- const fujiTag = c.fuji ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-amber-500 text-black text-[8px] font-black">符</span>` : '';
- const eqTag = isEquipped ? `<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-sky-600 text-white text-[8px] font-black shadow">已裝備</span>` : '';
+ const fujiTag = c.fuji ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-amber-500 text-black text-[8px] font-black z-[3]">符</span>` : '';
+ const eqTag = isEquipped ? `<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-sky-600 text-white text-[8px] font-black shadow z-[3]">已裝備</span>` : '';
  return `
  <div onclick="onCardClick(${c.uid})" class="sgs-card ${sel ? 'selected' : ''} ${dimCls} ${respCls} ${isEquipped ? 'ring-1 ring-sky-400/80' : ''}">
+ <div class="card-center-symbol">${vm.icon}</div>
  ${fujiTag}
- <div class="text-[10px] font-bold leading-none ${sc}">${c.suit}${c.rank}</div>
- <div class="font-serif-tc font-black text-center text-[13px] leading-tight my-auto">${c.name}</div>
- <div class="text-[8px] text-center text-stone-500">${c.type === 'basic' ? '基本' : (c.type === 'scroll' ? '錦囊' : '裝備')}</div>
+ <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${c.suit}${c.rank}</div>
+ <div class="font-serif-tc font-black text-center text-[13px] leading-tight my-auto card-name-front ${vm.nameCls}">${c.name}</div>
+ <div class="text-[8px] text-center text-stone-500 relative z-[2]">${c.type === 'basic' ? '基本' : (c.type === 'scroll' ? '錦囊' : '裝備')}</div>
  ${eqTag}
  </div>
  `;

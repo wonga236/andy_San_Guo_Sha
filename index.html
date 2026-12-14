@@ -686,6 +686,14 @@
  box-shadow: 0 1px 4px rgba(0,0,0,0.85);
  flex-shrink: 0;
  }
+ @keyframes swipeHandSlide {
+ 0%, 100% { transform: translateX(-6px); }
+ 50% { transform: translateX(6px); }
+ }
+ .swipe-hand-anim {
+ display: inline-block;
+ animation: swipeHandSlide 1.3s ease-in-out infinite;
+ }
  </style>
 </head>
 <body class="sgs-table-bg">
@@ -1009,6 +1017,24 @@
  </div>
  </div>
  </main>
+
+ <!-- Mobile Portrait Hand Swipe Tip -->
+ <div id="hand-swipe-tip" class="hidden fixed z-[92] pointer-events-auto" style="transform: translate(-50%, -100%);">
+ <div class="relative bg-[#1b150e]/95 border-2 border-amber-400 rounded-xl px-3 py-2 shadow-[0_6px_24px_rgba(0,0,0,0.9)] max-w-[230px] text-center">
+ <div class="flex items-center justify-center gap-1.5 text-amber-300 font-bold text-xs">
+ <span class="swipe-hand-anim">👈 👆 👉</span>
+ <span>左右滑動查看手牌</span>
+ </div>
+ <div class="text-[10.5px] text-stone-200 mt-0.5 leading-snug">
+ 手機直向遊玩時，可左右滑動下方手牌區以觀看與點選全部手牌
+ </div>
+ <button type="button" onclick="dismissHandSwipeTip()" class="mt-1.5 px-3 py-0.5 rounded-lg gold-btn text-[10.5px] tracking-wider">
+ 知道了
+ </button>
+ <div class="absolute left-1/2 -bottom-[9px] -translate-x-1/2 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[9px] border-t-amber-400"></div>
+ <div class="absolute left-1/2 -bottom-[6.5px] -translate-x-1/2 w-0 h-0 border-l-[6.5px] border-l-transparent border-r-[6.5px] border-r-transparent border-t-[7.5px] border-t-[#1b150e]"></div>
+ </div>
+ </div>
 
  <!-- Bottom Player Dashboard (Seat 0) — Sanguosha Mobile Layout -->
  <footer id="player-dashboard" class="shrink-0 bg-gradient-to-t from-[#090b0e] via-[#13181d] to-[#192124]/95 border-t border-amber-500/45 px-2 pt-1.5 pb-1.5 z-30 flex flex-col gap-1 relative">
@@ -2120,8 +2146,9 @@ function returnHome() {
  renderStrategyGuide();
 }
 function closeAllModals() {
- ['prompt-modal', 'inspect-modal', 'log-drawer', 'gameover-modal', 'awaken-overlay'].forEach(id => {
- document.getElementById(id).classList.add('hidden');
+ ['prompt-modal', 'inspect-modal', 'log-drawer', 'gameover-modal', 'awaken-overlay', 'hand-swipe-tip'].forEach(id => {
+ const el = document.getElementById(id);
+ if (el) el.classList.add('hidden');
  });
 }
 function delay(ms) {
@@ -2530,7 +2557,11 @@ async function startGame() {
  pool.splice(pool.indexOf(pRole), 1);
  roles = [pRole, ...shuffle(pool)];
  } else if (mode === 'doudizhu') {
- roles = appConfig.ddzRole === 'landlord' ? ['landlord', 'farmer', 'farmer'] : ['farmer', 'landlord', 'farmer'];
+ if (appConfig.ddzRole === 'landlord') {
+ roles = ['landlord', 'farmer', 'farmer'];
+ } else {
+ roles = Math.random() < 0.5 ? ['farmer', 'landlord', 'farmer'] : ['farmer', 'farmer', 'landlord'];
+ }
  } else {
  const rankFirstIdx = Math.floor(Math.random() * 4);
  roles = new Array(4);
@@ -2610,6 +2641,7 @@ async function startGame() {
  setCenterStatus('牌局準備就緒');
  renderCenterCards();
  renderAll();
+ showMobilePortraitHandTip();
 
  runGameLoop(mySession);
 }
@@ -6463,12 +6495,51 @@ function renderPlayerDashboard() {
  btnC.disabled = !canConfirm;
 }
 
+function isMobilePortrait() {
+ return typeof window !== 'undefined' && window.innerWidth <= 768 && window.innerHeight > window.innerWidth;
+}
+
+function positionHandSwipeTip() {
+ const tip = document.getElementById('hand-swipe-tip');
+ const handEl = document.getElementById('p-hand');
+ if (!tip || !handEl || tip.classList.contains('hidden')) return;
+ const r = handEl.getBoundingClientRect();
+ if (r.width <= 0) return;
+ const centerX = Math.max(124, Math.min(window.innerWidth - 124, r.left + r.width / 2));
+ tip.style.left = centerX + 'px';
+ tip.style.top = Math.max(80, r.top - 6) + 'px';
+}
+
+function dismissHandSwipeTip() {
+ const tip = document.getElementById('hand-swipe-tip');
+ if (tip) tip.classList.add('hidden');
+}
+
+function showMobilePortraitHandTip() {
+ const tip = document.getElementById('hand-swipe-tip');
+ const handEl = document.getElementById('p-hand');
+ if (!tip || !handEl) return;
+ if (!isMobilePortrait()) {
+ tip.classList.add('hidden');
+ return;
+ }
+ tip.classList.remove('hidden');
+ requestAnimationFrame(() => positionHandSwipeTip());
+ const onSwipe = () => {
+ dismissHandSwipeTip();
+ handEl.removeEventListener('scroll', onSwipe);
+ };
+ handEl.addEventListener('scroll', onSwipe, { passive: true });
+}
+
 function syncViewportHeight() {
  if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement) {
  if (window.innerHeight >= 300) {
  document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
  }
  if (game) updatePreviewArrow();
+ if (!isMobilePortrait()) dismissHandSwipeTip();
+ else positionHandSwipeTip();
  }
 }
 if (typeof window !== 'undefined' && window.addEventListener) {

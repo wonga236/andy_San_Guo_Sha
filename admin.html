@@ -229,12 +229,12 @@
                 <text id="admin-radar-sub-spy" x="130" y="203" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
 
                 <circle cx="42" cy="148" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
-                <text x="42" y="149" fill="#f3e5c0" font-size="11" font-weight="800">地主</text>
-                <text id="admin-radar-sub-landlord" x="42" y="159" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
+                <text id="admin-radar-label-ddz" x="42" y="149" fill="#f3e5c0" font-size="11" font-weight="800">農民</text>
+                <text id="admin-radar-sub-ddz" x="42" y="159" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
 
                 <circle cx="42" cy="64" r="14" fill="rgba(42,33,22,0.92)" stroke="#b8964c" stroke-width="1.2" />
-                <text x="42" y="65" fill="#f3e5c0" font-size="11" font-weight="800">農民</text>
-                <text id="admin-radar-sub-farmer" x="42" y="75" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
+                <text id="admin-radar-label-rank" x="42" y="65" fill="#f3e5c0" font-size="11" font-weight="800">先手</text>
+                <text id="admin-radar-sub-rank" x="42" y="75" fill="#d8be82" font-size="7.2" font-weight="700">-</text>
               </g>
             </svg>
           </div>
@@ -330,14 +330,14 @@ const STATS_API_URL = 'https://script.google.com/macros/s/AKfycbzux9ntlCgUh2vzyy
 const ADMIN_TOKEN_KEY = 'sgs_langren_admin_token_v1';
 const STATS_API_OVERRIDE_KEY = 'sgs_langren_stats_api';
 
-const ALL_ROLE_ORDER = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer', 'rank2v2'];
+const ALL_ROLE_ORDER = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer', 'rank2v2_first', 'rank2v2_second'];
 const RADAR_META = [
   { key: 'lord', angleDeg: -90 },
   { key: 'loyal', angleDeg: -30 },
   { key: 'rebel', angleDeg: 30 },
   { key: 'spy', angleDeg: 90 },
-  { key: 'landlord', angleDeg: 150 },
-  { key: 'farmer', angleDeg: 210 }
+  { key: 'ddz_best', angleDeg: 150 },
+  { key: 'rank_best', angleDeg: 210 }
 ];
 
 let adminState = {
@@ -574,20 +574,49 @@ function renderOverview() {
   document.getElementById('kpi-missions').textContent = `歸仁 ${m.guiren || 0} / 孤戾 ${m.guli || 0} / 未觸發 ${m.none || 0}`;
   document.getElementById('kpi-feedback-count').textContent = `玩家留言 ${adminState.totalFeedbackRows} 則`;
 
-  // Radar
+  // Radar (左下：農民/地主取高；左上：排位先手/後手取高)
   const cx = 130, cy = 106, maxR = 64;
   const pts = [];
   const dots = [];
+  const farmerObj = s.roles && s.roles.farmer;
+  const landlordObj = s.roles && s.roles.landlord;
+  const farmerScore = farmerObj && typeof farmerObj.score === 'number' ? farmerObj.score : 4.5;
+  const landlordScore = landlordObj && typeof landlordObj.score === 'number' ? landlordObj.score : 3.8;
+  const ddzBestIsFarmer = farmerScore >= landlordScore;
+  const ddzBestScore = ddzBestIsFarmer ? farmerScore : landlordScore;
+
+  const r1Obj = s.roles && (s.roles.rank2v2_first || s.roles.rank2v2);
+  const r2Obj = s.roles && s.roles.rank2v2_second;
+  const r1Score = r1Obj && typeof r1Obj.score === 'number' ? r1Obj.score : 4.4;
+  const r2Score = r2Obj && typeof r2Obj.score === 'number' ? r2Obj.score : 4.2;
+  const rankBestIsFirst = r1Score >= r2Score;
+  const rankBestScore = rankBestIsFirst ? r1Score : r2Score;
+
+  const ddzLblEl = document.getElementById('admin-radar-label-ddz');
+  if (ddzLblEl) ddzLblEl.textContent = ddzBestIsFarmer ? '農民' : '地主';
+  const rankLblEl = document.getElementById('admin-radar-label-rank');
+  if (rankLblEl) rankLblEl.textContent = rankBestIsFirst ? '先手' : '後手';
+
   RADAR_META.forEach(item => {
-    const rObj = s.roles && s.roles[item.key];
-    const score = rObj && typeof rObj.score === 'number' ? rObj.score : 4.0;
+    let score = 4.0;
+    let subId = 'admin-radar-sub-' + item.key;
+    if (item.key === 'ddz_best') {
+      score = ddzBestScore;
+      subId = 'admin-radar-sub-ddz';
+    } else if (item.key === 'rank_best') {
+      score = rankBestScore;
+      subId = 'admin-radar-sub-rank';
+    } else {
+      const rObj = s.roles && s.roles[item.key];
+      score = rObj && typeof rObj.score === 'number' ? rObj.score : 4.0;
+    }
     const r = clampNum(16 * (clampNum(score, 1.0, 5.0) - 1.0), 6, maxR);
     const rad = (item.angleDeg * Math.PI) / 180;
     const x = (cx + r * Math.cos(rad)).toFixed(1);
     const y = (cy + r * Math.sin(rad)).toFixed(1);
     pts.push(`${x},${y}`);
     dots.push(`<circle cx="${x}" cy="${y}" r="2.8" />`);
-    const subEl = document.getElementById('admin-radar-sub-' + item.key);
+    const subEl = document.getElementById(subId);
     if (subEl) subEl.textContent = score.toFixed(1) + '分';
   });
   document.getElementById('admin-radar-poly').setAttribute('points', pts.join(' '));

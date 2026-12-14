@@ -383,11 +383,21 @@
  .sgs-card { width: 78px; height: 108px; }
  .table-card { width: 68px; height: 94px; }
  }
- @media (max-height: 520px) and (orientation: landscape) {
- .seat-card { min-height: 68px; padding: 2px 4px; }
- .sgs-card { width: 54px; height: 76px; }
- #p-hand { min-height: 82px !important; }
- #seat-0 { min-height: 76px !important; }
+ @media (max-height: 540px) and (orientation: landscape) {
+ #game-screen header { height: 30px; padding-left: 8px; padding-right: 8px; }
+ #player-dashboard { padding-top: 2px; padding-bottom: 2px; }
+ #center-action-bar { top: -52px !important; }
+ .sgs-confirm-btn { padding: 4px 16px; font-size: 12px; min-width: 88px; }
+ .sgs-secondary-btn { padding: 4px 10px; font-size: 11px; min-width: 72px; }
+ .seat-card { width: clamp(92px, 13.5vw, 114px); min-height: 52px; padding: 2px 5px; }
+ .seat-card .npc-eq-list { display: none; }
+ #p-eq-mini { display: none; }
+ .sgs-card { width: 52px; height: 70px; }
+ #p-hand { min-height: 76px !important; padding-top: 10px !important; margin-top: -8px !important; }
+ #p-skill-col { min-height: 70px !important; gap: 3px !important; }
+ #seat-0 { min-height: 70px !important; padding: 3px 5px !important; }
+ #center-play-zone { top: 58% !important; }
+ .table-card { width: 46px; height: 64px; }
  }
 
  /* Skill Quote Toast */
@@ -724,6 +734,9 @@
  <!-- ==================== HOME / LOBBY SCREEN ==================== -->
  <div id="home-screen" class="min-h-[var(--app-h)] w-full flex flex-col justify-between px-3 sm:px-6 py-3 sm:py-5 overflow-y-auto no-scrollbar max-w-md md:max-w-4xl lg:max-w-5xl mx-auto">
  <div class="relative text-center pt-1 sm:pt-2">
+ <button type="button" onclick="toggleFullscreen()" id="btn-fullscreen-home" class="absolute left-0 top-1 px-2.5 py-1 rounded-lg dark-btn text-[11px] font-bold text-amber-200 hover:border-amber-400 transition flex items-center gap-1" title="切換全螢幕">
+ <span>⛶</span><span class="hidden sm:inline">全螢幕</span>
+ </button>
  <a href="admin.html" class="absolute right-0 top-1 px-2.5 py-1 rounded-lg dark-btn text-[11px] font-bold text-amber-200 hover:border-amber-400 transition flex items-center gap-1 no-underline" title="前往管理員後台">
  <span>🔐</span><span class="hidden sm:inline">管理員後台</span><span class="sm:hidden">管理員</span>
  </a>
@@ -1015,6 +1028,7 @@
  <button type="button" onclick="cycleSpeed()" id="btn-speed" class="px-1.5 py-0.5 text-[11px]">速度:1x</button>
  <button type="button" onclick="stepSpeed(1)" class="px-1.5 py-0.5 text-[11px] font-bold hover:bg-amber-500/20 border-l border-amber-500/25" title="調快速度">＋</button>
  </div>
+ <button type="button" onclick="toggleFullscreen()" id="btn-fullscreen-hud" class="px-2 py-0.5 rounded dark-btn text-[11px]" title="切換全螢幕">⛶ 全螢幕</button>
  <button onclick="toggleLogDrawer(true)" class="px-2 py-0.5 rounded dark-btn text-[11px]">戰報</button>
  <button onclick="returnHome()" class="px-2 py-0.5 rounded bg-red-950/80 border border-red-500/40 text-red-200 text-[11px]">重開</button>
  </div>
@@ -1947,14 +1961,14 @@ function createDeck() {
  addExact('藤甲', 'equip', 'armor', { '♠': ['2'], '♣': ['2'] });
  addExact('白銀獅子', 'equip', 'armor', { '♣': ['A'] });
 
- addExact('赤兔', 'equip', 'minus1', { '♥': ['5'] });
- addExact('大宛', 'equip', 'minus1', { '♠': ['K'] });
- addExact('紫騂', 'equip', 'minus1', { '♦': ['K'] });
+ addExact('赤兔(-1)', 'equip', 'minus1', { '♥': ['5'] });
+ addExact('大宛(-1)', 'equip', 'minus1', { '♠': ['K'] });
+ addExact('紫騂(-1)', 'equip', 'minus1', { '♦': ['K'] });
 
- addExact('絕影', 'equip', 'plus1', { '♠': ['5'] });
- addExact('的盧', 'equip', 'plus1', { '♣': ['5'] });
- addExact('爪黃飛電', 'equip', 'plus1', { '♥': ['K'] });
- addExact('驊騮', 'equip', 'plus1', { '♦': ['K'] });
+ addExact('絕影(+1)', 'equip', 'plus1', { '♠': ['5'] });
+ addExact('的盧(+1)', 'equip', 'plus1', { '♣': ['5'] });
+ addExact('爪黃飛電(+1)', 'equip', 'plus1', { '♥': ['K'] });
+ addExact('驊騮(+1)', 'equip', 'plus1', { '♦': ['K'] });
 
  return shuffle(list);
 }
@@ -2248,13 +2262,13 @@ const CARD_VISUAL_MAP = {
  '仁王盾': { icon: '🛡️', nameCls: 'text-stone-900' },
  '藤甲': { icon: '🌿', nameCls: 'text-emerald-800' },
  '白銀獅子': { icon: '🦁', nameCls: 'text-slate-700' },
- '赤兔': { icon: '🐎', nameCls: 'text-red-700' },
- '大宛': { icon: '🐎', nameCls: 'text-stone-900' },
- '紫騂': { icon: '🐎', nameCls: 'text-stone-900' },
- '絕影': { icon: '🐴', nameCls: 'text-stone-900' },
- '的盧': { icon: '🐴', nameCls: 'text-stone-900' },
- '爪黃飛電': { icon: '🐴', nameCls: 'text-amber-800' },
- '驊騮': { icon: '🐴', nameCls: 'text-stone-900' }
+ '赤兔(-1)': { icon: '🐎', nameCls: 'text-red-700' },
+ '大宛(-1)': { icon: '🐎', nameCls: 'text-stone-900' },
+ '紫騂(-1)': { icon: '🐎', nameCls: 'text-stone-900' },
+ '絕影(+1)': { icon: '🐴', nameCls: 'text-stone-900' },
+ '的盧(+1)': { icon: '🐴', nameCls: 'text-stone-900' },
+ '爪黃飛電(+1)': { icon: '🐴', nameCls: 'text-amber-800' },
+ '驊騮(+1)': { icon: '🐴', nameCls: 'text-stone-900' }
 };
 
 function getCardVisualMeta(c) {
@@ -2596,6 +2610,24 @@ function addLog(msg, highlight = false) {
 // ============================================================================
 // GAME INITIALIZATION & SEAT LAYOUT COORDINATES
 // ============================================================================
+const MAX_ARMOR_LIMIT = 5;
+const MAX_HP_LIMIT = 9;
+
+function gainArmor(player, amount) {
+ if (!player || !player.alive || amount <= 0) return 0;
+ const before = Math.max(0, Math.min(MAX_ARMOR_LIMIT, player.armor || 0));
+ player.armor = Math.min(MAX_ARMOR_LIMIT, before + amount);
+ return player.armor - before;
+}
+
+function changeMaxHp(player, delta) {
+ if (!player || !delta) return 0;
+ const before = player.maxHp;
+ player.maxHp = Math.max(1, Math.min(MAX_HP_LIMIT, player.maxHp + delta));
+ if (player.hp > player.maxHp) player.hp = player.maxHp;
+ return player.maxHp - before;
+}
+
 function getSeatPositionStyle(mode, seatId) {
  if (mode === 'doudizhu') {
  const pos = { 1: 'top: 6%; right: 6%;', 2: 'top: 6%; left: 6%;' };
@@ -2608,6 +2640,18 @@ function getSeatPositionStyle(mode, seatId) {
  3: 'top: 48%; left: 2.5%; transform: translateY(-50%);'
  };
  return pos[seatId] || '';
+ }
+ if (isMobileLandscape()) {
+ const posLand = {
+ 1: 'bottom: 2%; right: 1.5%;',
+ 2: 'top: 10%; right: 1.5%;',
+ 3: 'top: 2%; right: 20%;',
+ 4: 'top: 2%; left: 50%; transform: translateX(-50%);',
+ 5: 'top: 2%; left: 20%;',
+ 6: 'top: 10%; left: 1.5%;',
+ 7: 'bottom: 2%; left: 1.5%;'
+ };
+ return posLand[seatId] || '';
  }
  const pos = {
  1: 'bottom: 2%; right: 2%;',
@@ -2667,12 +2711,12 @@ async function startGame() {
  const gen = isHuman ? WENXINKE_GENERAL : pickedNpcs[i - 1];
  const role = roles[i];
  const bonusHp = (role === 'lord' || role === 'landlord') ? 1 : 0;
- const maxHp = gen.maxHp + bonusHp;
+ const maxHp = Math.min(MAX_HP_LIMIT, gen.maxHp + bonusHp);
  players.push({
  id: i, isHuman, general: gen, skillGenId: null, name: gen.name, faction: gen.faction,
  gender: gen.gender || 'M',
  role, roleRevealed: isHuman || role === 'lord' || mode !== 'jun8',
- maxHp, hp: maxHp, armor: gen.initArmor || 0, alive: true,
+ maxHp, hp: maxHp, armor: Math.min(MAX_ARMOR_LIMIT, gen.initArmor || 0), alive: true,
  hand: [], equips: { weapon: null, armor: null, plus1: null, minus1: null }, judges: [],
  chained: false, turnedOver: false, phaseText: '',
  slashUsed: 0, extraSlashThisTurn: 0, wineActive: false, wineUsed: false,
@@ -3259,8 +3303,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  // 謀姜維【志繼】覺醒
  if (gid === 'mou_jiangwei' && !p.zhijiAwakened && p.hand.length <= p.hp) {
  p.zhijiAwakened = true;
- p.maxHp = Math.max(1, p.maxHp - 1);
- p.hp = Math.min(p.maxHp, p.hp);
+ changeMaxHp(p, -1);
  await healHp(p, 1);
  drawCards(p, 2, false, true);
  p.beifaCharge = 3; p.beifaMax = 9; p.beifaUsedNames = [];
@@ -4104,7 +4147,7 @@ async function resolveDying(target, killer) {
  // Step 4: Survival & 【擇途】 OR Death
  if (target.hp >= 1) {
  if (isZetuFirstDying) {
- target.armor = Math.min(5, (target.armor || 0) + 1);
+ gainArmor(target, 1);
  spawnFloatText(target.id, '+1🛡護甲', '#38bdf8', '16px');
  addLog(`🛡 ${target.name}【擇途】首次瀕死脫離，獲得1點護甲（目前 ${target.armor} 點）！`, true);
  }
@@ -5849,21 +5892,21 @@ async function aiUseGeneralSkills(p) {
  if (p.hand.length >= 2 && p.armor < 5) {
  p.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
  discardCard(p, p.hand[0].uid);
- p.armor = Math.min(5, p.armor + 1);
+ gainArmor(p, 1);
  showSkillToast(p.name, '克己', '事事克己，步步虛心！');
  addLog('謀呂蒙【克己】棄1牌獲1甲');
  }
  if (p.hp >= 3 && p.armor < 3) {
  await loseHp(p, 1);
  if (p.alive) {
- p.armor = Math.min(5, p.armor + 2);
+ gainArmor(p, 2);
  addLog('謀呂蒙【克己】失1血獲2甲！', true);
  }
  }
  } else if (p.hand.length >= 3 && p.armor < 3) {
  p.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
  discardCard(p, p.hand[0].uid);
- p.armor = Math.min(5, p.armor + 1);
+ gainArmor(p, 1);
  addLog('謀呂蒙【克己】棄1牌獲1甲');
  }
  renderAll(); await delay(240);
@@ -5936,10 +5979,12 @@ async function aiUseGeneralSkills(p) {
  for (let u = 0; u < 2; u++) {
  if (p.zhuisiDone || p.songCount < 2) break;
  const dead = game.players.find(x => !x.alive && x.general.id !== 'wenxinke');
- if (p.hp < p.maxHp && p.songCount >= 3) {
- p.songCount -= 3; p.maxHp++; await healHp(p, 1);
+ if ((p.hp < p.maxHp || p.maxHp < MAX_HP_LIMIT) && p.songCount >= 3) {
+ p.songCount -= 3;
+ const gained = changeMaxHp(p, 1);
+ await healHp(p, 1);
  showSkillToast(p.name, '行殤', p.general.quote);
- addLog(`謀曹丕消耗3「頌」加1體力上限並回1血！`, true);
+ addLog(`謀曹丕消耗3「頌」${gained > 0 ? '加1體力上限並' : '（體力上限已達9）'}回1血！`, true);
  } else if (dead && p.songCount >= 4 && p.hp >= 2) {
  p.songCount = 0; p.zhuisiDone = true; p.skillGenId = dead.general.id;
  showSkillToast(p.name, '行殤·追思', `繼承【${dead.general.name}】之力！`);
@@ -6398,7 +6443,7 @@ function renderNpcSeats() {
  <span class="font-serif-tc font-bold text-[11px] sm:text-xs text-amber-100 truncate">${p.name}</span>
  </div>
  ${markers ? `<div class="flex items-center gap-0.5 flex-wrap my-0.5 relative z-[2]">${markers}</div>` : ''}
- ${p.alive ? `<div class="text-[9px] leading-tight border-t border-stone-800/80 pt-0.5 relative z-[2]">${buildEquipHtml(p)}</div>` : ''}
+ ${p.alive ? `<div class="npc-eq-list text-[9px] leading-tight border-t border-stone-800/80 pt-0.5 relative z-[2]">${buildEquipHtml(p)}</div>` : ''}
  <div class="flex items-center justify-between text-[9px] leading-none pt-0.5 border-t border-stone-800/80 relative z-[2]">
  ${buildHpArmorHtml(p, 'text-[8px] sm:text-[9px]')}
  <span class="text-amber-200/90 font-bold shrink-0">🃏${p.hand.length}${eqCount ? '·⚔' + eqCount : ''}</span>
@@ -6634,6 +6679,43 @@ function isMobilePortrait() {
  return typeof window !== 'undefined' && window.innerWidth <= 768 && window.innerHeight > window.innerWidth;
 }
 
+function isMobileLandscape() {
+ return typeof window !== 'undefined' && window.innerHeight <= 540 && window.innerWidth > window.innerHeight;
+}
+
+function updateFullscreenBtnUi() {
+ const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+ const hudBtn = document.getElementById('btn-fullscreen-hud');
+ if (hudBtn) hudBtn.textContent = isFs ? '✕ 退出全螢幕' : '⛶ 全螢幕';
+ const homeBtn = document.getElementById('btn-fullscreen-home');
+ if (homeBtn) {
+ homeBtn.innerHTML = isFs
+ ? '<span>✕</span><span class="hidden sm:inline">退出全螢幕</span>'
+ : '<span>⛶</span><span class="hidden sm:inline">全螢幕</span>';
+ }
+}
+
+function toggleFullscreen() {
+ const doc = document;
+ const el = doc.documentElement;
+ const isFs = !!(doc.fullscreenElement || doc.webkitFullscreenElement);
+ if (!isFs) {
+ const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+ if (req) {
+ Promise.resolve(req.call(el)).catch(() => {});
+ } else {
+ alert('目前瀏覽器不支援網頁全螢幕（iPhone Safari 可點「分享 → 加入主畫面」以全螢幕遊玩）');
+ }
+ } else {
+ const ex = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+ if (ex) Promise.resolve(ex.call(doc)).catch(() => {});
+ }
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+ document.addEventListener('fullscreenchange', () => { updateFullscreenBtnUi(); syncViewportHeight(); });
+ document.addEventListener('webkitfullscreenchange', () => { updateFullscreenBtnUi(); syncViewportHeight(); });
+}
+
 function positionHandSwipeTip() {
  const tip = document.getElementById('hand-swipe-tip');
  const handEl = document.getElementById('p-hand');
@@ -6672,7 +6754,7 @@ function syncViewportHeight() {
  if (window.innerHeight >= 300) {
  document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
  }
- if (game) updatePreviewArrow();
+ if (game) { renderNpcSeats(); updatePreviewArrow(); }
  if (!isMobilePortrait()) dismissHandSwipeTip();
  else positionHandSwipeTip();
  }

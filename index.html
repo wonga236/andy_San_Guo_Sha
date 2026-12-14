@@ -954,7 +954,7 @@
  <div id="npc-seats-layer" class="absolute inset-0"></div>
 
  <!-- Central Card Play & Resolution Zone -->
- <div id="center-play-zone" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[56%] max-w-[300px] min-h-[104px] flex flex-col items-center justify-center pointer-events-none z-10">
+ <div id="center-play-zone" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[52%] max-w-[270px] min-h-[92px] flex flex-col items-center justify-center pointer-events-none z-[5]">
  <div id="center-cards-row" class="flex items-center justify-center -space-x-2 min-h-[82px]"></div>
  <div id="center-status-pill" class="mt-1 px-2.5 py-0.5 rounded-full bg-black/65 border border-amber-500/35 text-[10px] text-amber-200 text-center max-w-full truncate">
  牌局準備就緒
@@ -1075,7 +1075,7 @@
  </div>
 
  <!-- Game Over Modal -->
- <div id="gameover-modal" class="hidden fixed inset-0 z-[80] bg-black/80 flex items-center justify-center p-4">
+ <div id="gameover-modal" class="hidden fixed inset-0 z-[9800] bg-black/80 flex items-center justify-center p-4">
  <div class="w-full max-w-sm bg-[#14191e] gold-border rounded-2xl p-5 text-center space-y-4">
  <div id="go-title" class="font-serif-tc text-3xl font-black tracking-widest"></div>
  <div id="go-reason" class="text-xs text-stone-300"></div>
@@ -2030,9 +2030,42 @@ function cycleSpeed() {
  appConfig.speedIdx = (appConfig.speedIdx + 1) % SPEEDS.length;
  syncSpeedUi();
 }
+function clearTableOverlays(clearLog = false) {
+ if (game) game.centerCards = [];
+ const row = document.getElementById('center-cards-row');
+ if (row) row.innerHTML = '';
+ const pill = document.getElementById('center-status-pill');
+ if (pill) {
+ pill.textContent = '';
+ pill.classList.add('hidden');
+ }
+ const fxPrev = document.getElementById('fx-preview-layer');
+ if (fxPrev) fxPrev.innerHTML = '';
+ const fxAct = document.getElementById('fx-active-layer');
+ if (fxAct) fxAct.innerHTML = '';
+ const actionBar = document.getElementById('center-action-bar');
+ if (actionBar) actionBar.classList.add('hidden');
+ document.querySelectorAll('.flying-card, .flying-back, .float-text, .slash-fx, .skill-toast, .death-flash, #judge-popup').forEach(el => el.remove());
+
+ uiState.mode = 'idle';
+ uiState.activeSkill = null;
+ uiState.selectedCardUids = [];
+ uiState.selectedTargetIds = [];
+ uiState.needDiscardCount = 0;
+ uiState.resolvePlayAction = null;
+ uiState.resolveDiscard = null;
+ uiState.respondConfig = null;
+ uiState.resolveResponse = null;
+
+ if (clearLog) {
+ const logList = document.getElementById('log-list');
+ if (logList) logList.innerHTML = '';
+ }
+}
 function returnHome() {
  if (game) game.aborted = true;
  closeAllModals();
+ clearTableOverlays(true);
  document.getElementById('game-screen').classList.add('hidden');
  document.getElementById('home-screen').classList.remove('hidden');
  renderStrategyGuide();
@@ -2069,9 +2102,9 @@ function getCenterZoneCoords() {
 }
 
 function addCenterTableCard(card, casterName, tag = '') {
- if (!game) return;
+ if (!game || game.isOver || game.aborted) return;
  game.centerCards.push({ card, casterName, tag });
- if (game.centerCards.length > 5) game.centerCards.shift();
+ if (game.centerCards.length > 3) game.centerCards.shift();
  renderCenterCards();
 }
 
@@ -2081,8 +2114,8 @@ function renderCenterCards() {
  row.innerHTML = game.centerCards.map((item, idx) => {
  const c = item.card;
  const sc = c.color === 'red' ? 'text-red-600' : (c.color === 'none' ? 'text-amber-700' : 'text-stone-900');
- const rot = (idx - (game.centerCards.length - 1) / 2) * 4;
- const op = idx === game.centerCards.length - 1 ? 1 : 0.72;
+ const rot = (idx - (game.centerCards.length - 1) / 2) * 3;
+ const op = idx === game.centerCards.length - 1 ? 1 : 0.75;
  const badge = c.suit ? `${c.suit}${c.rank}` : '虛擬';
  return `
  <div class="table-card" style="transform: rotate(${rot}deg); opacity:${op};">
@@ -2096,7 +2129,14 @@ function renderCenterCards() {
 
 function setCenterStatus(text) {
  const el = document.getElementById('center-status-pill');
- if (el) el.textContent = text;
+ if (!el) return;
+ if (!game || game.isOver || game.aborted || !text) {
+ el.textContent = '';
+ el.classList.add('hidden');
+ return;
+ }
+ el.textContent = text;
+ el.classList.remove('hidden');
 }
 
 async function animateCardFly(fromId, toIdOrCenter, card, casterName = '', faceDown = false) {
@@ -2248,6 +2288,7 @@ function spawnSlashFx(seatId) {
 }
 
 function showSkillToast(generalName, skillName, quote = '') {
+ if (!game || game.isOver || game.aborted) return;
  const el = document.createElement('div');
  el.className = 'skill-toast';
  el.innerHTML = `
@@ -2423,12 +2464,12 @@ function getSkillGenId(p) {
 async function startGame() {
  if (game) game.aborted = true;
  closeAllModals();
+ clearTableOverlays(true);
  sessionCounter++;
  const mySession = sessionCounter;
 
  document.getElementById('home-screen').classList.add('hidden');
  document.getElementById('game-screen').classList.remove('hidden');
- document.getElementById('log-list').innerHTML = '';
 
  const mode = appConfig.mode;
  const count = mode === 'jun8' ? 8 : (mode === 'doudizhu' ? 3 : 4);
@@ -2517,6 +2558,8 @@ async function startGame() {
  document.getElementById('hud-mode').textContent = modeLabel;
  const mySeatNum = ((0 - game.firstTurnIdx + players.length) % players.length) + 1;
  addLog(`對局開始！模式：${modeLabel}｜你的座位：${mySeatNum}號位（160張標準軍爭牌堆）`, true);
+ setCenterStatus('牌局準備就緒');
+ renderCenterCards();
  renderAll();
 
  runGameLoop(mySession);
@@ -2999,6 +3042,8 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  addLog(`--- ${p.name} 的回合 ---`, p.isHuman);
  }
 
+ game.centerCards = [];
+ renderCenterCards();
  p.phaseText = '準備';
  setCenterStatus(`${p.name} 的回合開始`);
  renderAll();
@@ -4088,18 +4133,42 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  def = await showPrompt('【鐵騎】謀弈對策', `${user.name} 發動【鐵騎】！猜中其攻勢可阻止額外收益：`, [
  { label: '防備「直取敵營」（守住1張牌）', value: 1, style: 'gold' },
  { label: '防備「擾陣疲敵」（阻止摸2張牌）', value: 2, style: 'dark' }
- ]);
+ ], { keepOpen: true });
+ if (game.aborted) return 0;
  }
+ let resultSummary = '';
+ let resultSuccess = false;
  if (atk === def) {
+ resultSuccess = true;
+ resultSummary = '✨ 謀弈識破！成功防住謀馬超的後招！';
  addLog(`⚔️【鐵騎】謀弈識破！${target.name} 成功防住謀馬超的後招！`, true);
  } else if (atk === 1 && getAllCards(target, false).length > 0) {
  const pool = getAllCards(target, false);
  const stolen = removeCardFromPlayer(target, pool[Math.floor(Math.random() * pool.length)].uid, true);
  if (stolen) user.hand.push(stolen);
+ resultSummary = stolen
+ ? `⚠ 未能識破！謀馬超「直取敵營」得手，奪走你的【${stolen.name}】！`
+ : '⚠ 未能識破！謀馬超「直取敵營」得手，獲得你 1 張牌！';
  addLog(`謀馬超【鐵騎】謀弈「直取敵營」成功，獲得 ${target.name} 1張牌！`, true);
  } else {
  drawCards(user, 2, false, true);
+ resultSummary = '⚠ 未能識破！謀馬超「擾陣疲敵」得手，摸了 2 張牌！';
  addLog(`謀馬超【鐵騎】謀弈「擾陣疲敵」成功，摸2張牌！`, true);
+ }
+ if (target.isHuman) {
+ const atkTxt = atk === 1 ? '直取敵營（獲得1張牌）' : '擾陣疲敵（摸2張牌）';
+ const defTxt = def === 1 ? '防備「直取敵營」' : '防備「擾陣疲敵」';
+ renderAll();
+ await showPromptResult(
+ '【鐵騎】謀弈結果',
+ `<div class="space-y-2 text-left bg-black/40 rounded-xl p-2.5 border border-stone-700/80">
+ <div class="flex justify-between gap-2"><span class="text-stone-400">${user.name} 選擇</span><span class="text-amber-300 font-bold">${atkTxt}</span></div>
+ <div class="flex justify-between gap-2"><span class="text-stone-400">你的對策</span><span class="text-sky-300 font-bold">${defTxt}</span></div>
+ <div class="pt-1.5 border-t border-stone-700/80 text-center font-bold ${resultSuccess ? 'text-emerald-400' : 'text-red-400'}">${resultSummary}</div>
+ </div>`,
+ 1500
+ );
+ if (game.aborted) return 0;
  }
  }
 
@@ -5750,6 +5819,8 @@ function checkVictory() {
 
  if (win !== null) {
  game.isOver = true;
+ closeAllModals();
+ clearTableOverlays(false);
  const t = document.getElementById('go-title');
  t.textContent = win ? '大獲全勝' : '遺憾敗北';
  t.className = 'font-serif-tc text-3xl font-black tracking-widest ' + (win ? 'text-amber-300' : 'text-red-400');
@@ -5772,7 +5843,7 @@ function checkVictory() {
 }
 
 // --- Modals & Inspect ---
-function showPrompt(title, desc, buttons) {
+function showPrompt(title, desc, buttons, options = {}) {
  return new Promise(resolve => {
  const m = document.getElementById('prompt-modal');
  document.getElementById('prompt-title').textContent = title;
@@ -5780,18 +5851,35 @@ function showPrompt(title, desc, buttons) {
  const box = document.getElementById('prompt-buttons');
  box.innerHTML = '';
  const openedAt = Date.now();
+ let resolved = false;
  for (const b of buttons) {
  const btn = document.createElement('button');
  btn.className = 'w-full py-2.5 rounded-xl text-xs ' + (b.style === 'gold' ? 'gold-btn' : (b.style === 'cinnabar' ? 'cinnabar-btn' : 'dark-btn'));
  btn.textContent = b.label;
  btn.onclick = () => {
- if (Date.now() - openedAt < 220) return;
- m.classList.add('hidden');
+ if (resolved || Date.now() - openedAt < 220) return;
+ resolved = true;
+ if (!options.keepOpen) m.classList.add('hidden');
  resolve(b.value);
  };
  box.appendChild(btn);
  }
  m.classList.remove('hidden');
+ });
+}
+
+function showPromptResult(title, htmlDesc, holdMs = 1500) {
+ return new Promise(resolve => {
+ const m = document.getElementById('prompt-modal');
+ document.getElementById('prompt-title').textContent = title;
+ document.getElementById('prompt-desc').innerHTML = htmlDesc;
+ const box = document.getElementById('prompt-buttons');
+ box.innerHTML = '<div class="text-[10px] text-stone-400 text-center">結果展示中，即將繼續...</div>';
+ m.classList.remove('hidden');
+ setTimeout(() => {
+ m.classList.add('hidden');
+ resolve();
+ }, holdMs);
  });
 }
 

@@ -21,6 +21,10 @@
  -webkit-tap-highlight-color: transparent;
  user-select: none;
  }
+ input, textarea, select {
+ user-select: text;
+ -webkit-user-select: text;
+ }
  html, body {
  margin: 0;
  padding: 0;
@@ -688,7 +692,10 @@
 
  <!-- ==================== HOME / LOBBY SCREEN ==================== -->
  <div id="home-screen" class="min-h-[var(--app-h)] w-full flex flex-col justify-between px-3 sm:px-6 py-3 sm:py-5 overflow-y-auto no-scrollbar max-w-md md:max-w-4xl lg:max-w-5xl mx-auto">
- <div class="text-center pt-1 sm:pt-2">
+ <div class="relative text-center pt-1 sm:pt-2">
+ <button type="button" onclick="openAdminModal()" class="absolute right-0 top-1 px-2.5 py-1 rounded-lg dark-btn text-[11px] font-bold text-amber-200 hover:border-amber-400 transition flex items-center gap-1" title="管理員後台">
+ <span>🔐</span><span class="hidden sm:inline">管理員後台</span><span class="sm:hidden">管理員</span>
+ </button>
  <div class="inline-block px-3 py-0.5 rounded-full text-[11px] tracking-widest bg-amber-950/60 text-amber-300 border border-amber-500/40 mb-1">
  三國殺大陸移動版・正統牌桌模擬器
  </div>
@@ -887,10 +894,45 @@
  </div>
  </div>
 
- <div class="pb-1 sm:pb-2">
+ <div class="pb-1 sm:pb-2 space-y-3">
  <button onclick="startGame()" class="w-full py-3 sm:py-3.5 rounded-2xl gold-btn text-base tracking-widest shadow-xl">
  入座開戰
  </button>
+
+ <!-- Player Feedback / Comment Section -->
+ <section id="player-feedback-section" class="bg-[#111817]/90 gold-border rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+ <div class="flex items-center justify-between gap-2">
+ <div class="flex items-center gap-1.5">
+ <span class="text-sm">💬</span>
+ <h2 class="text-xs sm:text-sm font-bold text-amber-300 tracking-wider">玩家留言與建議區</h2>
+ </div>
+ <span class="text-[10px] text-stone-400">意見會同步至開發者後台</span>
+ </div>
+ <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+ <input id="fb-nickname" type="text" maxlength="24" placeholder="你的暱稱（留空則為匿名玩家）"
+ class="sm:col-span-6 bg-black/50 border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-stone-100 placeholder-stone-500 outline-none transition" />
+ <select id="fb-category"
+ class="sm:col-span-6 bg-black/50 border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-stone-100 outline-none transition">
+ <option value="玩法建議">分類：玩法建議</option>
+ <option value="技能平衡">分類：技能平衡</option>
+ <option value="BUG回報">分類：BUG回報</option>
+ <option value="其他心得">分類：其他心得</option>
+ </select>
+ </div>
+ <div class="relative">
+ <textarea id="fb-message" rows="3" maxlength="500" oninput="updateFeedbackCharCount()"
+ placeholder="歡迎回饋武將強度、技能機制、介面操作或遇到的 BUG..."
+ class="w-full bg-black/50 border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-stone-100 placeholder-stone-500 outline-none resize-none transition"></textarea>
+ <span id="fb-char-count" class="absolute right-2.5 bottom-2 text-[10px] text-stone-500">0/500</span>
+ </div>
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+ <div id="fb-status" class="text-[11px] text-stone-400 min-h-[16px]"></div>
+ <button id="btn-fb-submit" type="button" onclick="submitPlayerFeedback()"
+ class="px-5 py-2 rounded-xl gold-btn text-xs tracking-wider shrink-0">
+ 送出留言
+ </button>
+ </div>
+ </section>
  </div>
  </div>
 
@@ -1084,6 +1126,122 @@
  <div class="grid grid-cols-2 gap-2 pt-1">
  <button onclick="startGame()" class="py-2.5 rounded-xl gold-btn text-sm">再戰一局</button>
  <button onclick="returnHome()" class="py-2.5 rounded-xl dark-btn text-sm">返回大廳</button>
+ </div>
+ </div>
+ </div>
+ </div>
+
+ <!-- ==================== ADMIN LOGIN & DASHBOARD MODAL ==================== -->
+ <div id="admin-modal" class="hidden fixed inset-0 z-[9900] bg-black/80 flex items-center justify-center p-3 sm:p-4" onclick="closeAdminModal()">
+ <div class="w-full max-w-4xl max-h-[90dvh] bg-[#14191e] gold-border rounded-2xl flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+ <!-- Modal Header -->
+ <div class="flex items-center justify-between px-4 py-3 bg-[#1c1610] border-b border-amber-500/35 shrink-0">
+ <div class="flex items-center gap-2">
+ <span class="text-base">🔐</span>
+ <span class="font-serif-tc font-bold text-sm sm:text-base text-amber-300 tracking-wider">浪人・管理員數據後台</span>
+ <span id="admin-user-badge" class="hidden px-2 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold"></span>
+ </div>
+ <button type="button" onclick="closeAdminModal()" class="text-stone-400 hover:text-white text-sm px-2 py-1">✕</button>
+ </div>
+
+ <!-- Login View -->
+ <div id="admin-login-view" class="p-5 sm:p-6 max-w-sm w-full mx-auto space-y-3.5">
+ <div class="text-center space-y-1">
+ <div class="text-sm font-bold text-amber-200">請登入管理員帳號</div>
+ <div class="text-[11px] text-stone-400">驗證成功後可檢視全服實戰統計、玩家留言與對局紀錄</div>
+ </div>
+ <div class="space-y-2.5">
+ <div>
+ <label class="block text-[11px] text-amber-300/90 mb-1">帳號</label>
+ <input id="admin-username" type="text" autocomplete="username" placeholder="請輸入管理員帳號"
+ onkeydown="if(event.key==='Enter') submitAdminLogin()"
+ class="w-full bg-black/55 border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-stone-100 outline-none" />
+ </div>
+ <div>
+ <label class="block text-[11px] text-amber-300/90 mb-1">密碼</label>
+ <input id="admin-password" type="password" autocomplete="current-password" placeholder="請輸入管理員密碼"
+ onkeydown="if(event.key==='Enter') submitAdminLogin()"
+ class="w-full bg-black/55 border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs text-stone-100 outline-none" />
+ </div>
+ </div>
+ <div id="admin-login-error" class="text-[11px] text-red-400 text-center min-h-[16px]"></div>
+ <button id="btn-admin-login" type="button" onclick="submitAdminLogin()" class="w-full py-2.5 rounded-xl gold-btn text-xs tracking-widest">
+ 登入後台
+ </button>
+ </div>
+
+ <!-- Dashboard View -->
+ <div id="admin-dashboard-view" class="hidden flex-1 flex flex-col min-h-0">
+ <!-- Action Toolbar -->
+ <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-black/35 border-b border-stone-800 shrink-0">
+ <div class="flex items-center gap-1.5">
+ <button type="button" id="admin-tab-btn-stats" onclick="switchAdminTab('stats')" class="px-3 py-1 rounded-lg text-xs font-bold transition bg-amber-500/25 border border-amber-400 text-amber-200">評分總覽</button>
+ <button type="button" id="admin-tab-btn-feedbacks" onclick="switchAdminTab('feedbacks')" class="px-3 py-1 rounded-lg text-xs font-bold transition bg-black/40 border border-stone-700 text-stone-400">玩家留言</button>
+ <button type="button" id="admin-tab-btn-matches" onclick="switchAdminTab('matches')" class="px-3 py-1 rounded-lg text-xs font-bold transition bg-black/40 border border-stone-700 text-stone-400">對局紀錄</button>
+ </div>
+ <div class="flex items-center gap-1.5">
+ <a id="admin-sheet-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1 rounded-lg dark-btn text-[11px] text-emerald-300">📊 開啟試算表</a>
+ <button id="btn-admin-refresh" type="button" onclick="refreshAdminDashboard()" class="px-2.5 py-1 rounded-lg dark-btn text-[11px]">🔄 重新整理</button>
+ <button type="button" onclick="logoutAdmin()" class="px-2.5 py-1 rounded-lg bg-red-950/80 border border-red-500/40 text-red-200 text-[11px]">登出</button>
+ </div>
+ </div>
+
+ <!-- Status Line -->
+ <div id="admin-dash-status" class="px-4 py-1.5 text-[11px] text-stone-400 bg-black/20 border-b border-stone-800/70 shrink-0"></div>
+
+ <!-- Scrollable Content -->
+ <div class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5">
+ <!-- KPI Cards -->
+ <div id="admin-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+ <!-- Tab 1: Stats -->
+ <div id="admin-tab-stats" class="space-y-2.5">
+ <div class="overflow-x-auto rounded-xl border border-stone-800">
+ <table class="w-full text-[11px] text-left border-collapse">
+ <thead class="bg-[#2a2116] text-amber-200">
+ <tr>
+ <th class="px-2.5 py-2">身份／模式</th>
+ <th class="px-2 py-2 text-center">場次</th>
+ <th class="px-2 py-2 text-center">勝場</th>
+ <th class="px-2 py-2 text-center">勝率</th>
+ <th class="px-2 py-2 text-center">場均傷</th>
+ <th class="px-2 py-2 text-center">場均輔</th>
+ <th class="px-2 py-2 text-center">場均殺</th>
+ <th class="px-2 py-2 text-center">動態評分</th>
+ </tr>
+ </thead>
+ <tbody id="admin-stats-tbody" class="divide-y divide-stone-800/80 bg-black/30 text-stone-200"></tbody>
+ </table>
+ </div>
+ </div>
+
+ <!-- Tab 2: Feedbacks -->
+ <div id="admin-tab-feedbacks" class="hidden space-y-2.5">
+ <div id="admin-fb-filter-bar" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+ <div id="admin-feedbacks-list" class="space-y-2"></div>
+ </div>
+
+ <!-- Tab 3: Matches -->
+ <div id="admin-tab-matches" class="hidden space-y-2.5">
+ <div class="overflow-x-auto rounded-xl border border-stone-800">
+ <table class="w-full text-[11px] text-left border-collapse whitespace-nowrap">
+ <thead class="bg-[#2a2116] text-amber-200">
+ <tr>
+ <th class="px-2 py-2">時間</th>
+ <th class="px-2 py-2">模式</th>
+ <th class="px-2 py-2">身份</th>
+ <th class="px-2 py-2 text-center">勝負</th>
+ <th class="px-2 py-2 text-center">輪數</th>
+ <th class="px-2 py-2">擇途使命</th>
+ <th class="px-2 py-2 text-center">傷害</th>
+ <th class="px-2 py-2 text-center">輔助</th>
+ <th class="px-2 py-2 text-center">擊殺</th>
+ </tr>
+ </thead>
+ <tbody id="admin-matches-tbody" class="divide-y divide-stone-800/80 bg-black/30 text-stone-200"></tbody>
+ </table>
+ </div>
+ </div>
  </div>
  </div>
  </div>
@@ -6425,6 +6583,383 @@ function syncViewportHeight() {
 if (typeof window !== 'undefined' && window.addEventListener) {
  window.addEventListener('resize', syncViewportHeight);
  window.addEventListener('orientationchange', syncViewportHeight);
+}
+
+
+// ============================================================================
+// 玩家留言區 & 管理員後台模組（對接 Google Apps Script 後端）
+// ============================================================================
+const ADMIN_TOKEN_KEY = 'sgs_langren_admin_token_v1';
+const adminState = {
+ tab: 'stats',
+ fbFilter: '全部',
+ data: null
+};
+
+function escapeHtml(str) {
+ return String(str === null || str === undefined ? '' : str)
+ .replace(/&/g, '&amp;')
+ .replace(/</g, '&lt;')
+ .replace(/>/g, '&gt;')
+ .replace(/"/g, '&quot;')
+ .replace(/'/g, '&#39;');
+}
+
+function getAdminToken() {
+ try { return typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem(ADMIN_TOKEN_KEY) || '') : ''; } catch (e) { return ''; }
+}
+function setAdminToken(token) {
+ try {
+ if (typeof sessionStorage !== 'undefined') {
+ if (token) sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+ else sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+ }
+ } catch (e) {}
+}
+
+function updateFeedbackCharCount() {
+ const msgEl = document.getElementById('fb-message');
+ const cntEl = document.getElementById('fb-char-count');
+ if (msgEl && cntEl) {
+ cntEl.textContent = `${msgEl.value.length}/500`;
+ }
+}
+
+async function submitPlayerFeedback() {
+ const nickEl = document.getElementById('fb-nickname');
+ const catEl = document.getElementById('fb-category');
+ const msgEl = document.getElementById('fb-message');
+ const statusEl = document.getElementById('fb-status');
+ const btnEl = document.getElementById('btn-fb-submit');
+
+ const message = msgEl ? msgEl.value.trim() : '';
+ if (!message) {
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-amber-400 min-h-[16px]';
+ statusEl.textContent = '請先輸入留言或建議內容';
+ }
+ return;
+ }
+
+ const apiUrl = getStatsApiUrl();
+ if (!apiUrl) {
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-red-400 min-h-[16px]';
+ statusEl.textContent = '尚未設定後端 API 網址，無法送出留言';
+ }
+ return;
+ }
+
+ const payload = {
+ action: 'feedback',
+ feedbackId: 'fb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
+ nickname: (nickEl && nickEl.value.trim()) ? nickEl.value.trim() : '匿名玩家',
+ category: catEl ? catEl.value : '玩法建議',
+ message,
+ playerId: getOrCreateAnonPlayerId()
+ };
+
+ if (btnEl) { btnEl.disabled = true; btnEl.textContent = '傳送中...'; }
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-amber-300/90 min-h-[16px]';
+ statusEl.textContent = '正在送出留言至後台...';
+ }
+
+ try {
+ const res = await postTelemetryPayload(apiUrl, payload);
+ if (res && res.ok) {
+ if (msgEl) msgEl.value = '';
+ updateFeedbackCharCount();
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-emerald-400 min-h-[16px]';
+ statusEl.textContent = '✓ 感謝回饋！你的留言已成功送達後台';
+ }
+ } else {
+ throw new Error((res && res.error) || '送出失敗');
+ }
+ } catch (e) {
+ if (statusEl) {
+ statusEl.className = 'text-[11px] text-red-400 min-h-[16px]';
+ statusEl.textContent = '⚠ 留言送出失敗：' + (e && e.message ? e.message : '請稍後再試');
+ }
+ } finally {
+ if (btnEl) { btnEl.disabled = false; btnEl.textContent = '送出留言'; }
+ }
+}
+
+function openAdminModal() {
+ const modal = document.getElementById('admin-modal');
+ if (!modal) return;
+ modal.classList.remove('hidden');
+ const token = getAdminToken();
+ if (token) {
+ showAdminView('dashboard');
+ refreshAdminDashboard();
+ } else {
+ showAdminView('login');
+ const errEl = document.getElementById('admin-login-error');
+ if (errEl) errEl.textContent = '';
+ }
+}
+
+function closeAdminModal() {
+ const modal = document.getElementById('admin-modal');
+ if (modal) modal.classList.add('hidden');
+}
+
+function showAdminView(view) {
+ const loginView = document.getElementById('admin-login-view');
+ const dashView = document.getElementById('admin-dashboard-view');
+ const userBadge = document.getElementById('admin-user-badge');
+ if (loginView) loginView.classList.toggle('hidden', view !== 'login');
+ if (dashView) dashView.classList.toggle('hidden', view !== 'dashboard');
+ if (userBadge && view === 'login') userBadge.classList.add('hidden');
+}
+
+async function submitAdminLogin() {
+ const userEl = document.getElementById('admin-username');
+ const passEl = document.getElementById('admin-password');
+ const errEl = document.getElementById('admin-login-error');
+ const btnEl = document.getElementById('btn-admin-login');
+
+ const username = userEl ? userEl.value.trim() : '';
+ const password = passEl ? passEl.value : '';
+ if (!username || !password) {
+ if (errEl) errEl.textContent = '請輸入帳號與密碼';
+ return;
+ }
+
+ const apiUrl = getStatsApiUrl();
+ if (!apiUrl) {
+ if (errEl) errEl.textContent = '尚未設定後端 API 網址';
+ return;
+ }
+
+ if (btnEl) { btnEl.disabled = true; btnEl.textContent = '驗證中...'; }
+ if (errEl) errEl.textContent = '';
+
+ try {
+ const res = await postTelemetryPayload(apiUrl, { action: 'adminLogin', username, password });
+ if (res && res.ok && res.token) {
+ setAdminToken(res.token);
+ if (passEl) passEl.value = '';
+ adminState.data = res;
+ showAdminView('dashboard');
+ renderAdminDashboard(res);
+ } else {
+ if (errEl) errEl.textContent = (res && res.error) ? res.error : '登入失敗，請確認帳號密碼';
+ }
+ } catch (e) {
+ if (errEl) errEl.textContent = '連線失敗：' + (e && e.message ? e.message : '請稍後重試');
+ } finally {
+ if (btnEl) { btnEl.disabled = false; btnEl.textContent = '登入後台'; }
+ }
+}
+
+async function refreshAdminDashboard() {
+ const token = getAdminToken();
+ if (!token) { showAdminView('login'); return; }
+ const apiUrl = getStatsApiUrl();
+ const statusEl = document.getElementById('admin-dash-status');
+ const btnEl = document.getElementById('btn-admin-refresh');
+ if (btnEl) btnEl.disabled = true;
+ if (statusEl) statusEl.textContent = '正在載入最新後台數據...';
+
+ try {
+ const res = await postTelemetryPayload(apiUrl, { action: 'adminData', token });
+ if (res && res.ok) {
+ adminState.data = res;
+ renderAdminDashboard(res);
+ } else if (res && res.authExpired) {
+ setAdminToken('');
+ showAdminView('login');
+ const errEl = document.getElementById('admin-login-error');
+ if (errEl) errEl.textContent = res.error || '登入已過期，請重新登入';
+ } else {
+ if (statusEl) statusEl.textContent = '⚠ 載入失敗：' + ((res && res.error) || '未知錯誤');
+ }
+ } catch (e) {
+ if (statusEl) statusEl.textContent = '⚠ 連線失敗：' + (e && e.message ? e.message : '請稍後再試');
+ } finally {
+ if (btnEl) btnEl.disabled = false;
+ }
+}
+
+function logoutAdmin() {
+ setAdminToken('');
+ adminState.data = null;
+ showAdminView('login');
+ const errEl = document.getElementById('admin-login-error');
+ if (errEl) errEl.textContent = '';
+}
+
+function switchAdminTab(tab) {
+ adminState.tab = tab;
+ ['stats', 'feedbacks', 'matches'].forEach(t => {
+ const btn = document.getElementById('admin-tab-btn-' + t);
+ const panel = document.getElementById('admin-tab-' + t);
+ const active = (t === tab);
+ if (btn) {
+ btn.className = 'px-3 py-1 rounded-lg text-xs font-bold transition ' + (active
+ ? 'bg-amber-500/25 border border-amber-400 text-amber-200'
+ : 'bg-black/40 border border-stone-700 text-stone-400');
+ }
+ if (panel) panel.classList.toggle('hidden', !active);
+ });
+}
+
+function setAdminFeedbackFilter(cat) {
+ adminState.fbFilter = cat;
+ if (adminState.data) renderAdminFeedbacks(adminState.data.feedbacks || []);
+}
+
+function renderAdminDashboard(data) {
+ const stats = data.stats || {};
+ const userBadge = document.getElementById('admin-user-badge');
+ if (userBadge && data.adminUser) {
+ userBadge.textContent = '管理員：' + data.adminUser;
+ userBadge.classList.remove('hidden');
+ }
+
+ const sheetLink = document.getElementById('admin-sheet-link');
+ if (sheetLink) {
+ if (data.sheetUrl) {
+ sheetLink.href = data.sheetUrl;
+ sheetLink.classList.remove('hidden');
+ } else {
+ sheetLink.classList.add('hidden');
+ }
+ }
+
+ const statusEl = document.getElementById('admin-dash-status');
+ if (statusEl) {
+ statusEl.textContent = `最後更新：${stats.updatedAt || '剛剛'}｜對局紀錄共 ${data.totalMatchRows || 0} 筆（顯示最新 ${(data.matches || []).length} 筆）｜留言共 ${data.totalFeedbackRows || 0} 則`;
+ }
+
+ // KPI Cards
+ const kpiEl = document.getElementById('admin-kpi-grid');
+ if (kpiEl) {
+ const wr = stats.overallWinRate !== null && stats.overallWinRate !== undefined ? (Math.round(stats.overallWinRate * 1000) / 10) + '%' : '-';
+ const m = stats.missions || { guiren: 0, guli: 0, none: 0 };
+ kpiEl.innerHTML = `
+ <div class="bg-black/45 border border-stone-800 rounded-xl p-2.5">
+ <div class="text-[10px] text-stone-400">累計對局 / 整體勝率</div>
+ <div class="text-base font-black text-amber-300 mt-0.5">${stats.totalGames || 0} 局 <span class="text-xs text-emerald-400">(${wr})</span></div>
+ </div>
+ <div class="bg-black/45 border border-stone-800 rounded-xl p-2.5">
+ <div class="text-[10px] text-stone-400">強力指數</div>
+ <div class="text-base font-black text-amber-300 mt-0.5">${stats.powerScore ? Number(stats.powerScore).toFixed(2) : '-'} <span class="text-xs text-stone-300">/ 5.0</span></div>
+ </div>
+ <div class="bg-black/45 border border-stone-800 rounded-xl p-2.5">
+ <div class="text-[10px] text-stone-400">【擇途】歸仁 / 孤戾 / 未觸發</div>
+ <div class="text-xs font-bold mt-1.5"><span class="text-emerald-400">${m.guiren || 0}</span> / <span class="text-red-400">${m.guli || 0}</span> / <span class="text-stone-400">${m.none || 0}</span></div>
+ </div>
+ <div class="bg-black/45 border border-stone-800 rounded-xl p-2.5">
+ <div class="text-[10px] text-stone-400">玩家留言數</div>
+ <div class="text-base font-black text-sky-300 mt-0.5">${data.totalFeedbackRows || 0} 則</div>
+ </div>
+ `;
+ }
+
+ // Tab 1: Stats Table
+ const tbody = document.getElementById('admin-stats-tbody');
+ if (tbody && stats.roles) {
+ const keys = Object.keys(stats.roles);
+ tbody.innerHTML = keys.map(k => {
+ const r = stats.roles[k];
+ const wr = (r.winRate !== null && r.winRate !== undefined) ? (Math.round(r.winRate * 1000) / 10) + '%' : '-';
+ return `
+ <tr>
+ <td class="px-2.5 py-2 font-bold text-amber-100">${escapeHtml((r.modeLabel || '') + '・' + (r.label || k))}</td>
+ <td class="px-2 py-2 text-center">${r.games || 0}</td>
+ <td class="px-2 py-2 text-center">${r.wins || 0}</td>
+ <td class="px-2 py-2 text-center text-emerald-300">${wr}</td>
+ <td class="px-2 py-2 text-center">${r.games > 0 && r.avgDamage !== undefined ? r.avgDamage : '-'}</td>
+ <td class="px-2 py-2 text-center">${r.games > 0 && r.avgAssists !== undefined ? r.avgAssists : '-'}</td>
+ <td class="px-2 py-2 text-center">${r.games > 0 && r.avgKills !== undefined ? r.avgKills : '-'}</td>
+ <td class="px-2 py-2 text-center font-black text-amber-300">${r.score !== undefined ? Number(r.score).toFixed(2) : '-'}</td>
+ </tr>
+ `;
+ }).join('');
+ }
+
+ // Tab 2: Feedbacks
+ renderAdminFeedbacks(data.feedbacks || []);
+
+ // Tab 3: Matches
+ const mTbody = document.getElementById('admin-matches-tbody');
+ if (mTbody) {
+ const matches = data.matches || [];
+ if (matches.length === 0) {
+ mTbody.innerHTML = '<tr><td colspan="9" class="px-3 py-6 text-center text-stone-500">尚無對局紀錄</td></tr>';
+ } else {
+ mTbody.innerHTML = matches.map(m => {
+ const isWin = m.result === '勝' || m.result === '勝利';
+ return `
+ <tr>
+ <td class="px-2 py-1.5 text-stone-400">${escapeHtml(m.time)}</td>
+ <td class="px-2 py-1.5">${escapeHtml(m.mode)}</td>
+ <td class="px-2 py-1.5 text-amber-200 font-bold">${escapeHtml(m.role)}</td>
+ <td class="px-2 py-1.5 text-center font-bold ${isWin ? 'text-emerald-400' : 'text-red-400'}">${escapeHtml(m.result)}</td>
+ <td class="px-2 py-1.5 text-center">${m.rounds}</td>
+ <td class="px-2 py-1.5">${escapeHtml(m.mission)}</td>
+ <td class="px-2 py-1.5 text-center">${m.damage}</td>
+ <td class="px-2 py-1.5 text-center">${m.assists}</td>
+ <td class="px-2 py-1.5 text-center">${m.kills}</td>
+ </tr>
+ `;
+ }).join('');
+ }
+ }
+
+ // 同步更新前台攻略雷達數據
+ if (stats && stats.roles && typeof stats.powerScore === 'number') {
+ strategyState = { source: 'cloud', stats };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(stats));
+ renderStrategyGuide();
+ }
+
+ switchAdminTab(adminState.tab);
+}
+
+function renderAdminFeedbacks(feedbacks) {
+ const filterBar = document.getElementById('admin-fb-filter-bar');
+ const listEl = document.getElementById('admin-feedbacks-list');
+ const cats = ['全部', '玩法建議', '技能平衡', 'BUG回報', '其他心得'];
+ if (filterBar) {
+ filterBar.innerHTML = cats.map(c => {
+ const active = adminState.fbFilter === c;
+ const cnt = c === '全部' ? feedbacks.length : feedbacks.filter(f => f.category === c).length;
+ return `<button type="button" onclick="setAdminFeedbackFilter('${c}')" class="px-2.5 py-1 rounded-lg border transition ${active ? 'bg-amber-500/25 border-amber-400 text-amber-200 font-bold' : 'bg-black/40 border-stone-700 text-stone-400'}">${c} (${cnt})</button>`;
+ }).join('');
+ }
+ if (!listEl) return;
+ const filtered = adminState.fbFilter === '全部' ? feedbacks : feedbacks.filter(f => f.category === adminState.fbFilter);
+ if (filtered.length === 0) {
+ listEl.innerHTML = '<div class="py-8 text-center text-xs text-stone-500">目前沒有符合條件的玩家留言</div>';
+ return;
+ }
+ const catColors = {
+ 'BUG回報': 'bg-red-950/80 text-red-300 border-red-500/40',
+ '技能平衡': 'bg-amber-950/80 text-amber-300 border-amber-500/40',
+ '玩法建議': 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40',
+ '其他心得': 'bg-sky-950/80 text-sky-300 border-sky-500/40'
+ };
+ listEl.innerHTML = filtered.map(f => {
+ const cCls = catColors[f.category] || 'bg-stone-800 text-stone-300 border-stone-600';
+ return `
+ <div class="bg-black/45 border border-stone-800 rounded-xl p-3 space-y-1.5">
+ <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+ <div class="flex items-center gap-1.5">
+ <span class="font-bold text-amber-200">${escapeHtml(f.nickname || '匿名玩家')}</span>
+ <span class="px-1.5 py-0.5 rounded border text-[10px] ${cCls}">${escapeHtml(f.category || '未分類')}</span>
+ </div>
+ <span class="text-[10px] text-stone-500">${escapeHtml(f.time)}</span>
+ </div>
+ <div class="text-xs text-stone-200 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(f.message)}</div>
+ </div>
+ `;
+ }).join('');
 }
 
 window.onload = function() {

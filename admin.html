@@ -286,6 +286,9 @@
         </select>
         <input id="filter-match-search" oninput="renderMatchesTable()" type="text" placeholder="搜尋身份、使命、對局ID或玩家ID..." class="flex-1 min-w-[180px] bg-black/50 border border-stone-700 focus:border-amber-400 rounded-xl px-3 py-1.5 text-xs text-stone-100 outline-none placeholder-stone-500" />
         <span id="matches-count-label" class="text-xs text-stone-400 ml-auto">共 0 筆</span>
+        <button id="btn-clear-matches" type="button" onclick="openClearMatchesModal()" class="px-3 py-1.5 rounded-xl bg-red-950/80 border border-red-500/50 text-red-200 text-xs font-bold hover:bg-red-900/80 transition disabled:opacity-40 disabled:cursor-not-allowed">
+          🗑️ 清除所有對戰紀錄
+        </button>
       </div>
 
       <div class="bg-[#111817]/90 gold-border rounded-2xl p-3 sm:p-4 overflow-x-auto">
@@ -323,6 +326,22 @@
 
       <div id="feedback-list-container" class="space-y-2.5"></div>
     </section>
+  </div>
+
+  <!-- Clear All Matches Confirmation Modal -->
+  <div id="clear-matches-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" onclick="closeClearMatchesModal()">
+    <div class="w-full max-w-sm bg-[#14191e] border border-red-500/50 rounded-2xl p-5 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="text-center space-y-1.5">
+        <div class="text-2xl">⚠️</div>
+        <h3 class="font-serif-tc text-lg font-black text-red-300 tracking-wider">確定清除所有對戰紀錄？</h3>
+        <p id="clear-matches-desc" class="text-xs text-stone-300 leading-relaxed"></p>
+      </div>
+      <div id="clear-matches-error" class="hidden text-xs text-red-300 bg-red-950/50 border border-red-500/40 rounded-xl px-3 py-2"></div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btn-cancel-clear" type="button" onclick="closeClearMatchesModal()" class="py-2 rounded-xl dark-btn text-xs font-bold">取消</button>
+        <button id="btn-confirm-clear" type="button" onclick="confirmClearAllMatches()" class="py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-bold transition disabled:opacity-50">確定清除</button>
+      </div>
+    </div>
   </div>
 
 <script>
@@ -485,6 +504,68 @@ async function refreshAdminData() {
   }
 }
 
+function openClearMatchesModal() {
+  if (!adminState.token || adminState.totalMatchRows <= 0) return;
+  const modal = document.getElementById('clear-matches-modal');
+  const desc = document.getElementById('clear-matches-desc');
+  const errEl = document.getElementById('clear-matches-error');
+  if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+  if (desc) {
+    desc.textContent = `即將永久刪除 Google Sheet「對局紀錄」中的全部 ${adminState.totalMatchRows} 筆對戰紀錄，並將攻略評分總覽重設為基準評分（玩家留言不受影響）。此操作無法復原。`;
+  }
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeClearMatchesModal() {
+  const modal = document.getElementById('clear-matches-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+async function confirmClearAllMatches() {
+  if (!adminState.token) return;
+  const confirmBtn = document.getElementById('btn-confirm-clear');
+  const cancelBtn = document.getElementById('btn-cancel-clear');
+  const errEl = document.getElementById('clear-matches-error');
+  if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+  if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = '清除中...'; }
+  if (cancelBtn) cancelBtn.disabled = true;
+
+  try {
+    const res = await postAdminRequest({ action: 'adminClearMatches', token: adminState.token });
+    if (res && res.ok) {
+      closeClearMatchesModal();
+      applyDashboardData(res, adminState.token);
+      const cleared = Number(res.clearedCount) || 0;
+      const updEl = document.getElementById('admin-updated-at');
+      if (updEl) {
+        const updated = (adminState.stats && adminState.stats.updatedAt) || '-';
+        updEl.textContent = `✓ 已清除 ${cleared} 筆對戰紀錄｜資料最後更新 (HKT)：${updated}`;
+      }
+    } else if (res && res.authExpired) {
+      closeClearMatchesModal();
+      adminLogout('登入工作階段已過期，請重新登入');
+    } else if (res && res.error === 'Invalid mode') {
+      if (errEl) {
+        errEl.classList.remove('hidden');
+        errEl.textContent = '後端 Apps Script 尚未更新部署版本，請先貼上新版程式碼並發佈新版本。';
+      }
+    } else {
+      if (errEl) {
+        errEl.classList.remove('hidden');
+        errEl.textContent = (res && res.error) || '清除失敗，請稍後再試';
+      }
+    }
+  } catch (err) {
+    if (errEl) {
+      errEl.classList.remove('hidden');
+      errEl.textContent = '連線錯誤：' + (err && err.message ? err.message : '請稍後再試');
+    }
+  } finally {
+    if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = '確定清除'; }
+    if (cancelBtn) cancelBtn.disabled = false;
+  }
+}
+
 function adminLogout(message) {
   safeSessionRemove(ADMIN_TOKEN_KEY);
   adminState.token = '';
@@ -522,6 +603,8 @@ function applyDashboardData(res, token) {
 
   document.getElementById('tab-badge-matches').textContent = `(${adminState.totalMatchRows})`;
   document.getElementById('tab-badge-feedback').textContent = `(${adminState.totalFeedbackRows})`;
+  const clearBtn = document.getElementById('btn-clear-matches');
+  if (clearBtn) clearBtn.disabled = adminState.totalMatchRows <= 0;
 
   renderOverview();
   renderMatchesTable();

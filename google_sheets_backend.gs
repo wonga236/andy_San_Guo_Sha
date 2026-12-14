@@ -1,10 +1,10 @@
 /**
- * 《三國殺・浪人》Google Sheets 實戰數據、玩家留言與管理員後台 (Google Apps Script v2)
+ * 《三國殺・浪人》Google Sheets 實戰數據、玩家留言與管理員後台 (Google Apps Script v3)
  *
  * 更新／部署方式：
  * 1. 開啟 Google Sheet「浪人_實戰數據後台」，點選上方選單「擴充功能」→「Apps Script」
  * 2. 將本檔案全部程式碼貼入 Code.gs（覆蓋原有內容）並儲存
- * 3. 在上方函式下拉選單選擇 `setupSheet` 並點「執行」一次，自動建立「玩家留言」與「管理員帳號」(Andy / 1028mail) 分頁
+ * 3. 在上方函式下拉選單選擇 `setupSheet` 並點「執行」一次，自動更新「攻略評分總覽」並確保各分頁格式正確
  * 4. 點選右上角「部署」→「管理部署作業」→ 點右上角鉛筆「編輯」→ 版本選「建立新版本」→「部署」
  *    （保持「執行身分：我」、「誰可以存取：所有人」，即可沿用原本同一個 /exec 網址！）
  */
@@ -14,7 +14,7 @@ const SUMMARY_SHEET_NAME = '攻略評分總覽';
 const FEEDBACK_SHEET_NAME = '玩家留言';
 const ADMIN_SHEET_NAME = '管理員帳號';
 
-const CACHE_KEY = 'LANGREN_STATS_V2';
+const CACHE_KEY = 'LANGREN_STATS_V3';
 const CACHE_TTL_SECONDS = 60;
 const ADMIN_SECRET_PROP = 'ADMIN_HMAC_SECRET';
 const ADMIN_SESSION_TTL_MS = 12 * 3600 * 1000;
@@ -23,16 +23,17 @@ const PRIOR_ROLE_WEIGHT = 5;
 const PRIOR_POWER_SCORE = 4.35;
 const PRIOR_POWER_WEIGHT = 12;
 
-const ROLE_ORDER = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer', 'rank2v2'];
+const ROLE_ORDER = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer', 'rank2v2_first', 'rank2v2_second'];
 
 const ROLE_META = {
-  lord:     { label: '主公',    modeLabel: '軍八',   prior: 3.90, expWin: 0.42, expImpact: 5.5 },
-  loyal:    { label: '忠臣',    modeLabel: '軍八',   prior: 4.40, expWin: 0.42, expImpact: 5.0 },
-  rebel:    { label: '反賊',    modeLabel: '軍八',   prior: 4.60, expWin: 0.43, expImpact: 4.8 },
-  spy:      { label: '內奸',    modeLabel: '軍八',   prior: 4.10, expWin: 0.15, expImpact: 6.5 },
-  landlord: { label: '地主',    modeLabel: '鬥地主', prior: 3.80, expWin: 0.46, expImpact: 5.5 },
-  farmer:   { label: '農民',    modeLabel: '鬥地主', prior: 4.50, expWin: 0.54, expImpact: 4.2 },
-  rank2v2:  { label: '2v2排位', modeLabel: '排位賽', prior: 4.30, expWin: 0.50, expImpact: 4.8 }
+  lord:           { label: '主公',        modeLabel: '軍八',   prior: 3.90, expWin: 0.42, expImpact: 5.5 },
+  loyal:          { label: '忠臣',        modeLabel: '軍八',   prior: 4.40, expWin: 0.42, expImpact: 5.0 },
+  rebel:          { label: '反賊',        modeLabel: '軍八',   prior: 4.60, expWin: 0.43, expImpact: 4.8 },
+  spy:            { label: '內奸',        modeLabel: '軍八',   prior: 4.10, expWin: 0.15, expImpact: 6.5 },
+  landlord:       { label: '地主',        modeLabel: '鬥地主', prior: 3.80, expWin: 0.46, expImpact: 5.5 },
+  farmer:         { label: '農民',        modeLabel: '鬥地主', prior: 4.50, expWin: 0.54, expImpact: 4.2 },
+  rank2v2_first:  { label: '先手(1,2位)', modeLabel: '排位賽', prior: 4.40, expWin: 0.52, expImpact: 4.9 },
+  rank2v2_second: { label: '後手(3,4位)', modeLabel: '排位賽', prior: 4.20, expWin: 0.48, expImpact: 4.7 }
 };
 
 const LOG_HEADERS = [
@@ -75,7 +76,7 @@ const MODE_LABELS = {
 const VALID_ROLES_BY_MODE = {
   jun8: ['lord', 'loyal', 'rebel', 'spy'],
   doudizhu: ['landlord', 'farmer'],
-  rank2v2: ['red', 'blue']
+  rank2v2: ['rank2v2_first', 'rank2v2_second', 'red', 'blue']
 };
 
 const MISSION_LABELS = {
@@ -122,8 +123,25 @@ function normalizeMode_(rawMode) {
 
 function normalizeRoleKey_(mode, rawRole) {
   const s = String(rawRole || '').trim();
-  if (mode === 'rank2v2' || s === 'rank2v2' || s === '2v2排位' || s === 'red' || s === 'blue' || s === '紅隊' || s === '藍隊' || s === '2v2排位(紅)' || s === '2v2排位(藍)') {
-    return 'rank2v2';
+  if (
+    s === 'rank2v2_first' || s === '先手(1,2位)' || s === '先手' ||
+    s === '2v2排位(先手)' || s === '排位先手'
+  ) {
+    return 'rank2v2_first';
+  }
+  if (
+    s === 'rank2v2_second' || s === '後手(3,4位)' || s === '後手' ||
+    s === '2v2排位(後手)' || s === '排位後手'
+  ) {
+    return 'rank2v2_second';
+  }
+  // 向下相容舊版 2v2 紀錄（未區分先後手時歸入先手，保留既有統計場次）
+  if (
+    mode === 'rank2v2' || s === 'rank2v2' || s === '2v2排位' ||
+    s === 'red' || s === 'blue' || s === '紅隊' || s === '藍隊' ||
+    s === '2v2排位(紅)' || s === '2v2排位(藍)'
+  ) {
+    return 'rank2v2_first';
   }
   const map = {
     lord: 'lord', '主公': 'lord',
@@ -279,7 +297,7 @@ function ensureHeaderRow_(sheet, headers, widths) {
 }
 
 function ensureSheets_(ss) {
-  const logWidths = [165, 195, 78, 92, 62, 62, 128, 72, 82, 72, 175];
+  const logWidths = [165, 195, 78, 108, 62, 62, 128, 72, 82, 72, 175];
   const fbWidths = [165, 195, 130, 105, 440, 175];
   const adminWidths = [140, 180, 360];
 
@@ -351,7 +369,7 @@ function ensureSheets_(ss) {
 function setupSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheets = ensureSheets_(ss);
-  styleDarkGoldHeader_(sheets.logSheet, LOG_HEADERS, [165, 195, 78, 92, 62, 62, 128, 72, 82, 72, 175]);
+  styleDarkGoldHeader_(sheets.logSheet, LOG_HEADERS, [165, 195, 78, 108, 62, 62, 128, 72, 82, 72, 175]);
   styleDarkGoldHeader_(sheets.feedbackSheet, FEEDBACK_HEADERS, [165, 195, 130, 105, 440, 175]);
   styleDarkGoldHeader_(sheets.adminSheet, ADMIN_HEADERS, [140, 180, 360]);
   return computeAndRefreshSummary_(ss, true);
@@ -455,7 +473,7 @@ function computeAndRefreshSummary_(ss, writeSheet) {
   const feedbackCount = Math.max(0, feedbackSheet.getLastRow() - 1);
 
   const stats = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     totalGames: totalGames,
     totalWins: totalWins,
     overallWinRate: totalGames > 0 ? round2_(totalWins / totalGames) : null,
@@ -550,7 +568,7 @@ function writeSummarySheet_(sheet, stats) {
   }
 
   sheet.setFrozenRows(1);
-  const widths = [145, 70, 70, 92, 108, 86, 86, 86, 138];
+  const widths = [165, 70, 70, 92, 108, 86, 86, 86, 138];
   for (let i = 0; i < widths.length; i++) {
     sheet.setColumnWidth(i + 1, widths[i]);
   }
@@ -760,9 +778,12 @@ function doPost(e) {
     }
 
     const roleKey = normalizeRoleKey_(mode, rawRole);
-    const roleDisplay = mode === 'rank2v2'
-      ? (rawRole === 'red' ? '2v2排位(紅)' : '2v2排位(藍)')
-      : ROLE_META[roleKey].label;
+    let roleDisplay = ROLE_META[roleKey].label;
+    if (mode === 'rank2v2') {
+      if (rawRole === 'rank2v2_first') roleDisplay = '先手(1,2位)';
+      else if (rawRole === 'rank2v2_second') roleDisplay = '後手(3,4位)';
+      else roleDisplay = (rawRole === 'red' ? '2v2排位(紅)' : '2v2排位(藍)');
+    }
 
     const isWin = Boolean(data.win);
     const rounds = toIntClamped_(data.rounds, 1, 200, 1);

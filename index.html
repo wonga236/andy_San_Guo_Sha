@@ -201,10 +201,10 @@
  padding: 8px 24px; border-radius: 14px; animation: deathFlash 1.8s ease-out forwards; white-space: nowrap;
  }
 
- /* Active Turn Glow */
+ /* Active Turn Glow (Sanguosha Mobile Emerald Aura) */
  @keyframes turnGlow {
- 0%, 100% { box-shadow: 0 0 0 2px #f5d97e, 0 0 16px rgba(245, 217, 126, 0.65); }
- 50% { box-shadow: 0 0 0 2.5px #d4af37, 0 0 24px rgba(245, 217, 126, 0.95); }
+ 0%, 100% { box-shadow: 0 0 0 2px #4ade80, 0 0 16px rgba(34, 197, 94, 0.78); }
+ 50% { box-shadow: 0 0 0 2.5px #86efac, 0 0 24px rgba(74, 222, 128, 1); }
  }
  .seat-active { animation: turnGlow 1.5s infinite; z-index: 20; }
 
@@ -645,47 +645,85 @@
  max-width: 100%;
  }
 
+ .sgs-plaque-wrap {
+ display: inline-flex;
+ filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px rgba(132, 204, 22, 0.42));
+ transition: transform 0.12s ease, filter 0.15s ease;
+ }
+ .sgs-plaque-wrap.is-disabled {
+ filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.88));
+ }
+ .sgs-plaque-wrap.is-selected {
+ filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.95)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
+ }
  .sgs-active-skill-btn {
- min-width: 68px;
- padding: 5px 10px;
- border-radius: 8px;
- background: linear-gradient(180deg, #4ade80 0%, #16a34a 48%, #14532d 100%);
- border: 1.5px solid #bbf7d0;
- box-shadow: 0 0 0 1.5px rgba(5, 46, 22, 0.9), 0 3px 10px rgba(22, 163, 74, 0.55), inset 0 1px 0 rgba(255,255,255,0.55);
- color: #fefce8;
+ position: relative;
+ min-width: 82px;
+ height: 32px;
+ padding: 0 11px;
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ gap: 5px;
+ clip-path: polygon(7px 0%, calc(100% - 7px) 0%, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0% calc(100% - 7px), 0% 7px);
+ background: linear-gradient(180deg, #9eb476 0%, #6f8649 48%, #4d6031 100%);
+ border: 1.5px solid #d9e8b8;
+ box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -2px 4px rgba(20, 30, 12, 0.7);
+ color: #fde047;
  font-family: 'Noto Serif TC', serif;
  font-weight: 900;
- font-size: 12px;
+ font-size: 13px;
  letter-spacing: 1px;
- text-shadow: 0 1px 3px rgba(0,0,0,0.9);
- transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+ text-shadow:
+ -1px -1px 0 #1b1406,
+ 1px -1px 0 #1b1406,
+ -1px 1px 0 #1b1406,
+ 1px 1px 0 #1b1406,
+ 0 2px 3px rgba(0,0,0,0.95);
+ transition: background 0.15s ease, color 0.15s ease;
  white-space: nowrap;
+ cursor: pointer;
  }
- .sgs-active-skill-btn:active:not(:disabled) { transform: scale(0.94); }
+ .sgs-active-skill-btn::after {
+ content: '';
+ position: absolute;
+ inset: 2px;
+ clip-path: polygon(5px 0%, calc(100% - 5px) 0%, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0% calc(100% - 5px), 0% 5px);
+ border: 1px solid rgba(254, 240, 138, 0.42);
+ pointer-events: none;
+ }
+ .sgs-active-skill-btn:active:not(:disabled) { transform: scale(0.95); }
  .sgs-active-skill-btn.skill-selected {
- background: linear-gradient(180deg, #fef08a 0%, #22c55e 45%, #15803d 100%);
- border-color: #ffffff;
- box-shadow: 0 0 0 2px #fde047, 0 0 16px rgba(74, 222, 128, 0.95);
+ background: linear-gradient(180deg, #bef264 0%, #65a30d 48%, #3f6212 100%);
+ border-color: #fef08a;
+ color: #fffbeb;
  }
  .sgs-active-skill-btn:disabled {
- background: linear-gradient(180deg, #3f4f44 0%, #232d26 100%);
- border-color: #526658;
- color: #9ca3af;
- box-shadow: none;
- opacity: 0.55;
+ background: linear-gradient(180deg, #72777e 0%, #52575e 50%, #3a3e44 100%);
+ border-color: #9ca3af;
+ box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -2px 4px rgba(15, 18, 22, 0.8);
+ color: #d6b85a;
  cursor: not-allowed;
+ }
+ .sgs-active-skill-btn:disabled::after {
+ border-color: rgba(209, 213, 219, 0.25);
  }
  .sgs-passive-skill-text {
  font-family: 'Noto Serif TC', serif;
- font-size: 11px;
- font-weight: 800;
- color: #e7d7b1;
- text-shadow: 0 1px 3px rgba(0,0,0,0.95);
- letter-spacing: 0.5px;
+ font-size: 11.5px;
+ font-weight: 900;
+ color: #facc15;
+ text-shadow:
+ -1px -1px 0 #181208,
+ 1px -1px 0 #181208,
+ -1px 1px 0 #181208,
+ 1px 1px 0 #181208,
+ 0 1px 3px rgba(0,0,0,0.95);
+ letter-spacing: 0.8px;
  cursor: pointer;
- line-height: 1.2;
+ line-height: 1.25;
  }
- .sgs-passive-skill-text:hover { color: #fde047; }
+ .sgs-passive-skill-text:hover { color: #fef08a; }
 
  .seat-order-badge {
  display: inline-flex;
@@ -1074,6 +1112,12 @@
  </div>
  </div>
 
+ <!-- 軍八 Top-Left Alive Identity Counter & Mission Hint -->
+ <div id="jun8-role-hud" class="hidden absolute top-1.5 left-1.5 sm:top-2 sm:left-2.5 z-[22] pointer-events-none select-none bg-[#0d1211]/82 border border-amber-500/35 rounded-xl px-2 py-1 shadow-lg backdrop-blur-[2px]">
+ <div id="jun8-role-counts" class="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-black tracking-tight"></div>
+ <div id="jun8-role-goal" class="text-[9.5px] sm:text-[10px] text-amber-100/85 mt-0.5 leading-tight"></div>
+ </div>
+
  <!-- NPC Seats Container -->
  <div id="npc-seats-layer" class="absolute inset-0"></div>
 
@@ -1126,11 +1170,11 @@
  <!-- Outside Judgment Zone for Player Seat 0 -->
  <div id="p-judge-outside" class="flex flex-col gap-1 justify-center self-center shrink-0 empty:hidden z-30"></div>
 
- <!-- Skills Column (Directly Left of General Portrait: Passive Text + Green Active Skill Button + Hand Ratio) -->
- <div id="p-skill-col" class="flex flex-col items-end justify-end gap-1.5 shrink-0 pb-0.5 min-h-[94px]">
- <div id="p-passive-skills" class="flex flex-col items-end gap-0.5"></div>
+ <!-- Skills Column (Directly Left of General Portrait: Active Plaque + Passive Text + Hand Ratio) -->
+ <div id="p-skill-col" class="flex flex-col items-end justify-end gap-1 shrink-0 pb-0.5 min-h-[94px]">
  <div id="p-skills" class="flex flex-col items-end gap-1"></div>
- <div id="p-hand-ratio" class="text-[11px] font-bold text-amber-200 bg-black/55 px-1.5 py-0.5 rounded border border-amber-500/35 leading-none">🃏 4/4</div>
+ <div id="p-passive-skills" class="flex flex-col items-end gap-0.5 pr-0.5"></div>
+ <div id="p-hand-ratio" class="text-[11px] font-black text-stone-100 bg-black/65 px-1.5 py-0.5 rounded border border-amber-500/40 leading-none shadow">🃏 4/4</div>
  </div>
 
  <!-- Right: Player General Portrait Frame (Seat 0 Anchor for Animations!) -->
@@ -2741,12 +2785,13 @@ function getSeatPositionStyle(mode, seatId) {
  };
  return posLand[seatId] || '';
  }
+ const topRowY = isMobilePortrait() ? '38px' : '2%';
  const pos = {
  1: 'bottom: 2%; right: 2%;',
  2: 'top: 45%; right: 2%; transform: translateY(-50%);',
- 3: 'top: 2%; right: 14%;',
- 4: 'top: 2%; left: 50%; transform: translateX(-50%);',
- 5: 'top: 2%; left: 14%;',
+ 3: `top: ${topRowY}; right: 14%;`,
+ 4: `top: ${topRowY}; left: 50%; transform: translateX(-50%);`,
+ 5: `top: ${topRowY}; left: 14%;`,
  6: 'top: 45%; left: 2%; transform: translateY(-50%);',
  7: 'bottom: 2%; left: 2%;'
  };
@@ -6428,6 +6473,46 @@ function updateHud() {
  if (!game) return;
  document.getElementById('hud-round').textContent = `第${game.round}輪`;
  document.getElementById('hud-deck').textContent = `牌堆:${game.deck.length}`;
+
+ const jun8Hud = document.getElementById('jun8-role-hud');
+ if (jun8Hud) {
+ if (game.mode === 'jun8') {
+ jun8Hud.classList.remove('hidden');
+ const aliveCnt = { lord: 0, loyal: 0, rebel: 0, spy: 0 };
+ for (const pl of game.players) {
+ if (pl.alive && aliveCnt[pl.role] !== undefined) aliveCnt[pl.role]++;
+ }
+ const items = [
+ { key: 'lord',  label: '主', badgeCls: 'bg-red-700 text-amber-200 border-amber-400/80', numCls: 'text-amber-200' },
+ { key: 'loyal', label: '忠', badgeCls: 'bg-amber-600 text-amber-50 border-amber-300/80', numCls: 'text-amber-300' },
+ { key: 'rebel', label: '反', badgeCls: 'bg-emerald-700 text-emerald-100 border-emerald-400/80', numCls: 'text-emerald-300' },
+ { key: 'spy',   label: '內', badgeCls: 'bg-sky-700 text-sky-100 border-sky-400/80', numCls: 'text-sky-300' }
+ ];
+ const countsEl = document.getElementById('jun8-role-counts');
+ if (countsEl) {
+ countsEl.innerHTML = items.map(it => {
+ const n = aliveCnt[it.key];
+ return `<span class="inline-flex items-center gap-0.5 ${n === 0 ? 'opacity-40 grayscale' : ''}">
+ <span class="w-4 h-4 rounded-full border inline-flex items-center justify-center text-[9px] font-black leading-none ${it.badgeCls}">${it.label}</span>
+ <span class="${it.numCls}">×${n}</span>
+ </span>`;
+ }).join('');
+ }
+ const goalEl = document.getElementById('jun8-role-goal');
+ if (goalEl && game.players[0]) {
+ const myRole = game.players[0].role;
+ const goalMap = {
+ rebel: '找出反賊隊友・全力擊敗主公',
+ lord:  '辨識忠臣護衛・消滅反賊與內奸',
+ loyal: '守護主公周全・消滅反賊與內奸',
+ spy:   '制衡主反兩派・最後單挑勝出'
+ };
+ goalEl.textContent = goalMap[myRole] || '';
+ }
+ } else {
+ jun8Hud.classList.add('hidden');
+ }
+ }
 }
 
 function renderAll() {
@@ -6659,7 +6744,40 @@ function renderPlayerDashboard() {
  `;
  }
 
- // Active Skills: Green Buttons Left of Portrait
+ // Active Skills: Sanguosha Mobile Notched Plaque Buttons (Green=Usable, Grey=Disabled, Left Yang / Right Yin Taiji)
+ const buildSwitchTaijiSvg = (side, isLit) => {
+ if (side === 'yang') {
+ const fill = isLit ? '#f8fafc' : 'rgba(15, 20, 18, 0.36)';
+ const stroke = isLit ? '#fef08a' : 'rgba(255, 255, 255, 0.16)';
+ const dot = isLit ? '#1e293b' : 'rgba(255, 255, 255, 0.2)';
+ const glow = isLit ? 'style="filter:drop-shadow(0 0 3px rgba(255,255,255,0.85))"' : '';
+ return `<svg viewBox="0 0 13 22" class="w-[10px] h-[17px] shrink-0" ${glow} aria-hidden="true">
+ <path d="M 11 1 A 10 10 0 0 0 11 21 A 5 5 0 0 1 11 11 A 5 5 0 0 0 11 1 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.1" />
+ <circle cx="8.3" cy="6" r="1.45" fill="${dot}" />
+ </svg>`;
+ }
+ const fill = isLit ? '#0f172a' : 'rgba(15, 20, 18, 0.34)';
+ const stroke = isLit ? '#e2e8f0' : 'rgba(255, 255, 255, 0.15)';
+ const dot = isLit ? '#f8fafc' : 'rgba(255, 255, 255, 0.18)';
+ const glow = isLit ? 'style="filter:drop-shadow(0 0 2px rgba(255,255,255,0.55))"' : '';
+ return `<svg viewBox="0 0 13 22" class="w-[10px] h-[17px] shrink-0" ${glow} aria-hidden="true">
+ <path d="M 2 1 A 10 10 0 0 1 2 21 A 5 5 0 0 0 2 11 A 5 5 0 0 1 2 1 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.1" />
+ <circle cx="4.7" cy="16" r="1.45" fill="${dot}" />
+ </svg>`;
+ };
+
+ const buildSkillPlaqueBtn = ({ skillKey, label, canUse, isSelected, switchState = null, title = '' }) => {
+ const wrapCls = `sgs-plaque-wrap ${!canUse ? 'is-disabled' : ''} ${isSelected ? 'is-selected' : ''}`;
+ const leftIcon = switchState ? buildSwitchTaijiSvg('yang', switchState === 'yang') : '';
+ const rightIcon = switchState ? buildSwitchTaijiSvg('yin', switchState === 'yin') : '';
+ return `<span class="${wrapCls}">
+ <button type="button" onclick="onSkillBtnClick('${skillKey}')" ${!canUse ? 'disabled' : ''} title="${title}"
+ class="sgs-active-skill-btn ${isSelected ? 'skill-selected' : ''}">
+ ${leftIcon}<span>${label}</span>${rightIcon}
+ </button>
+ </span>`;
+ };
+
  const skBox = document.getElementById('p-skills');
  const isPlay = (uiState.mode === 'play');
  let skHtml = '';
@@ -6667,33 +6785,46 @@ function renderPlayerDashboard() {
  const isYang = (p.qiluState === 'yang');
  const canUse = isPlay && !p.qiluUsed && (!isYang || getAllCards(p, false).length > 0);
  const active = uiState.activeSkill === (isYang ? 'qilu_yang' : 'qilu_yin');
- skHtml += `<button onclick="onSkillBtnClick('${isYang ? 'qilu_yang' : 'qilu_yin'}')" ${!canUse ? 'disabled' : ''}
- class="sgs-active-skill-btn ${active ? 'skill-selected' : ''}">
- 岐路·${isYang ? '陽' : '陰'}
- </button>`;
+ skHtml += buildSkillPlaqueBtn({
+ skillKey: isYang ? 'qilu_yang' : 'qilu_yin',
+ label: '岐路',
+ canUse,
+ isSelected: active,
+ switchState: isYang ? 'yang' : 'yin',
+ title: `轉換技【岐路】目前狀態：${isYang ? '陽（左亮）' : '陰（右亮）'}`
+ });
  } else if (p.wenxinState === 'success') {
  const canUse = isPlay && !p.guirenUsed && getAllCards(p, false).length > 0;
  const active = uiState.activeSkill === 'guiren';
- skHtml += `<button onclick="onSkillBtnClick('guiren')" ${!canUse ? 'disabled' : ''}
- class="sgs-active-skill-btn ${active ? 'skill-selected' : ''}">
- 歸仁
- </button>`;
+ skHtml += buildSkillPlaqueBtn({
+ skillKey: 'guiren',
+ label: '歸仁',
+ canUse,
+ isSelected: active,
+ title: '【歸仁】出牌階段限1次'
+ });
  } else {
  const rem = 2 - p.guliUsed;
  const canUse = isPlay && rem > 0;
  const active = uiState.activeSkill === 'guli';
- skHtml += `<button onclick="onSkillBtnClick('guli')" ${!canUse ? 'disabled' : ''}
- class="sgs-active-skill-btn ${active ? 'skill-selected' : ''}">
- 孤戾(${rem}/2)
- </button>`;
+ skHtml += buildSkillPlaqueBtn({
+ skillKey: 'guli',
+ label: `孤戾(${rem}/2)`,
+ canUse,
+ isSelected: active,
+ title: `【孤戾】出牌階段限2次（剩餘${rem}次）`
+ });
  }
  if (p.equips.weapon && p.equips.weapon.name === '丈八蛇矛') {
  const canZb = isPlay && p.slashUsed < getHumanMaxSlash(p) && p.hand.length >= 2;
  const activeZb = uiState.activeSkill === 'zhangba';
- skHtml += `<button onclick="onSkillBtnClick('zhangba')" ${!canZb ? 'disabled' : ''}
- class="sgs-active-skill-btn ${activeZb ? 'skill-selected' : ''}">
- 丈八
- </button>`;
+ skHtml += buildSkillPlaqueBtn({
+ skillKey: 'zhangba',
+ label: '丈八',
+ canUse: canZb,
+ isSelected: activeZb,
+ title: '【丈八蛇矛】棄2手牌當【殺】'
+ });
  }
  skBox.innerHTML = skHtml;
 

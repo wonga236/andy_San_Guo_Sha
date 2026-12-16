@@ -650,9 +650,6 @@ function renderOverview() {
     ? `${Math.round(s.overallWinRate * 100)}%`
     : '-';
 
-  document.getElementById('admin-power-diamonds').innerHTML = renderDiamondsHtml(s.powerStars);
-  document.getElementById('kpi-power-score').textContent = Number(s.powerScore || 0).toFixed(2);
-
   const m = s.missions || { guiren: 0, guli: 0, none: 0 };
   document.getElementById('kpi-missions').textContent = `歸仁 ${m.guiren || 0} / 孤戾 ${m.guli || 0} / 未觸發 ${m.none || 0}`;
   document.getElementById('kpi-feedback-count').textContent = `玩家留言 ${adminState.totalFeedbackRows} 則`;
@@ -674,6 +671,16 @@ function renderOverview() {
   const r2Score = r2Obj && typeof r2Obj.score === 'number' ? r2Obj.score : 4.2;
   const rankBestIsFirst = r1Score >= r2Score;
   const rankBestScore = rankBestIsFirst ? r1Score : r2Score;
+
+  // 強力指數與六維身份適性完全連動（六項雷達頂點平均，避免單一模式落敗造成嚴重失真）
+  const lordScore = (s.roles && s.roles.lord && typeof s.roles.lord.score === 'number') ? s.roles.lord.score : 3.9;
+  const loyalScore = (s.roles && s.roles.loyal && typeof s.roles.loyal.score === 'number') ? s.roles.loyal.score : 4.4;
+  const rebelScore = (s.roles && s.roles.rebel && typeof s.roles.rebel.score === 'number') ? s.roles.rebel.score : 4.6;
+  const spyScore = (s.roles && s.roles.spy && typeof s.roles.spy.score === 'number') ? s.roles.spy.score : 4.1;
+  const syncedPowerScore = Math.max(1.0, Math.min(5.0, Math.round(((lordScore + loyalScore + rebelScore + spyScore + ddzBestScore + rankBestScore) / 6) * 100) / 100));
+  const syncedPowerStars = Math.max(1.0, Math.min(5.0, Math.round(syncedPowerScore * 2) / 2));
+  document.getElementById('admin-power-diamonds').innerHTML = renderDiamondsHtml(syncedPowerStars);
+  document.getElementById('kpi-power-score').textContent = syncedPowerScore.toFixed(2);
 
   const ddzLblEl = document.getElementById('admin-radar-label-ddz');
   if (ddzLblEl) ddzLblEl.textContent = ddzBestIsFarmer ? '農民' : '地主';

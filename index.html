@@ -836,13 +836,15 @@
 
  <!-- Game Speed -->
  <div>
- <label class="block text-xs font-bold text-amber-300 mb-1">二、節奏速度（可手動調慢）</label>
- <div class="grid grid-cols-5 gap-1.5 text-xs">
+ <label class="block text-xs font-bold text-amber-300 mb-1">二、節奏速度（最高支援 4x 倍速）</label>
+ <div class="grid grid-cols-7 gap-1 text-[11px]">
  <button type="button" onclick="selectSpeedIdx(0)" data-speed-idx="0" class="speed-opt-btn py-1.5 rounded-lg border">0.5x</button>
  <button type="button" onclick="selectSpeedIdx(1)" data-speed-idx="1" class="speed-opt-btn py-1.5 rounded-lg border">0.75x</button>
  <button type="button" onclick="selectSpeedIdx(2)" data-speed-idx="2" class="speed-opt-btn py-1.5 rounded-lg border">1x</button>
  <button type="button" onclick="selectSpeedIdx(3)" data-speed-idx="3" class="speed-opt-btn py-1.5 rounded-lg border">1.5x</button>
  <button type="button" onclick="selectSpeedIdx(4)" data-speed-idx="4" class="speed-opt-btn py-1.5 rounded-lg border">2x</button>
+ <button type="button" onclick="selectSpeedIdx(5)" data-speed-idx="5" class="speed-opt-btn py-1.5 rounded-lg border">3x</button>
+ <button type="button" onclick="selectSpeedIdx(6)" data-speed-idx="6" class="speed-opt-btn py-1.5 rounded-lg border">4x</button>
  </div>
  </div>
 
@@ -1151,11 +1153,12 @@
 
  <!-- Bottom Player Dashboard (Seat 0) — Sanguosha Mobile Layout -->
  <footer id="player-dashboard" class="shrink-0 bg-gradient-to-t from-[#090b0e] via-[#13181d] to-[#192124]/95 border-t border-amber-500/45 px-2 pt-1.5 pb-1.5 z-30 flex flex-col gap-1 relative">
- <!-- Floating Center Action Bar (確定 + 結束出牌/取消 + 橘紅提示條) -->
- <div id="center-action-bar" class="hidden absolute left-1/2 -translate-x-1/2 -top-[62px] sm:-top-[66px] z-40 w-[94%] max-w-[390px] flex flex-col items-center gap-1.5 pointer-events-none">
- <div class="flex items-center justify-center gap-2.5 pointer-events-auto">
+ <!-- Floating Center Action Bar (確定 + 結束出牌/取消 + 本輪忽略 + 橘紅提示條) -->
+ <div id="center-action-bar" class="hidden absolute left-1/2 -translate-x-1/2 -top-[62px] sm:-top-[66px] z-40 w-[96%] max-w-[420px] flex flex-col items-center gap-1.5 pointer-events-none">
+ <div class="flex items-center justify-center gap-2 pointer-events-auto">
  <button id="btn-confirm" onclick="onUnifiedConfirm()" disabled class="sgs-confirm-btn">確定</button>
  <button id="btn-secondary" onclick="onUnifiedSecondary()" disabled class="sgs-secondary-btn">結束出牌</button>
+ <button id="btn-ignore-round" onclick="onResponseIgnoreRound()" class="hidden sgs-secondary-btn !border-stone-400/70 !text-stone-200">本輪忽略</button>
  </div>
  <div class="sgs-hint-track">
  <div class="sgs-hint-fill"></div>
@@ -1226,7 +1229,7 @@
  </div>
 
  <!-- 五穀豐登 Persistent Picker Overlay -->
- <div id="wugu-modal" class="hidden fixed inset-x-0 top-[42%] -translate-y-1/2 z-[62] flex justify-center px-3 pointer-events-none">
+ <div id="wugu-modal" class="hidden fixed inset-x-0 top-[35%] -translate-y-1/2 z-[62] flex justify-center px-3 pointer-events-none">
  <div class="w-full max-w-lg bg-[#14191e]/95 gold-border rounded-2xl p-3.5 sm:p-4 space-y-2.5 shadow-2xl pointer-events-auto">
  <div class="flex items-center justify-between gap-2 border-b border-amber-500/30 pb-1.5">
  <div class="font-serif-tc text-sm sm:text-base font-bold text-amber-300">🌾 【五穀豐登】</div>
@@ -1283,6 +1286,7 @@
  </div>
  </div>
 
+ <div id="bg-sim-toast" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[9600] px-3.5 py-1.5 rounded-full bg-[#111817]/95 border border-amber-400/60 text-[11px] font-bold text-amber-200 shadow-xl pointer-events-none"></div>
  <audio id="game-bgm" preload="auto" loop></audio>
 
 <script>
@@ -1308,9 +1312,9 @@ const STATS_QUEUE_KEY = 'sgs_langren_pending_queue_v1';
 const STATS_API_OVERRIDE_KEY = 'sgs_langren_stats_api';
 const STATS_PLAYER_ID_KEY = 'sgs_langren_player_id_v1';
 
-const PRIOR_ROLE_WEIGHT = 12;
-const PRIOR_POWER_SCORE = 4.35;
-const PRIOR_POWER_WEIGHT = 20;
+const PRIOR_ROLE_WEIGHT = 5;
+const PRIOR_POWER_SCORE = 4.32;
+const PRIOR_POWER_WEIGHT = 12;
 
 const RADAR_ORDER = ['lord', 'loyal', 'rebel', 'spy', 'ddz_best', 'rank_best'];
 const ALL_STATS_ROLES = ['lord', 'loyal', 'rebel', 'spy', 'landlord', 'farmer', 'rank2v2_first', 'rank2v2_second'];
@@ -1376,24 +1380,46 @@ function round2Num(val) {
 }
 function calcWinScore(winRate, expWin) {
  if (winRate <= expWin) {
- return 1.5 + 2.1 * (winRate / expWin);
+ return 1.6 + 2.2 * (winRate / expWin);
  }
- const headroom = Math.min(1 - expWin, expWin * 1.2);
+ const headroom = Math.min(1 - expWin, expWin * 1.15);
  const ratio = headroom > 0 ? Math.min(1, (winRate - expWin) / headroom) : 1;
- return 3.6 + 1.4 * ratio;
+ return 3.8 + 1.2 * ratio;
 }
 function calcEmpiricalScore(games, wins, damage, assists, kills, meta) {
  const winRate = wins / games;
  const winScore = calcWinScore(winRate, meta.expWin);
  const avgImpact = (damage * 0.6 + assists * 0.7 + kills * 1.2) / games;
  const impactRatio = Math.min(2.0, avgImpact / meta.expImpact);
- const impactScore = clampNum(1.4 + 2.2 * impactRatio, 1.2, 5.0);
+ const impactScore = clampNum(1.6 + 2.2 * impactRatio, 1.4, 5.0);
  return 0.75 * winScore + 0.25 * impactScore;
+}
+function calcSyncedPowerFromRoles(roles) {
+ const getS = (k) => {
+ const r = roles && roles[k];
+ return (r && typeof r.score === 'number' && isFinite(r.score)) ? r.score : STRATEGY_ROLE_META[k].prior;
+ };
+ const radarScores = [
+ getS('lord'),
+ getS('loyal'),
+ getS('rebel'),
+ getS('spy'),
+ Math.max(getS('farmer'), getS('landlord')),
+ Math.max(getS('rank2v2_first'), getS('rank2v2_second'))
+ ];
+ const mean6 = radarScores.reduce((acc, v) => acc + v, 0) / radarScores.length;
+ const powerScore = round2Num(clampNum(mean6, 1.0, 5.0));
+ const powerStars = clampNum(Math.round(powerScore * 2) / 2, 1.0, 5.0);
+ return { powerScore, powerStars };
+}
+function normalizeStatsPower(statsObj) {
+ if (!statsObj || !statsObj.roles) return statsObj;
+ const synced = calcSyncedPowerFromRoles(statsObj.roles);
+ return { ...statsObj, powerScore: synced.powerScore, powerStars: synced.powerStars };
 }
 function computeStatsFromBuckets(buckets, missions) {
  let totalGames = 0;
  let totalWins = 0;
- let weightedEmpiricalSum = 0;
  const roles = {};
 
  for (const key of ALL_STATS_ROLES) {
@@ -1408,7 +1434,6 @@ function computeStatsFromBuckets(buckets, missions) {
  winRate = round2Num(b.wins / b.games);
  totalGames += b.games;
  totalWins += b.wins;
- weightedEmpiricalSum += b.games * empirical;
  }
  roles[key] = {
  label: meta.label,
@@ -1421,9 +1446,7 @@ function computeStatsFromBuckets(buckets, missions) {
  };
  }
 
- const powerRaw = (PRIOR_POWER_WEIGHT * PRIOR_POWER_SCORE + weightedEmpiricalSum) / (PRIOR_POWER_WEIGHT + totalGames);
- const powerScore = round2Num(clampNum(powerRaw, 1.0, 5.0));
- const powerStars = clampNum(Math.round(powerScore * 2) / 2, 1.0, 5.0);
+ const { powerScore, powerStars } = calcSyncedPowerFromRoles(roles);
 
  return {
  totalGames,
@@ -1479,7 +1502,7 @@ function initStrategyState() {
  if (cached) {
  const parsed = JSON.parse(cached);
  if (parsed && parsed.roles && typeof parsed.powerScore === 'number') {
- strategyState = { source: 'cloud', stats: parsed };
+ strategyState = { source: 'cloud', stats: normalizeStatsPower(parsed) };
  return;
  }
  }
@@ -1685,15 +1708,17 @@ async function syncCloudStatsOnLoad() {
  if (resp.ok) {
  const data = await resp.json();
  if (data && data.ok && data.stats && data.stats.roles) {
- strategyState = { source: 'cloud', stats: data.stats };
- safeStorageSet(STATS_CACHE_KEY, JSON.stringify(data.stats));
+ const syncedStats = normalizeStatsPower(data.stats);
+ strategyState = { source: 'cloud', stats: syncedStats };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(syncedStats));
  renderStrategyGuide();
  return;
  }
  }
  if (flushedStats && flushedStats.roles) {
- strategyState = { source: 'cloud', stats: flushedStats };
- safeStorageSet(STATS_CACHE_KEY, JSON.stringify(flushedStats));
+ const syncedFlushed = normalizeStatsPower(flushedStats);
+ strategyState = { source: 'cloud', stats: syncedFlushed };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(syncedFlushed));
  renderStrategyGuide();
  }
  } catch (e) {
@@ -1701,27 +1726,35 @@ async function syncCloudStatsOnLoad() {
  }
 }
 
-async function submitMatchResult(win) {
- if (!game || !game.players || !game.players[0]) return;
- const human = game.players[0];
- const mr = String((game.stats && game.stats.missionResult) || '');
+function buildMatchPayload(gObj, win) {
+ if (!gObj || !gObj.players || !gObj.players[0]) return null;
+ const human = gObj.players[0];
+ const mr = String((gObj.stats && gObj.stats.missionResult) || '');
  const mission = mr.includes('歸仁') ? 'guiren' : (mr.includes('孤戾') ? 'guli' : 'none');
- const mySeatNum = ((0 - game.firstTurnIdx + game.players.length) % game.players.length) + 1;
- const statRole = game.mode === 'rank2v2'
+ const mySeatNum = ((0 - gObj.firstTurnIdx + gObj.players.length) % gObj.players.length) + 1;
+ const statRole = gObj.mode === 'rank2v2'
  ? (mySeatNum <= 2 ? 'rank2v2_first' : 'rank2v2_second')
  : human.role;
- const payload = {
- matchId: game.matchId || createMatchId(),
- mode: game.mode,
+ return {
+ matchId: gObj.matchId || createMatchId(),
+ mode: gObj.mode,
  role: statRole,
  win: Boolean(win),
- rounds: game.round || 1,
+ rounds: gObj.round || 1,
  mission,
- damage: (game.stats && game.stats.totalDamage) || 0,
- assists: (game.stats && game.stats.assists) || 0,
- kills: (game.stats && game.stats.kills) || 0,
+ damage: (gObj.stats && gObj.stats.totalDamage) || 0,
+ assists: (gObj.stats && gObj.stats.assists) || 0,
+ kills: (gObj.stats && gObj.stats.kills) || 0,
  playerId: getOrCreateAnonPlayerId()
  };
+}
+
+async function submitMatchResult(win, targetGame = null, opts = {}) {
+ const gObj = targetGame || game;
+ const payload = buildMatchPayload(gObj, win);
+ if (!payload) return;
+ const isBg = !!opts.isBackground;
+ const keepalive = !!opts.keepalive;
 
  // 1. 儲存至本機紀錄並立即刷新攻略顯示（若尚未連上雲端）
  const localRecords = loadLocalMatchRecords();
@@ -1738,13 +1771,26 @@ async function submitMatchResult(win) {
  renderStrategyGuide();
  }
 
- const syncEl = typeof document !== 'undefined' ? document.getElementById('go-sync-status') : null;
+ const syncEl = (!isBg && typeof document !== 'undefined') ? document.getElementById('go-sync-status') : null;
  const apiUrl = getStatsApiUrl();
  if (!apiUrl) {
  if (syncEl) {
  syncEl.className = 'text-[11px] text-stone-400 min-h-[16px]';
  syncEl.textContent = `已記錄於本機攻略數據（累計 ${localRecords.length} 局）`;
  }
+ return;
+ }
+
+ if (keepalive) {
+ try {
+ fetch(apiUrl, {
+ method: 'POST',
+ headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+ body: JSON.stringify(payload),
+ redirect: 'follow',
+ keepalive: true
+ }).catch(() => {});
+ } catch (e) {}
  return;
  }
 
@@ -1755,12 +1801,13 @@ async function submitMatchResult(win) {
  try {
  const res = await postTelemetryPayload(apiUrl, payload);
  if (res && res.ok && res.stats && res.stats.roles) {
- strategyState = { source: 'cloud', stats: res.stats };
- safeStorageSet(STATS_CACHE_KEY, JSON.stringify(res.stats));
+ const syncedStats = normalizeStatsPower(res.stats);
+ strategyState = { source: 'cloud', stats: syncedStats };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(syncedStats));
  renderStrategyGuide();
  if (syncEl) {
  syncEl.className = 'text-[11px] text-emerald-400 min-h-[16px]';
- syncEl.textContent = `✓ 已同步至 Google Sheets（全服累計 ${res.stats.totalGames} 局）`;
+ syncEl.textContent = `✓ 已同步至 Google Sheets（全服累計 ${syncedStats.totalGames} 局）`;
  }
  return;
  }
@@ -1784,7 +1831,9 @@ const SPEEDS = [
  { label: '0.75x', factor: 2.67, baseMs: 1500 },
  { label: '1x', factor: 2.0, baseMs: 1120 },
  { label: '1.5x', factor: 1.36, baseMs: 760 },
- { label: '2x', factor: 0.9, baseMs: 480 }
+ { label: '2x', factor: 0.95, baseMs: 520 },
+ { label: '3x', factor: 0.62, baseMs: 340 },
+ { label: '4x', factor: 0.42, baseMs: 220 }
 ];
 
 // --- 18 Authentic 三國殺大陸移動版 (手殺) NPC Generals (12 謀攻篇 + 6 兵勢篇) ---
@@ -2386,8 +2435,419 @@ function toggleGameBgm() {
  updateBgmBtnUi();
 }
 
+const activeBgGames = [];
+let bgToastTimer = null;
+
+function showBgSimToast(msg, durationMs = 2800) {
+ const el = document.getElementById('bg-sim-toast');
+ if (!el) return;
+ el.textContent = msg;
+ el.classList.remove('hidden');
+ if (bgToastTimer) clearTimeout(bgToastTimer);
+ bgToastTimer = setTimeout(() => el.classList.add('hidden'), durationMs);
+}
+
+function evaluateVictoryState(gObj) {
+ if (!gObj || !gObj.players) return { win: null, reason: '' };
+ const alive = gObj.players.filter(p => p.alive);
+ const human = gObj.players[0];
+ let win = null, reason = '';
+ if (gObj.mode === 'doudizhu') {
+ const ll = gObj.players.find(p => p.role === 'landlord');
+ if (!ll || !ll.alive) { win = (human.role === 'farmer'); reason = '地主陣亡，農民獲勝！'; }
+ else if (!alive.some(p => p.role === 'farmer')) { win = (human.role === 'landlord'); reason = '農民全滅，地主獲勝！'; }
+ } else if (gObj.mode === 'rank2v2') {
+ if (!alive.some(p => p.role === 'blue')) { win = (human.role === 'red'); reason = '藍隊全滅，紅隊獲勝！'; }
+ else if (!alive.some(p => p.role === 'red')) { win = (human.role === 'blue'); reason = '紅隊全滅，藍隊獲勝！'; }
+ } else {
+ const lord = gObj.players.find(p => p.role === 'lord');
+ if (!lord || !lord.alive) {
+ if (alive.length === 1 && alive[0].role === 'spy') { win = (human.role === 'spy'); reason = '內奸獨活，內奸獲勝！'; }
+ else { win = (human.role === 'rebel'); reason = '主公陣亡，反賊獲勝！'; }
+ } else if (!alive.some(p => p.role === 'rebel' || p.role === 'spy')) {
+ win = (human.role === 'lord' || human.role === 'loyal'); reason = '反賊與內奸全滅，主忠獲勝！';
+ }
+ }
+ return { win, reason };
+}
+
+function bgAlly(gObj, p1, p2) {
+ if (p1.id === p2.id) return true;
+ if (gObj.mode === 'doudizhu' || gObj.mode === 'rank2v2') return p1.role === p2.role;
+ if ((p1.role === 'lord' || p1.role === 'loyal') && (p2.role === 'lord' || p2.role === 'loyal')) return true;
+ if (p1.role === 'rebel' && p2.role === 'rebel') return true;
+ return false;
+}
+function bgEnemy(gObj, p1, p2) { return p1.id !== p2.id && !bgAlly(gObj, p1, p2); }
+
+function bgDist(gObj, from, to) {
+ if (from.id === to.id) return 0;
+ const alive = gObj.players.filter(p => p.alive);
+ const i1 = alive.findIndex(p => p.id === from.id);
+ const i2 = alive.findIndex(p => p.id === to.id);
+ if (i1 === -1 || i2 === -1) return 99;
+ const diff = Math.abs(i1 - i2);
+ let d = Math.min(diff, alive.length - diff);
+ if (to.equips.plus1) d += 1;
+ if (from.equips.minus1) d -= 1;
+ if (getSkillGenId(from) === 'mou_machao') d -= 1;
+ return Math.max(1, d);
+}
+
+function bgPopDeck(gObj) {
+ if (gObj.deck.length === 0) {
+ if (gObj.discardPile.length === 0) return null;
+ gObj.deck = shuffle(gObj.discardPile);
+ gObj.discardPile = [];
+ }
+ return gObj.deck.pop() || null;
+}
+
+function bgDiscard(gObj, p, uid) {
+ const idx = p.hand.findIndex(c => c.uid === uid);
+ if (idx !== -1) {
+ const [c] = p.hand.splice(idx, 1);
+ if (!c.isVirtual && !c.ephemeral) gObj.discardPile.push(c);
+ return c;
+ }
+ for (const k of ['weapon', 'armor', 'plus1', 'minus1']) {
+ if (p.equips[k] && p.equips[k].uid === uid) {
+ const c = p.equips[k];
+ p.equips[k] = null;
+ if (c.name === '白銀獅子' && p.alive && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 1);
+ if (!c.isVirtual && !c.ephemeral) gObj.discardPile.push(c);
+ return c;
+ }
+ }
+ const jIdx = p.judges.findIndex(c => c.uid === uid);
+ if (jIdx !== -1) {
+ const [c] = p.judges.splice(jIdx, 1);
+ if (!c.isVirtual && !c.ephemeral) gObj.discardPile.push(c);
+ return c;
+ }
+ return null;
+}
+
+function bgDraw(gObj, p, n) {
+ if (!p.alive) return;
+ for (let i = 0; i < n; i++) {
+ const c = bgPopDeck(gObj);
+ if (!c) break;
+ p.hand.push(c);
+ }
+}
+
+function bgDying(gObj, target, killer) {
+ if (!target.alive) return;
+ while (target.hp <= 0) {
+ const c = target.hand.find(x => x.name === '酒' || x.name === '桃');
+ if (c) { bgDiscard(gObj, target, c.uid); target.hp = Math.min(target.maxHp, target.hp + 1); }
+ else break;
+ }
+ if (target.hp <= 0) {
+ const rebelsAlive = gObj.players.some(x => x.alive && x.role === 'rebel');
+ for (let off = 0; off < gObj.players.length && target.hp <= 0; off++) {
+ const p = gObj.players[(gObj.turnIdx + off) % gObj.players.length];
+ if (!p.alive || p.id === target.id) continue;
+ const shouldSave = bgAlly(gObj, p, target) || (gObj.mode === 'jun8' && p.role === 'spy' && target.role === 'lord' && rebelsAlive);
+ if (!shouldSave) continue;
+ while (target.hp <= 0) {
+ const pc = p.hand.find(x => x.name === '桃');
+ if (!pc) break;
+ bgDiscard(gObj, p, pc.uid);
+ const bonus = (getSkillGenId(target) === 'mou_sunquan' && target.role === 'lord' && p.faction === 'wu') ? 2 : 1;
+ target.hp = Math.min(target.maxHp, target.hp + bonus);
+ }
+ }
+ }
+ if (target.hp <= 0) {
+ target.alive = false;
+ target.chained = false;
+ for (const c of getAllCards(target, true)) if (!c.isVirtual && !c.ephemeral) gObj.discardPile.push(c);
+ target.hand = [];
+ target.equips = { weapon: null, armor: null, plus1: null, minus1: null };
+ target.judges = [];
+ if (killer && killer.alive) {
+ if (gObj.mode === 'jun8' && target.role === 'rebel') bgDraw(gObj, killer, 3);
+ else if (gObj.mode === 'jun8' && target.role === 'loyal' && killer.role === 'lord') {
+ for (const c of getAllCards(killer, false)) if (!c.isVirtual && !c.ephemeral) gObj.discardPile.push(c);
+ killer.hand = [];
+ killer.equips = { weapon: null, armor: null, plus1: null, minus1: null };
+ } else if (gObj.mode === 'doudizhu' && target.role === 'farmer') {
+ const mate = gObj.players.find(x => x.alive && x.role === 'farmer');
+ if (mate) { mate.hp = Math.min(mate.maxHp, mate.hp + 1); bgDraw(gObj, mate, 2); }
+ }
+ }
+ }
+}
+
+function bgDamage(gObj, src, tgt, amt, elem = null, isChain = false, ignoreArmor = false) {
+ if (!tgt.alive || amt <= 0) return;
+ let dmg = amt;
+ if (!ignoreArmor && tgt.equips.armor) {
+ if (tgt.equips.armor.name === '藤甲' && elem === 'fire') dmg += 1;
+ if (tgt.equips.armor.name === '白銀獅子' && dmg > 1) dmg = 1;
+ }
+ const trigChain = tgt.chained && (elem === 'fire' || elem === 'thunder');
+ const baseChain = dmg;
+ if (trigChain) tgt.chained = false;
+ if ((tgt.armor || 0) > 0 && dmg > 0) {
+ const blk = Math.min(tgt.armor, dmg);
+ tgt.armor -= blk;
+ dmg -= blk;
+ }
+ if (dmg > 0) {
+ tgt.hp -= dmg;
+ if (tgt.hp <= 0) bgDying(gObj, tgt, src);
+ if (src && src.alive && getSkillGenId(src) === 'shi_weiyan' && bgDist(gObj, src, tgt) <= 1) {
+ if (src.hp < src.maxHp) src.hp++; else bgDraw(gObj, src, 1);
+ }
+ if (tgt.alive && getSkillGenId(tgt) === 'shi_dongzhao') bgDraw(gObj, tgt, 2);
+ }
+ if (trigChain && !isChain) {
+ for (const v of gObj.players) {
+ if (v.alive && v.chained) bgDamage(gObj, src, v, baseChain, elem, true, false);
+ }
+ }
+}
+
+function bgStepOneTurn(gObj) {
+ const p = gObj.players[gObj.turnIdx];
+ if (p && p.alive) {
+ if (p.turnedOver) {
+ p.turnedOver = false;
+ } else {
+ p.slashUsed = 0; p.extraSlashThisTurn = 0; p.wineActive = false; p.wineUsed = false;
+ const gid = getSkillGenId(p);
+ let skipDraw = false, skipPlay = false;
+
+ if (gObj.mode === 'doudizhu' && p.role === 'landlord') bgDraw(gObj, p, 1);
+ if (gid === 'mou_lumeng' && !p.dujiangAwakened && p.armor >= 3) p.dujiangAwakened = true;
+ if (gid === 'mou_jiangwei' && !p.zhijiAwakened && p.hand.length <= p.hp) {
+ p.zhijiAwakened = true; changeMaxHp(p, -1); p.hp = Math.min(p.maxHp, p.hp + 1); bgDraw(gObj, p, 2);
+ }
+
+ // Judge phase
+ const jStack = [...p.judges].reverse();
+ p.judges = [];
+ for (const jc of jStack) {
+ if (!p.alive) break;
+ const flip = bgPopDeck(gObj);
+ if (flip) gObj.discardPile.push(flip);
+ if (jc.name === '樂不思蜀') { if (!flip || flip.suit !== '♥') skipPlay = true; gObj.discardPile.push(jc); }
+ else if (jc.name === '兵糧寸斷') { if (!flip || flip.suit !== '♣') skipDraw = true; gObj.discardPile.push(jc); }
+ else if (jc.name === '閃電') {
+ if (flip && flip.suit === '♠' && flip.rankVal >= 2 && flip.rankVal <= 9) {
+ gObj.discardPile.push(jc);
+ bgDamage(gObj, null, p, 3, 'thunder');
+ } else {
+ const nxt = gObj.players.find(x => x.alive && x.id !== p.id && !x.judges.some(j => j.name === '閃電'));
+ if (nxt) nxt.judges.push(jc); else gObj.discardPile.push(jc);
+ }
+ }
+ }
+
+ // Draw phase
+ if (p.alive && !skipDraw) bgDraw(gObj, p, 2);
+
+ // Play phase (streamlined high-IQ AI)
+ if (p.alive && !skipPlay) {
+ if (gid === 'mou_sunquan' && p.hand.length > 0) {
+ const drop = p.hand.filter(c => c.name !== '桃' && c.name !== '無懈可擊');
+ if (drop.length > 0) {
+ for (const c of drop) bgDiscard(gObj, p, c.uid);
+ bgDraw(gObj, p, drop.length + (p.hand.length === 0 ? 1 : 0));
+ }
+ }
+ if (gid === 'mou_lumeng' && p.hand.length >= 2 && p.armor < 4) {
+ bgDiscard(gObj, p, p.hand[0].uid); gainArmor(p, 1);
+ }
+
+ let guard = 14;
+ while (p.alive && guard-- > 0) {
+ if (evaluateVictoryState(gObj).win !== null) break;
+ const peach = p.hand.find(c => c.name === '桃');
+ if (peach && p.hp < p.maxHp && gid !== 'mou_lumeng') {
+ bgDiscard(gObj, p, peach.uid); p.hp = Math.min(p.maxHp, p.hp + 1); continue;
+ }
+ const eq = p.hand.find(c => c.type === 'equip' && !p.equips[c.subType]);
+ if (eq) {
+ p.hand.splice(p.hand.indexOf(eq), 1);
+ p.equips[eq.subType] = eq; continue;
+ }
+ const wz = p.hand.find(c => c.name === '無中生有');
+ if (wz) { bgDiscard(gObj, p, wz.uid); bgDraw(gObj, p, 2); continue; }
+
+ const enemies = gObj.players.filter(x => x.alive && bgEnemy(gObj, p, x)).sort((a, b) => (a.hp + a.armor) - (b.hp + b.armor));
+ if (enemies.length === 0) break;
+
+ const aoe = p.hand.find(c => c.name === '南蠻入侵' || c.name === '萬箭齊發');
+ if (aoe) {
+ const isNm = aoe.name === '南蠻入侵';
+ bgDiscard(gObj, p, aoe.uid);
+ for (const t of gObj.players) {
+ if (!t.alive || t.id === p.id) continue;
+ if (t.equips.armor?.name === '藤甲') continue;
+ const resp = t.hand.find(x => isNm ? x.subType === 'slash' : x.name === '閃');
+ if (resp) bgDiscard(gObj, t, resp.uid);
+ else bgDamage(gObj, p, t, 1);
+ }
+ continue;
+ }
+
+ const chai = p.hand.find(c => c.name === '過河拆橋');
+ if (chai) {
+ const t = enemies.find(x => getAllCards(x, false).length > 0);
+ if (t) {
+ bgDiscard(gObj, p, chai.uid);
+ const pool = getAllCards(t, false).filter(x => !(x.name === '白銀獅子' && t.hp < t.maxHp));
+ if (pool.length > 0) bgDiscard(gObj, t, pool[0].uid);
+ continue;
+ }
+ }
+
+ const le = p.hand.find(c => c.name === '樂不思蜀');
+ if (le) {
+ const t = enemies.find(x => !x.judges.some(j => j.name === '樂不思蜀'));
+ if (t) { p.hand.splice(p.hand.indexOf(le), 1); t.judges.push(le); continue; }
+ }
+
+ const duel = p.hand.find(c => c.name === '決鬥');
+ if (duel && p.hand.some(c => c.subType === 'slash')) {
+ const t = enemies[0];
+ bgDiscard(gObj, p, duel.uid);
+ let cur = t, opp = p;
+ while (cur.alive && opp.alive) {
+ const need = getSkillGenId(opp) === 'mou_lubu' ? 2 : 1;
+ const sls = cur.hand.filter(c => c.subType === 'slash');
+ if (sls.length >= need) { for (let k = 0; k < need; k++) bgDiscard(gObj, cur, sls[k].uid); [cur, opp] = [opp, cur]; }
+ else { bgDamage(gObj, opp, cur, (getSkillGenId(opp) === 'mou_lubu' && sls.length === 0) ? 2 : 1); break; }
+ }
+ continue;
+ }
+
+ const maxS = (p.equips.weapon?.name === '諸葛連弩' || gid === 'mou_zhangfei') ? 99 : ((p.role === 'landlord' ? 2 : 1) + p.extraSlashThisTurn);
+ if (p.slashUsed < maxS) {
+ const range = (gid === 'mou_zhangfei' && p.equips.weapon) ? 99 : getAttackRange(p);
+ const t = enemies.find(x => bgDist(gObj, p, x) <= range);
+ const sl = p.hand.find(c => c.subType === 'slash');
+ if (t && sl) {
+ p.slashUsed++;
+ const wine = p.hand.find(c => c.name === '酒');
+ let dmg = 1;
+ if (wine && !p.wineUsed) { bgDiscard(gObj, p, wine.uid); p.wineUsed = true; dmg += 1; }
+ if (gid === 'mou_zhangfei' && p.slashUsed >= 2) dmg += 1;
+ if (gid === 'shi_weiyan' && p.hp <= t.hp) dmg += 1;
+ if (p.equips.weapon?.name === '古錠刀' && t.hand.length === 0) dmg += 1;
+ bgDiscard(gObj, p, sl.uid);
+ const ignArmor = p.equips.weapon?.name === '青釭劍';
+ const blockedArmor = !ignArmor && t.equips.armor && ((t.equips.armor.name === '仁王盾' && sl.color === 'black') || (t.equips.armor.name === '藤甲' && !sl.elem));
+ if (!blockedArmor) {
+ const unjink = (gid === 'mou_machao') || (gid === 'mou_zhangfei' && p.slashUsed >= 2);
+ const jNeed = gid === 'mou_lubu' ? 2 : 1;
+ const jinks = t.hand.filter(c => c.name === '閃');
+ if (!unjink && jinks.length >= jNeed) {
+ for (let k = 0; k < jNeed; k++) bgDiscard(gObj, t, jinks[k].uid);
+ } else {
+ if (gid === 'mou_lubu' && jinks.length === 0) dmg += 1;
+ bgDamage(gObj, p, t, dmg, sl.elem, false, ignArmor);
+ }
+ }
+ continue;
+ }
+ }
+ break;
+ }
+ }
+
+ // Discard phase
+ if (p.alive) {
+ const lim = Math.max(0, p.hp) + (gid === 'mou_lumeng' ? (p.armor || 0) : 0);
+ while (p.hand.length > lim) {
+ p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
+ bgDiscard(gObj, p, p.hand[0].uid);
+ }
+ }
+ // End phase
+ if (p.alive && gid === 'mou_diaochan') bgDraw(gObj, p, 2);
+ }
+ }
+
+ const nxt = (gObj.turnIdx + 1) % gObj.players.length;
+ if (nxt === gObj.firstTurnIdx) gObj.round++;
+ gObj.turnIdx = nxt;
+}
+
+function finalizeBackgroundGame(bg, win, keepalive = false) {
+ if (bg.telemetrySubmitted) return;
+ bg.isOver = true;
+ bg.bgRunning = false;
+ bg.telemetrySubmitted = true;
+ const idx = activeBgGames.indexOf(bg);
+ if (idx !== -1) activeBgGames.splice(idx, 1);
+ submitMatchResult(win, bg, { isBackground: true, keepalive });
+ if (!keepalive) {
+ showBgSimToast(`✓ 後台對局結算完成（${win ? '我方獲勝' : '我方落敗'}，第${bg.round}輪），數據已同步！`, 3400);
+ }
+}
+
+function fastForwardBackgroundGameSync(bg, keepalive = true) {
+ if (!bg || bg.isOver || bg.telemetrySubmitted) return;
+ let maxSteps = 500;
+ while (maxSteps-- > 0 && bg.round <= 80) {
+ const v = evaluateVictoryState(bg);
+ if (v.win !== null) {
+ finalizeBackgroundGame(bg, v.win, keepalive);
+ return;
+ }
+ bgStepOneTurn(bg);
+ }
+ // Fallback tie-break if capped at 80 rounds
+ const human = bg.players[0];
+ const allyHp = bg.players.filter(x => x.alive && bgAlly(bg, human, x)).reduce((s, x) => s + x.hp, 0);
+ const enemyHp = bg.players.filter(x => x.alive && bgEnemy(bg, human, x)).reduce((s, x) => s + x.hp, 0);
+ finalizeBackgroundGame(bg, allyHp >= enemyHp, keepalive);
+}
+
+async function runDetachedBackgroundGame(bg) {
+ if (!bg || bg.isOver || bg.telemetrySubmitted) return;
+ activeBgGames.push(bg);
+ showBgSimToast('⚡ 陣亡對局已轉至後台以 4x 速度進行直到結束以記錄數據...', 3000);
+ const stepMs = 140; // 4x headless cadence
+ let maxSteps = 500;
+ while (bg.bgRunning && !bg.isOver && !bg.telemetrySubmitted && maxSteps-- > 0 && bg.round <= 80) {
+ const v = evaluateVictoryState(bg);
+ if (v.win !== null) {
+ finalizeBackgroundGame(bg, v.win, false);
+ return;
+ }
+ bgStepOneTurn(bg);
+ const v2 = evaluateVictoryState(bg);
+ if (v2.win !== null) {
+ finalizeBackgroundGame(bg, v2.win, false);
+ return;
+ }
+ await new Promise(r => setTimeout(r, stepMs));
+ }
+ if (!bg.telemetrySubmitted) {
+ fastForwardBackgroundGameSync(bg, false);
+ }
+}
+
+function detachDeadGameToBackgroundIfNeeded() {
+ if (game && !game.isOver && !game.aborted && !game.telemetrySubmitted && game.players && game.players[0] && !game.players[0].alive) {
+ const bgGame = game;
+ bgGame.aborted = true; // stop foreground loop cleanly
+ bgGame.bgRunning = true;
+ runDetachedBackgroundGame(bgGame);
+ return true;
+ }
+ return false;
+}
+
 function returnHome() {
- if (game) game.aborted = true;
+ const detached = detachDeadGameToBackgroundIfNeeded();
+ if (game && !detached) game.aborted = true;
  stopGameBgm();
  closeAllModals();
  clearTableOverlays(true);
@@ -2889,7 +3349,8 @@ function getSkillGenId(p) {
 
 async function startGame() {
  playGameBgm(true);
- if (game) game.aborted = true;
+ const detachedPrev = detachDeadGameToBackgroundIfNeeded();
+ if (game && !detachedPrev) game.aborted = true;
  closeAllModals();
  clearTableOverlays(true);
  sessionCounter++;
@@ -3322,14 +3783,44 @@ function getRoleDisplay(p) {
  return map[p.role] || { text: '未知', cls: 'bg-stone-700' };
 }
 
-// --- 【無懈可擊】響應引擎 ---
-async function checkWuxie(scrollName, target, isBeneficial = false, source = null) {
- let negated = false;
- const important = ['樂不思蜀', '兵糧寸斷', '決鬥', '順手牽羊', '過河拆橋', '火攻', '閃電', '借刀殺人', '無中生有', '五穀豐登', '南蠻入侵', '萬箭齊發'];
- const aiCares = important.includes(scrollName);
+// --- AI 智能【無懈可擊】決策 ---
+function shouldAiPlayWuxie(p, scrollName, target, isBeneficial, willTakeEffect) {
+ const rebelsAlive = game.players.some(x => x.alive && x.role === 'rebel');
+ const protectTarget = isAlly(p, target) || (game.mode === 'jun8' && p.role === 'spy' && target.role === 'lord' && rebelsAlive);
+ const harmTarget = isEnemy(p, target) && !(game.mode === 'jun8' && p.role === 'spy' && target.role === 'lord' && rebelsAlive);
 
+ if (willTakeEffect) {
+ if (!isBeneficial && protectTarget) {
+ if (['樂不思蜀', '兵糧寸斷', '閃電', '決鬥', '火攻', '借刀殺人'].includes(scrollName)) return true;
+ if (scrollName === '南蠻入侵' || scrollName === '萬箭齊發') {
+ return target.hp <= 2 || target.hand.length <= 2 || target.role === 'lord' || target.role === 'landlord';
+ }
+ if (scrollName === '順手牽羊' || scrollName === '過河拆橋' || scrollName === '瞞天過海') {
+ return target.hand.length <= 2 || !!target.equips.armor || !!target.equips.weapon || target.hp <= 2;
+ }
+ if (scrollName === '鐵索連環') return !target.chained && (target.hp <= 2 || target.equips.armor?.name === '藤甲');
+ } else if (isBeneficial && harmTarget) {
+ if (scrollName === '無中生有') return true;
+ if (scrollName === '桃園結義') return target.hp <= 2 || target.role === 'lord' || target.role === 'landlord';
+ if (scrollName === '五穀豐登') return target.hand.length <= 2 || target.role === 'lord' || target.role === 'landlord';
+ }
+ } else {
+ if (!isBeneficial && harmTarget) {
+ if (['樂不思蜀', '兵糧寸斷', '閃電', '決鬥', '火攻'].includes(scrollName)) return true;
+ if ((scrollName === '南蠻入侵' || scrollName === '萬箭齊發') && target.hp <= 2) return true;
+ } else if (isBeneficial && protectTarget) {
+ if (scrollName === '無中生有') return true;
+ if (scrollName === '桃園結義' && target.hp <= 2) return true;
+ }
+ }
+ return false;
+}
+
+// --- 【無懈可擊】響應引擎（支援所有目標詢問人類、AOE本輪忽略、有人出無懈時重啟詢問） ---
+async function checkWuxie(scrollName, target, isBeneficial = false, source = null, aoeCtx = null) {
+ let negated = false;
  let keepLoop = true;
- let guard = 6;
+ let guard = 8;
  while (keepLoop && guard-- > 0 && !game.aborted && !game.isOver) {
  keepLoop = false;
  const willTakeEffect = !negated;
@@ -3338,37 +3829,37 @@ async function checkWuxie(scrollName, target, isBeneficial = false, source = nul
  if (!p.alive || p.cannotRespondUntilTurnEnd) continue;
  if (!p.hand.some(c => c.name === '無懈可擊')) continue;
 
- let wants = false;
- if (willTakeEffect) {
- if (!isBeneficial && isAlly(p, target)) wants = true;
- else if (isBeneficial && isEnemy(p, target) && scrollName === '無中生有') wants = true;
- } else {
- if (!isBeneficial && isEnemy(p, target)) wants = true;
- else if (isBeneficial && isAlly(p, target)) wants = true;
- }
- if (!wants) continue;
-
  if (p.isHuman) {
+ if (aoeCtx && aoeCtx.ignoreHuman) continue;
+ const roleTxt = getRoleDisplay(target).text;
  const card = await requestHumanCardResponse({
  title: willTakeEffect
- ? `【${scrollName}】即將對 ${target.name} 生效！`
- : `【無懈可擊】即將抵消對 ${target.name} 的【${scrollName}】！`,
- sub: '是否打出【無懈可擊】抵消此效果？',
+ ? `【${scrollName}】即將對 ${target.name}（${roleTxt}）生效！`
+ : `【無懈可擊】即將抵消對 ${target.name}（${roleTxt}）的【${scrollName}】！`,
+ sub: aoeCtx
+ ? '是否打出【無懈可擊】？（點「本輪忽略」略過此次AOE後續詢問，有人出無懈將重新詢問）'
+ : '是否打出【無懈可擊】抵消此效果？',
  confirmLabel: '打出【無懈可擊】',
- cancelLabel: '暫不打出',
+ cancelLabel: '取消',
+ allowIgnoreRound: !!aoeCtx,
  filterFn: c => c.name === '無懈可擊'
  });
  if (game.aborted) return negated;
+ if (card === 'IGNORE_ROUND') {
+ if (aoeCtx) aoeCtx.ignoreHuman = true;
+ continue;
+ }
  if (card) {
  p.scrollNamesUsedThisTurn.push('無懈可擊');
  await triggerFujiIfAny(p, card);
  await animateCardFly(p.id, 'center', card, p.name);
  addLog(`${p.name} 打出【無懈可擊】${willTakeEffect ? '抵消' : '反制'}【${scrollName}】！`, true);
+ if (aoeCtx) aoeCtx.ignoreHuman = false;
  negated = !negated;
  keepLoop = true;
  break;
  }
- } else if (aiCares) {
+ } else if (shouldAiPlayWuxie(p, scrollName, target, isBeneficial, willTakeEffect)) {
  const wx = p.hand.find(c => c.name === '無懈可擊');
  if (wx) {
  p.scrollNamesUsedThisTurn.push('無懈可擊');
@@ -3376,6 +3867,8 @@ async function checkWuxie(scrollName, target, isBeneficial = false, source = nul
  await triggerFujiIfAny(p, wx);
  await animateCardFly(p.id, 'center', wx, p.name);
  addLog(`${p.name} 打出【無懈可擊】${willTakeEffect ? '抵消' : '反制'}【${scrollName}】！`, true);
+ // 一旦場上有人打出【無懈可擊】，重置「本輪忽略」讓玩家可再次選擇是否反制！
+ if (aoeCtx) aoeCtx.ignoreHuman = false;
  negated = !negated;
  keepLoop = true;
  break;
@@ -3425,7 +3918,7 @@ async function checkSifengOnUse(user, card) {
  });
  if (picked) addLog(`浪人因【伺鋒】棄置了【${picked.name}】`);
  } else {
- user.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ user.hand.sort((a, b) => cardKeepScore(a, user) - cardKeepScore(b, user));
  const d = user.hand.shift();
  if (d) {
  delete d.fuji;
@@ -3621,7 +4114,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  }
  }
  if (dropJudge) {
- const sorted = [...p.hand].sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ const sorted = [...p.hand].sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  const d1 = discardCard(p, sorted[0].uid);
  const d2 = discardCard(p, sorted[1].uid);
  discardCard(p, dropJudge.uid);
@@ -3764,7 +4257,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  if (gid === 'shi_weiyan' && p.zhongaoState !== 'failed' && !p.tieqiSealed) {
  let didZhuangshi = false;
  if (p.hand.length >= 3) {
- p.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  const disc = p.hand.find(c => c.subType !== 'slash' && c.name !== '桃');
  if (disc) {
  discardCard(p, disc.uid);
@@ -3807,7 +4300,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  await humanDiscardPhase(p, need);
  } else {
  for (let i = 0; i < need; i++) {
- const candidates = p.hand.filter(c => !isCardNoHandLimit(p, c)).sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ const candidates = p.hand.filter(c => !isCardNoHandLimit(p, c)).sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  if (candidates.length > 0) discardCard(p, candidates[0].uid);
  }
  addLog(`${p.name} 棄置了 ${need} 張牌`);
@@ -3973,7 +4466,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  for (const n of dz.scrollNamesUsedThisTurn) { cnts[n] = (cnts[n] || 0) + 1; if (cnts[n] >= 2) hasDup = true; }
  if (hasDup) {
  dz.yingjiaUsed = true;
- dz.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ dz.hand.sort((a, b) => cardKeepScore(a, dz) - cardKeepScore(b, dz));
  discardCard(dz, dz.hand[0].uid);
  const target = game.players.filter(a => a.alive && isAlly(dz, a)).sort((a, b) => (a.isHuman ? 0 : 1) - (b.isHuman ? 0 : 1) || b.hand.length - a.hand.length)[0] || dz;
  showSkillToast(dz.name, '迎駕', '行非常之事，乃有非常之功！');
@@ -3993,14 +4486,192 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  renderAll();
 }
 
-function cardKeepScore(c) {
- if (c.name === '桃') return 10;
- if (c.name === '無懈可擊') return 9;
- if (c.name === '瞞天過海') return 8;
- if (c.name === '閃') return 7;
- if (c.name === '酒') return 6;
- if (c.subType === 'slash') return 5;
- return 3;
+function cardKeepScore(c, p = null) {
+ if (!c) return 0;
+ if (c.name === '桃') return 12;
+ if (c.name === '無懈可擊') return 10;
+ if (c.name === '瞞天過海') return 9;
+ if (c.name === '無中生有') return 8.5;
+ if (c.name === '閃') return (p && p.hp <= 2) ? 9.5 : 7.8;
+ if (c.name === '酒') return (p && p.hp <= 2) ? 8.2 : 6.2;
+ if (['樂不思蜀', '順手牽羊', '過河拆橋', '兵糧寸斷'].includes(c.name)) return 6.8;
+ if (c.subType === 'slash') return (c.elem ? 6.4 : 5.8) + (c.fuji ? 1.5 : 0);
+ if (c.type === 'equip') {
+ if (p && p.equips[c.subType]) return 1.8; // 已有同格裝備優先棄置
+ return 5.2;
+ }
+ return 3.5;
+}
+
+function shouldAiSaveDying(p, target) {
+ if (isAlly(p, target)) return true;
+ // 高智商內奸：反賊尚未全滅前，出桃保主公避免反賊獲勝！
+ if (game.mode === 'jun8' && p.role === 'spy' && target.role === 'lord') {
+ return game.players.some(x => x.alive && x.role === 'rebel');
+ }
+ return false;
+}
+
+function scoreEnemyTarget(p, e) {
+ const effHp = e.hp + (e.armor || 0);
+ let score = (10 - effHp) * 14;
+ if (e.hp === 1 && (e.armor || 0) === 0) score += 38;
+ else if (effHp <= 2) score += 20;
+
+ // 身份戰術權重
+ if (game.mode === 'jun8') {
+ if (p.role === 'rebel' && e.role === 'lord') {
+ score += (e.hp <= 2 ? 60 : (e.hp <= 3 ? 32 : 16));
+ } else if (p.role === 'spy') {
+ const rebels = game.players.filter(x => x.alive && x.role === 'rebel').length;
+ const loyalSide = game.players.filter(x => x.alive && (x.role === 'lord' || x.role === 'loyal')).length;
+ if (e.role === 'lord' && rebels > 0) score -= 75; // 控場不幫反賊收主公
+ else if (rebels > loyalSide && e.role === 'rebel') score += 26;
+ else if (loyalSide >= rebels && e.role === 'loyal') score += 24;
+ }
+ }
+
+ // 高威脅武將優先處理
+ const egid = getSkillGenId(e);
+ if (['mou_lubu', 'mou_guanyu', 'mou_zhangfei', 'shi_weiyan', 'mou_machao', 'mou_huangzhong'].includes(egid)) score += 14;
+ if (egid === 'wenxinke') score += (e.wenxinState === 'failed' ? 24 : 10);
+ if (e.equips.weapon?.name === '諸葛連弩') score += 16;
+
+ // 目標手牌越少越容易命中
+ score += (4 - Math.min(4, e.hand.length)) * 5;
+ if (e.equips.armor?.name === '八卦陣') score -= 9;
+ if (e.equips.armor?.name === '白銀獅子' && e.hp > 1) score -= 8;
+ if (e.equips.armor?.name === '仁王盾') score -= 5;
+ return score;
+}
+
+function getSortedEnemies(p, blockedIds = []) {
+ return game.players
+ .filter(x => x.alive && isEnemy(p, x) && !blockedIds.includes(x.id))
+ .sort((a, b) => scoreEnemyTarget(p, b) - scoreEnemyTarget(p, a));
+}
+
+function getWeaponValueForAi(p, w, enemies) {
+ if (!w) return 0;
+ const slashCnt = p.hand.filter(c => c.subType === 'slash').length + (getSkillGenId(p) === 'mou_guanyu' ? 2 : 0);
+ if (w.name === '諸葛連弩') return slashCnt >= 2 ? 95 : 42;
+ if (w.name === '青釭劍') return enemies.some(e => !!e.equips.armor) ? 82 : 58;
+ if (w.name === '古錠刀') return enemies.some(e => e.hand.length === 0) ? 86 : 55;
+ if (w.name === '貫石斧') return p.hand.length >= 4 ? 76 : 56;
+ if (w.name === '朱雀羽扇') return enemies.some(e => e.equips.armor?.name === '藤甲' || e.chained) ? 85 : 62;
+ if (w.name === '青龍偃月刀') return slashCnt >= 2 ? 74 : 58;
+ if (w.name === '丈八蛇矛') return p.hand.length >= 4 ? 70 : 54;
+ if (w.name === '寒冰劍') return 66;
+ if (w.name === '麒麟弓') return enemies.some(e => e.equips.plus1 || e.equips.minus1) ? 72 : 52;
+ if (w.name === '方天畫戟') return 58;
+ return 50;
+}
+
+function getArmorValueForAi(p, a, enemies) {
+ if (!a) return 0;
+ if (a.name === '八卦陣') return 84;
+ if (a.name === '仁王盾') return 82;
+ if (a.name === '白銀獅子') return p.hp < p.maxHp ? 72 : 76;
+ if (a.name === '藤甲') {
+ const fireThreat = enemies.some(e => getSkillGenId(e) === 'shi_xiahoushang' || e.equips.weapon?.name === '朱雀羽扇');
+ return fireThreat ? 42 : 78;
+ }
+ return 50;
+}
+
+function shouldAiEquipCard(p, c, enemies) {
+ if (!c || c.type !== 'equip') return false;
+ const cur = p.equips[c.subType];
+ if (!cur) {
+ if (c.name === '藤甲' && enemies.some(e => getSkillGenId(e) === 'shi_xiahoushang')) return false;
+ return true;
+ }
+ if (c.subType === 'armor') {
+ // 裝備白銀獅子且已受傷時，換上其他防具可立刻回1血！
+ if (cur.name === '白銀獅子' && p.hp < p.maxHp && c.name !== '白銀獅子') return true;
+ return getArmorValueForAi(p, c, enemies) > getArmorValueForAi(p, cur, enemies) + 8;
+ }
+ if (c.subType === 'weapon') {
+ return getWeaponValueForAi(p, c, enemies) > getWeaponValueForAi(p, cur, enemies) + 12;
+ }
+ return false;
+}
+
+function pickSmartCardToStrip(p, target, isSteal = false) {
+ if (isAlly(p, target)) {
+ const jPrio = ['樂不思蜀', '兵糧寸斷', '閃電'];
+ for (const nm of jPrio) {
+ const j = target.judges.find(x => x.name === nm);
+ if (j) return j;
+ }
+ return null;
+ }
+ // 對敵人拆/順：絕不幫受傷的敵人拆【白銀獅子】回血！
+ const arm = target.equips.armor;
+ if (arm && !(arm.name === '白銀獅子' && target.hp < target.maxHp)) {
+ if (arm.name === '八卦陣' || arm.name === '仁王盾' || arm.name === '藤甲') return arm;
+ }
+ if (target.equips.weapon && (target.equips.weapon.name === '諸葛連弩' || target.equips.weapon.name === '古錠刀' || target.equips.weapon.name === '青釭劍')) {
+ return target.equips.weapon;
+ }
+ if (target.equips.plus1 && getDistance(p, target) > getAttackRange(p)) return target.equips.plus1;
+ if (target.hand.length > 0 && (target.hand.length <= 2 || p.equips.weapon?.name === '古錠刀' || isSteal)) {
+ return target.hand[Math.floor(Math.random() * target.hand.length)];
+ }
+ if (target.equips.weapon) return target.equips.weapon;
+ if (target.equips.plus1) return target.equips.plus1;
+ if (target.equips.minus1) return target.equips.minus1;
+ const safePool = getAllCards(target, false).filter(c => !(c.name === '白銀獅子' && target.hp < target.maxHp));
+ if (safePool.length > 0) return safePool[Math.floor(Math.random() * safePool.length)];
+ return getAllCards(target, false)[0] || null;
+}
+
+function pickBestSlashForTarget(p, t, slashes, ignoreArmor = false) {
+ if (!slashes || slashes.length === 0) return null;
+ const arm = !ignoreArmor && t.equips.armor ? t.equips.armor.name : '';
+ const hasZhuque = p.equips.weapon?.name === '朱雀羽扇';
+ let best = null, bestScore = -999;
+ for (const s of slashes) {
+ if (arm === '仁王盾' && s.color === 'black') continue;
+ if (arm === '藤甲' && !s.elem && !hasZhuque) continue;
+ let sc = 10;
+ if (arm === '藤甲' && s.elem === 'fire') sc += 90;
+ else if (arm === '藤甲' && !s.elem && hasZhuque) sc += 75;
+ if (t.chained && s.elem) sc += 40;
+ if (s.fuji) sc += 25;
+ // 沒特殊需求時先用普殺，保留屬性殺
+ if (!t.chained && arm !== '藤甲' && !s.elem) sc += 6;
+ if (sc > bestScore) { bestScore = sc; best = s; }
+ }
+ return best;
+}
+
+function evaluateAoeNetValue(p, cardName) {
+ let net = 0;
+ const isHeal = (cardName === '桃園結義');
+ const isNanman = (cardName === '南蠻入侵');
+ for (const t of game.players) {
+ if (!t.alive) continue;
+ if (!isHeal && t.id === p.id) continue;
+ const ally = isAlly(p, t);
+ if (isHeal) {
+ if (t.hp >= t.maxHp) continue;
+ const val = (t.hp === 1 ? 2.8 : 1.3) + (t.role === 'lord' || t.role === 'landlord' ? 0.6 : 0);
+ net += ally ? val : -val;
+ } else {
+ if (t.equips.armor?.name === '藤甲') continue;
+ const likelyHit = t.hand.length <= (isNanman ? 2 : 1) ? 0.85 : 0.45;
+ let threat = 1.2 + likelyHit;
+ if (t.hp === 1 && (t.armor || 0) === 0) threat += 3.5;
+ if (ally) {
+ if (t.hp === 1 && (t.armor || 0) === 0 && t.hand.length <= 2) return -99; // 絕不誤殺殘血隊友！
+ net -= threat * 1.25;
+ } else {
+ net += threat;
+ }
+ }
+ }
+ return net;
 }
 
 // ============================================================================
@@ -4149,7 +4820,7 @@ async function dealDamage(source, target, amount, card = null, elem = null, isCh
  drawCards(source, 1, false, true);
  }
  if (source.zhongaoState === 'success' && source.hand.length >= 2 && game.players[game.turnIdx]?.id === source.id) {
- source.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ source.hand.sort((a, b) => cardKeepScore(a, source) - cardKeepScore(b, source));
  discardCard(source, source.hand[0].uid);
  source.extraSlashThisTurn++;
  addLog(`🔥 勢魏延【狂骨】背水棄1牌，出【殺】上限+1！`);
@@ -4190,7 +4861,7 @@ async function resolveDying(target, killer) {
  }
 
  let lastHealer = null;
- const isWenxinPending = (target.general.id === 'wenxinke' && target.wenxinState === 'pending');
+ // 【擇途】僅在浪人「首次」進入瀕死且尚未觸發過使命時發動！二次起與一般武將完全無異
  const isZetuFirstDying = (target.general.id === 'wenxinke' && target.dyingCount === 1 && target.wenxinState === 'pending');
  let zetuHeartUsed = false;
  const canSelfSaveCard = c => c.name === '桃' || c.name === '酒' || (isZetuFirstDying && !zetuHeartUsed && c.suit === '♥');
@@ -4222,7 +4893,7 @@ async function resolveDying(target, killer) {
 
  const handleSelfPickedCard = async (pickedCard) => {
  await triggerFujiIfAny(target, pickedCard);
- if (pickedCard.name !== '桃' && pickedCard.name !== '酒') {
+ if (isZetuFirstDying && pickedCard.name !== '桃' && pickedCard.name !== '酒') {
  zetuHeartUsed = true;
  showSkillToast(target.name, '擇途', '紅桃化桃，絕境求生！');
  addLog(`${target.name} 發動【擇途】，將【${pickedCard.suit}${pickedCard.rank} ${pickedCard.name}】當【桃】使用！`, true);
@@ -4243,8 +4914,10 @@ async function resolveDying(target, killer) {
  const allowHeartEq = (isZetuFirstDying && !zetuHeartUsed);
  const heartHint = allowHeartEq ? '【桃】/【酒】/【紅桃牌(含已裝備)】' : '【桃】/【酒】';
  const pickedCard = await requestHumanCardResponse({
- title: isFinalChance ? `無人相救！自救（體力 ${target.hp}）` : `瀕死自救（體力 ${target.hp}）`,
- sub: `請點選下方${heartHint}使用自救`,
+ title: isFinalChance
+ ? `無人相救！你處於瀕死（體力 ${target.hp}，需 ${1 - target.hp} 張）`
+ : `你進入瀕死狀態（體力 ${target.hp}，需 ${1 - target.hp} 張）！`,
+ sub: `請點選下方${heartHint}自救，或點取消放棄`,
  confirmLabel: '確定',
  cancelLabel: '取消',
  includeEquips: allowHeartEq,
@@ -4256,17 +4929,33 @@ async function resolveDying(target, killer) {
  }
  };
 
- // Step 1: Self-save or Ask Others
- if (target.isHuman) {
+ const runAiOtherRescue = async (p) => {
+ if (!shouldAiSaveDying(p, target)) return;
+ while (target.hp <= 0) {
+ const pc = p.hand.find(c => c.name === '桃');
+ if (pc) {
+ discardCard(p, pc.uid, false);
+ await applyDyingHeal(p, pc);
+ } else if (getSkillGenId(p) === 'mou_zhaoyun' && p.jizhuUpgraded && p.longdanCharge > 0 && !p.tieqiSealed) {
+ const b = p.hand.find(c => c.type === 'basic');
+ if (!b) break;
+ p.longdanCharge--;
+ discardCard(p, b.uid, false);
+ drawCards(p, 1, true, true);
+ await applyDyingHeal(p, makeVirtualCard('桃', b));
+ } else break;
+ }
+ };
+
+ if (isZetuFirstDying && target.isHuman) {
+ // 【擇途】首次瀕死專屬流程（讓人救博歸仁 / 自救獲孤戾）
  if (hasAnySelfSave()) {
  const choice = await showPrompt(
- isWenxinPending ? `【擇途】瀕死抉擇（體力 ${target.hp}）` : `瀕死狀態（體力 ${target.hp}）`,
- isWenxinPending
- ? '請選擇先「自救」（觸發失敗→獲【孤戾】）或「讓人救」（由他人出【桃】救起→成功獲【歸仁】）。若無人相救，仍可再次選擇自救或放棄。'
- : '請選擇先「自救」或「讓人救（向他人求桃）」。若無人相救，仍可再次選擇自救或放棄。',
+ `【擇途】首次瀕死抉擇（體力 ${target.hp}）`,
+ '請選擇先「自救」（觸發失敗→獲【孤戾】）或「讓人救」（由他人出【桃】救起→成功獲【歸仁】）。若無人相救，仍可再次選擇自救或放棄。',
  [
- { label: isWenxinPending ? '讓人救（向他人求桃・博歸仁）' : '讓人救（向他人求桃）', value: 'others', style: 'gold' },
- { label: isWenxinPending ? '自救（用【桃】/【酒】/紅桃牌・獲孤戾）' : '自救（使用手牌/裝備）', value: 'self', style: 'cinnabar' }
+ { label: '讓人救（向他人求桃・博歸仁）', value: 'others', style: 'gold' },
+ { label: '自救（用【桃】/【酒】/紅桃牌・獲孤戾）', value: 'self', style: 'cinnabar' }
  ]
  );
  if (game.aborted) return;
@@ -4278,18 +4967,47 @@ async function resolveDying(target, killer) {
  setCenterStatus(`⚠️ 你進入瀕死（體力 ${target.hp}），無自救牌，正等待隊友出【桃】...`);
  addLog(`⚠️ 浪人進入瀕死（體力 ${target.hp}），手牌與裝備均無自救牌，向場上求桃中...`, true);
  renderAll();
- await delay(480);
+ await delay(420);
  }
+ if (target.hp <= 0) {
+ const startIdx = game.turnIdx;
+ for (let offset = 0; offset < game.players.length && target.hp <= 0; offset++) {
+ const p = game.players[(startIdx + offset) % game.players.length];
+ if (!p.alive || p.id === target.id) continue;
+ await runAiOtherRescue(p);
+ }
+ }
+ if (target.hp <= 0 && hasAnySelfSave()) {
+ const finalChoice = await showPrompt(
+ `無人相救！（體力 ${target.hp}）`,
+ '場上沒有其他角色對你出【桃】救援。請選擇「自救」或「放棄（陣亡）」：',
+ [
+ { label: '自救（用【桃】/【酒】/紅桃牌・獲孤戾）', value: 'self', style: 'gold' },
+ { label: '放棄（陣亡）', value: 'giveup', style: 'dark' }
+ ]
+ );
+ if (game.aborted) return;
+ if (finalChoice === 'self') {
+ await runHumanSelfSaveAttempt(true);
+ if (game.aborted) return;
+ }
+ }
+ } else {
+ // 一般瀕死流程（非【擇途】時，自己瀕死與其他角色求桃使用完全一致的順位與底部UI）
+ const startIdx = game.turnIdx;
+ for (let offset = 0; offset < game.players.length && target.hp <= 0; offset++) {
+ const p = game.players[(startIdx + offset) % game.players.length];
+ if (!p.alive) continue;
+ if (p.id === target.id) {
+ if (p.isHuman) {
+ await runHumanSelfSaveAttempt(false);
+ if (game.aborted) return;
  } else {
  while (target.hp <= 0) {
  let c = target.hand.find(x => x.name === '酒' || x.name === '桃');
  if (c) {
  discardCard(target, c.uid, false);
  await applyDyingHeal(target, c);
- } else if (isZetuFirstDying && !zetuHeartUsed && getAllCards(target, false).some(x => x.suit === '♥')) {
- const hc = getAllCards(target, false).find(x => x.suit === '♥');
- discardCard(target, hc.uid, false);
- await handleSelfPickedCard(hc);
  } else if (getSkillGenId(target) === 'mou_zhaoyun' && target.jizhuUpgraded && target.longdanCharge > 0 && !target.tieqiSealed) {
  const b = target.hand.find(x => x.type === 'basic');
  if (!b) break;
@@ -4305,20 +5023,14 @@ async function resolveDying(target, killer) {
  }
  }
  }
-
- // Step 2: Ask Other Players for Peach
- if (target.hp <= 0) {
- const startIdx = game.turnIdx;
- for (let offset = 0; offset < game.players.length && target.hp <= 0; offset++) {
- const p = game.players[(startIdx + offset) % game.players.length];
- if (!p.alive || p.id === target.id) continue;
+ } else {
  if (p.isHuman) {
  while (target.hp <= 0 && p.hand.some(c => c.name === '桃')) {
  const pickedPeach = await requestHumanCardResponse({
  title: `${target.name}（${getRoleDisplay(target).text}）瀕死求桃！`,
- sub: '點選下方【桃】救援，或放棄救援',
- confirmLabel: '出桃救援',
- cancelLabel: '不救',
+ sub: '請點選下方【桃】救援，或點取消放棄',
+ confirmLabel: '確定',
+ cancelLabel: '取消',
  filterFn: c => c.name === '桃'
  });
  if (game.aborted) return;
@@ -4327,50 +5039,21 @@ async function resolveDying(target, killer) {
  game.stats.assists++;
  } else break;
  }
- } else if (isAlly(p, target)) {
- while (target.hp <= 0) {
- const pc = p.hand.find(c => c.name === '桃');
- if (pc) {
- discardCard(p, pc.uid, false);
- await applyDyingHeal(p, pc);
- } else if (getSkillGenId(p) === 'mou_zhaoyun' && p.jizhuUpgraded && p.longdanCharge > 0 && !p.tieqiSealed) {
- const b = p.hand.find(x => x.type === 'basic');
- if (!b) break;
- p.longdanCharge--;
- discardCard(p, b.uid, false);
- drawCards(p, 1, true, true);
- await applyDyingHeal(p, makeVirtualCard('桃', b));
- } else break;
+ } else {
+ await runAiOtherRescue(p);
  }
  }
  }
  }
 
- // Step 3: Final Self-save Chance for Human (if nobody saved)
- if (target.isHuman && target.hp <= 0 && hasAnySelfSave()) {
- const finalChoice = await showPrompt(
- `無人相救！（體力 ${target.hp}）`,
- '場上沒有其他角色對你出【桃】救援。請選擇「自救」或「放棄（陣亡）」：',
- [
- { label: isWenxinPending ? '自救（用【桃】/【酒】/紅桃牌・獲孤戾）' : '自救（使用手牌/裝備）', value: 'self', style: 'gold' },
- { label: '放棄（陣亡）', value: 'giveup', style: 'dark' }
- ]
- );
- if (game.aborted) return;
- if (finalChoice === 'self') {
- await runHumanSelfSaveAttempt(true);
- if (game.aborted) return;
- }
- }
-
- // Step 4: Survival & 【擇途】 OR Death
+ // Step 4: Survival & 【擇途】（僅首次瀕死生效） OR Death
  if (target.hp >= 1) {
  if (isZetuFirstDying) {
  gainArmor(target, 1);
  spawnFloatText(target.id, '+1🛡護甲', '#38bdf8', '16px');
  addLog(`🛡 ${target.name}【擇途】首次瀕死脫離，獲得1點護甲（目前 ${target.armor} 點）！`, true);
  }
- if (target.general.id === 'wenxinke' && target.wenxinState === 'pending' && lastHealer) {
+ if (isZetuFirstDying && lastHealer) {
  game.qiluYuanId = null;
  if (lastHealer.id !== target.id) {
  target.wenxinState = 'success';
@@ -4554,54 +5237,65 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  }
  }
 
- // 謀馬超【鐵騎】
+ // 謀馬超【鐵騎】（對任何角色發動謀弈皆彈出結果視窗）
  if (gid === 'mou_machao' && !user.tieqiSealed) {
  unjinkable = true;
  target.tieqiSealed = true;
  showSkillToast(user.name, '鐵騎', user.general.quote);
- const atk = (getAllCards(target, false).length > 0 && Math.random() < 0.55) ? 1 : 2;
- let def = Math.random() < 0.5 ? 1 : 2;
+ const targetCards = getAllCards(target, false);
+ // 高智商謀馬超與NPC對策判斷
+ const wantSteal = targetCards.length > 0 && (!!target.equips.armor || !!target.equips.weapon || target.hand.length <= 2 || Math.random() < 0.52);
+ const atk = wantSteal ? 1 : 2;
+ let def = 2;
  if (target.isHuman) {
  def = await showPrompt('【鐵騎】謀弈對策', `${user.name} 發動【鐵騎】！猜中其攻勢可阻止額外收益：`, [
  { label: '防備「直取敵營」（守住1張牌）', value: 1, style: 'gold' },
  { label: '防備「擾陣疲敵」（阻止摸2張牌）', value: 2, style: 'dark' }
  ], { keepOpen: true });
  if (game.aborted) return 0;
+ } else {
+ if (targetCards.length === 0) def = 2;
+ else if (target.equips.armor || target.hand.length <= 2) def = Math.random() < 0.58 ? 1 : 2;
+ else def = Math.random() < 0.45 ? 1 : 2;
  }
+ const targetLabel = target.isHuman ? '你' : target.name;
  let resultSummary = '';
  let resultSuccess = false;
  if (atk === def) {
  resultSuccess = true;
- resultSummary = '✨ 謀弈識破！成功防住謀馬超的後招！';
+ resultSummary = `✨ 謀弈識破！${targetLabel}成功防住${user.name}的後招！`;
  addLog(`⚔️【鐵騎】謀弈識破！${target.name} 成功防住謀馬超的後招！`, true);
  } else if (atk === 1 && getAllCards(target, false).length > 0) {
- const pool = getAllCards(target, false);
- const stolen = removeCardFromPlayer(target, pool[Math.floor(Math.random() * pool.length)].uid, true);
+ const pickStrip = pickSmartCardToStrip(user, target, true);
+ const wasHand = pickStrip ? target.hand.some(c => c.uid === pickStrip.uid) : true;
+ const stolen = pickStrip ? removeCardFromPlayer(target, pickStrip.uid, true) : null;
  if (stolen) user.hand.push(stolen);
- resultSummary = stolen
- ? `⚠ 未能識破！謀馬超「直取敵營」得手，奪走你的【${stolen.name}】！`
- : '⚠ 未能識破！謀馬超「直取敵營」得手，獲得你 1 張牌！';
+ if (stolen && (target.isHuman || !wasHand)) {
+ resultSummary = `⚠ 未能識破！${user.name}「直取敵營」得手，奪走${targetLabel}的【${stolen.name}】！`;
+ } else {
+ resultSummary = `⚠ 未能識破！${user.name}「直取敵營」得手，奪走${targetLabel} 1 張牌！`;
+ }
  addLog(`謀馬超【鐵騎】謀弈「直取敵營」成功，獲得 ${target.name} 1張牌！`, true);
  } else {
  drawCards(user, 2, false, true);
- resultSummary = '⚠ 未能識破！謀馬超「擾陣疲敵」得手，摸了 2 張牌！';
+ resultSummary = `⚠ 未能識破！${user.name}「擾陣疲敵」得手，摸了 2 張牌！`;
  addLog(`謀馬超【鐵騎】謀弈「擾陣疲敵」成功，摸2張牌！`, true);
  }
- if (target.isHuman) {
  const atkTxt = atk === 1 ? '直取敵營（獲得1張牌）' : '擾陣疲敵（摸2張牌）';
  const defTxt = def === 1 ? '防備「直取敵營」' : '防備「擾陣疲敵」';
+ const defOwner = target.isHuman ? '你的對策' : `${target.name} 的對策`;
+ const holdMs = Math.max(450, Math.round(1350 * (SPEEDS[appConfig.speedIdx].factor / 2)));
  renderAll();
  await showPromptResult(
- '【鐵騎】謀弈結果',
+ `【鐵騎】謀弈結果（${user.name} vs ${target.name}）`,
  `<div class="space-y-2 text-left bg-black/40 rounded-xl p-2.5 border border-stone-700/80">
  <div class="flex justify-between gap-2"><span class="text-stone-400">${user.name} 選擇</span><span class="text-amber-300 font-bold">${atkTxt}</span></div>
- <div class="flex justify-between gap-2"><span class="text-stone-400">你的對策</span><span class="text-sky-300 font-bold">${defTxt}</span></div>
+ <div class="flex justify-between gap-2"><span class="text-stone-400">${defOwner}</span><span class="text-sky-300 font-bold">${defTxt}</span></div>
  <div class="pt-1.5 border-t border-stone-700/80 text-center font-bold ${resultSuccess ? 'text-emerald-400' : 'text-red-400'}">${resultSummary}</div>
  </div>`,
- 1500
+ holdMs
  );
  if (game.aborted) return 0;
- }
  }
 
  setCenterStatus(`${user.name} 對 ${target.name} 使用【${card.name}】`);
@@ -4740,7 +5434,7 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  addLog(`${user.name} 發動【貫石斧】棄置【${picked[0].name}】、【${picked[1].name}】強制命中！`, true);
  }
  } else if (user.hand.length >= 3 && (dmg >= 2 || target.hp <= 2)) {
- validPaid.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ validPaid.sort((a, b) => cardKeepScore(a, user) - cardKeepScore(b, user));
  discardCard(user, validPaid[0].uid);
  discardCard(user, validPaid[1].uid);
  dodged = false;
@@ -5032,11 +5726,12 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  renderWuguBoard('亮出所有牌堆牌，依序挑選中...');
  await delay(320);
 
+ const wuguAoeCtx = { ignoreHuman: false };
  for (const t of aliveList) {
  const availIndices = wuguSlots.map((s, idx) => s.takenBy ? -1 : idx).filter(idx => idx !== -1);
  if (!t.alive || availIndices.length === 0 || game.isOver || game.aborted) continue;
  renderWuguBoard(`等待 ${t.name} 結算【五穀豐登】...`);
- if (await checkWuxie('五穀豐登', t, true, user)) {
+ if (await checkWuxie('五穀豐登', t, true, user, wuguAoeCtx)) {
  addLog(`${t.name} 的【五穀豐登】被【無懈可擊】抵消`);
  continue;
  }
@@ -5051,7 +5746,10 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  await delay(260);
  let bestS = -1;
  for (const idx of availIndices) {
- const s = cardKeepScore(wuguSlots[idx].card);
+ const wc = wuguSlots[idx].card;
+ let s = cardKeepScore(wc, t);
+ if (wc.name === '桃' && t.hp < t.maxHp) s += 6;
+ if (wc.name === '無中生有') s += 3;
  if (s > bestS) { bestS = s; pickIdx = idx; }
  }
  }
@@ -5078,9 +5776,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  const pickedUid = await pickTargetCardForHuman('【過河拆橋】選擇棄置牌', target, '棄置');
  if (pickedUid !== null) picked = getAllCards(target, true).find(c => c.uid === pickedUid) || null;
  } else {
- const preferJudge = isAlly(user, target) && target.judges.length > 0;
- const pool = preferJudge ? target.judges : (getAllCards(target, false).length > 0 ? getAllCards(target, false) : target.judges);
- if (pool.length > 0) picked = pool[Math.floor(Math.random() * pool.length)];
+ picked = pickSmartCardToStrip(user, target, false);
  }
  if (picked) {
  discardCard(target, picked.uid);
@@ -5096,9 +5792,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  const pickedUid = await pickTargetCardForHuman('【順手牽羊】選擇獲得牌', target, '獲得');
  if (pickedUid !== null) picked = getAllCards(target, true).find(c => c.uid === pickedUid) || null;
  } else {
- const preferJudge = isAlly(user, target) && target.judges.length > 0;
- const pool = preferJudge ? target.judges : (getAllCards(target, false).length > 0 ? getAllCards(target, false) : target.judges);
- if (pool.length > 0) picked = pool[Math.floor(Math.random() * pool.length)];
+ picked = pickSmartCardToStrip(user, target, true);
  }
  if (picked) {
  const wasFromHand = target.hand.some(c => c.uid === picked.uid);
@@ -5280,7 +5974,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  if (user.hand.length > 0 && t.alive) {
  const nonMantian = user.hand.filter(c => c.name !== '瞞天過海');
  const givePool = nonMantian.length > 0 ? nonMantian : user.hand;
- givePool.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ givePool.sort((a, b) => cardKeepScore(a, user) - cardKeepScore(b, user));
  const give = removeCardFromPlayer(user, givePool[0].uid, true);
  if (give) {
  if (give.name === '瞞天過海') delete give.noHandLimit;
@@ -5295,6 +5989,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  } else if (card.name === '南蠻入侵' || card.name === '萬箭齊發') {
  const isNanman = (card.name === '南蠻入侵');
  setCenterStatus(`${user.name} 使用【${card.name}】！`);
+ const atkAoeCtx = { ignoreHuman: false };
  for (let off = 1; off < game.players.length; off++) {
  const t = game.players[(user.id + off) % game.players.length];
  if (!t.alive || t.id === user.id || game.isOver) continue;
@@ -5304,7 +5999,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  addLog(`${t.name} 的【藤甲】免疫【${card.name}】！`);
  continue;
  }
- if (await checkWuxie(card.name, t, false, user)) {
+ if (await checkWuxie(card.name, t, false, user, atkAoeCtx)) {
  addLog(`${t.name} 的【${card.name}】被【無懈可擊】抵消`);
  continue;
  }
@@ -5355,11 +6050,12 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  }
  } else if (card.name === '桃園結義') {
  setCenterStatus(`${user.name} 使用【桃園結義】`);
+ const taoyuanAoeCtx = { ignoreHuman: false };
  for (let off = 0; off < game.players.length; off++) {
  const t = game.players[(user.id + off) % game.players.length];
  if (!t.alive || game.isOver) continue;
  if (t.hp < t.maxHp) {
- if (await checkWuxie('桃園結義', t, true, user)) continue;
+ if (await checkWuxie('桃園結義', t, true, user, taoyuanAoeCtx)) continue;
  recordLuxunQianxun(t);
  if (t.id !== user.id) animateTrajectory(user.id, t.id, 'assist');
  await healHp(t, 1);
@@ -5611,6 +6307,18 @@ function onResponseCancel() {
  uiState.resolveResponse = null;
  renderAll();
  if (res) res(null);
+}
+
+function onResponseIgnoreRound() {
+ if (uiState.mode !== 'respond') return;
+ if (!uiState.respondConfig || !uiState.respondConfig.allowIgnoreRound) return;
+ const res = uiState.resolveResponse;
+ uiState.mode = 'busy';
+ uiState.respondConfig = null;
+ uiState.selectedCardUids = [];
+ uiState.resolveResponse = null;
+ renderAll();
+ if (res) res('IGNORE_ROUND');
 }
 
 function onUnifiedConfirm() {
@@ -5907,67 +6615,80 @@ async function onConfirmClick() {
 // AI PLAY ENGINE (18 AUTHENTIC MOBILE 謀 & 勢 GENERALS)
 // ============================================================================
 async function aiPlayPhase(p) {
+ const gid = getSkillGenId(p);
+ // 1. 優先無中生有過牌（取得資訊後再發動制衡等武將技）
+ if (!p.onlyBasicHandUntilTurnEnd) {
+ while (p.alive && !game.isOver && !game.aborted) {
+ const wz = p.hand.find(c => c.name === '無中生有');
+ if (!wz) break;
+ removeCardFromPlayer(p, wz.uid);
+ await resolveCardUse(p, wz, p);
+ }
+ }
+ if (!p.alive || game.isOver || game.aborted) return;
+
  await aiUseGeneralSkills(p);
  if (!p.alive || game.isOver || game.aborted) return;
 
- const gid = getSkillGenId(p);
- let safety = 16;
+ let safety = 20;
  while (p.alive && !game.isOver && !game.aborted && safety-- > 0) {
+ const blockedIds = (gid === 'mou_guanyu') ? p.yijueBlockedThisTurn : [];
+ const enemies = getSortedEnemies(p, blockedIds);
+
+ // 2. 吃桃回血（謀呂蒙非瀕死不能吃桃）
  const peach = p.hand.find(c => c.name === '桃');
- if (peach && p.hp < p.maxHp && !p.onlyBasicHandUntilTurnEnd && gid !== 'mou_lumeng') {
+ if (peach && p.hp < p.maxHp && gid !== 'mou_lumeng') {
  removeCardFromPlayer(p, peach.uid);
  await resolveCardUse(p, peach, p); continue;
  }
 
  if (!p.onlyBasicHandUntilTurnEnd) {
- const eq = p.hand.find(c => c.type === 'equip' && !p.equips[c.subType]);
+ // 3. 裝備與升級替換（含白銀獅子受傷換甲回血、連弩/青釭/古錠升級）
+ const eq = p.hand.find(c => shouldAiEquipCard(p, c, enemies));
  if (eq) { removeCardFromPlayer(p, eq.uid); await resolveCardUse(p, eq, p); continue; }
+
+ // 4. 無中生有 & 瞞天過海
+ const wz = p.hand.find(c => c.name === '無中生有');
+ if (wz) { removeCardFromPlayer(p, wz.uid); await resolveCardUse(p, wz, p); continue; }
 
  const mantian = p.hand.find(c => c.name === '瞞天過海');
  if (mantian && game.players.some(x => x.alive && x.id !== p.id && getAllCards(x, true).length > 0)) {
  removeCardFromPlayer(p, mantian.uid); await resolveCardUse(p, mantian, null); continue;
  }
 
- const drawSc = p.hand.find(c => c.name === '無中生有' || c.name === '五穀豐登' || (c.name === '桃園結義' && p.hp < p.maxHp));
- if (drawSc) { removeCardFromPlayer(p, drawSc.uid); await resolveCardUse(p, drawSc, p); continue; }
-
- const shandian = p.hand.find(c => c.name === '閃電' && !hasJudge(p, '閃電'));
- if (shandian && p.hp >= 4 && Math.random() < 0.25) { removeCardFromPlayer(p, shandian.uid); await resolveCardUse(p, shandian, p); continue; }
-
- const aoe = p.hand.find(c => c.name === '南蠻入侵' || c.name === '萬箭齊發');
- if (aoe) { removeCardFromPlayer(p, aoe.uid); await resolveCardUse(p, aoe, null); continue; }
+ // 5. 桃園結義（只在己方淨回血價值大於敵方或自身1血時使用）
+ const ty = p.hand.find(c => c.name === '桃園結義');
+ if (ty && (p.hp === 1 || evaluateAoeNetValue(p, '桃園結義') > 0.4)) {
+ removeCardFromPlayer(p, ty.uid); await resolveCardUse(p, ty, p); continue;
  }
 
- const blockedIds = (gid === 'mou_guanyu') ? p.yijueBlockedThisTurn : [];
- const enemies = game.players.filter(x => x.alive && isEnemy(p, x) && !blockedIds.includes(x.id)).sort((a, b) => a.hp - b.hp);
+ // 6. 五穀豐登（自身缺牌或先手優勢時使用）
+ const wg = p.hand.find(c => c.name === '五穀豐登');
+ if (wg && (p.hand.length <= 3 || game.players.filter(x => x.alive && isAlly(p, x)).length >= game.players.filter(x => x.alive && isEnemy(p, x)).length)) {
+ removeCardFromPlayer(p, wg.uid); await resolveCardUse(p, wg, p); continue;
+ }
+
  if (enemies.length === 0) break;
 
- if (!p.onlyBasicHandUntilTurnEnd) {
+ // 7. 過河拆橋 / 順手牽羊（先救隊友樂兵，再拆敵方防具/連弩/+1馬/關鍵手牌）
  const chai = p.hand.find(c => c.name === '過河拆橋');
  if (chai) {
- const allyJudge = game.players.find(x => x.alive && isAlly(p, x) && x.judges.length > 0);
- const t = allyJudge || enemies.find(x => getAllCards(x, false).length > 0);
+ const allyJudge = game.players.find(x => x.alive && isAlly(p, x) && x.judges.some(j => j.name === '樂不思蜀' || j.name === '兵糧寸斷'));
+ const t = allyJudge || enemies.find(x => !!pickSmartCardToStrip(p, x, false));
  if (t) { removeCardFromPlayer(p, chai.uid); await resolveCardUse(p, chai, t); continue; }
  }
  const shun = p.hand.find(c => c.name === '順手牽羊');
  if (shun) {
- const allyJudge = game.players.find(x => x.alive && isAlly(p, x) && getDistance(p, x) <= 1 && x.judges.length > 0);
- const t = allyJudge || enemies.find(x => getDistance(p, x) <= 1 && getAllCards(x, false).length > 0);
+ const allyJudge = game.players.find(x => x.alive && isAlly(p, x) && getDistance(p, x) <= 1 && x.judges.some(j => j.name === '樂不思蜀' || j.name === '兵糧寸斷'));
+ const t = allyJudge || enemies.find(x => getDistance(p, x) <= 1 && !!pickSmartCardToStrip(p, x, true));
  if (t) { removeCardFromPlayer(p, shun.uid); await resolveCardUse(p, shun, t); continue; }
  }
- const jiedao = p.hand.find(c => c.name === '借刀殺人');
- if (jiedao) {
- const t = enemies.find(x => x.equips.weapon && game.players.some(v => v.alive && v.id !== x.id && isEnemy(p, v) && getDistance(x, v) <= getAttackRange(x)));
- if (t) { removeCardFromPlayer(p, jiedao.uid); await resolveCardUse(p, jiedao, t); continue; }
- }
- const huogong = p.hand.find(c => c.name === '火攻');
- if (huogong && p.hand.length >= 3) {
- const t = enemies.find(x => x.hand.length > 0);
- if (t) { removeCardFromPlayer(p, huogong.uid); await resolveCardUse(p, huogong, t); continue; }
- }
+
+ // 8. 樂不思蜀（優先貼給手牌多、高威脅、尚未中樂的敵人）
  const le = p.hand.find(c => c.name === '樂不思蜀');
  if (le) {
- const t = enemies.find(x => !hasJudge(x, '樂不思蜀'));
+ const t = [...enemies].filter(x => !hasJudge(x, '樂不思蜀'))
+ .sort((a, b) => (b.hand.length * 3 + (b.hp >= 2 ? 10 : 0) + scoreEnemyTarget(p, b) * 0.25) - (a.hand.length * 3 + (a.hp >= 2 ? 10 : 0) + scoreEnemyTarget(p, a) * 0.25))[0];
  if (t) { removeCardFromPlayer(p, le.uid); await resolveCardUse(p, le, t); continue; }
  }
  const bing = p.hand.find(c => c.name === '兵糧寸斷');
@@ -5975,29 +6696,73 @@ async function aiPlayPhase(p) {
  const t = enemies.find(x => getDistance(p, x) <= 1 && !hasJudge(x, '兵糧寸斷'));
  if (t) { removeCardFromPlayer(p, bing.uid); await resolveCardUse(p, bing, t); continue; }
  }
+
+ // 9. 借刀殺人（迫使敵人互砍或奪取敵方武器）
+ const jiedao = p.hand.find(c => c.name === '借刀殺人');
+ if (jiedao) {
+ const t = enemies.find(x => x.equips.weapon && game.players.some(v => v.alive && v.id !== x.id && isEnemy(p, v) && getDistance(x, v) <= getAttackRange(x)));
+ if (t) { removeCardFromPlayer(p, jiedao.uid); await resolveCardUse(p, jiedao, t); continue; }
+ }
+
+ // 10. 鐵索連環（搭配屬性傷害或解開己方連環，否則重鑄過牌）
  const tiesuo = p.hand.find(c => c.name === '鐵索連環');
  if (tiesuo) {
  const unchained = enemies.filter(e => !e.chained);
  const chainedAllies = game.players.filter(a => a.alive && isAlly(p, a) && a.chained);
- const chainedCnt = enemies.filter(e => e.chained).length;
+ const chainedEnemies = enemies.filter(e => e.chained);
  const hasElem = p.hand.some(c => c.elem || c.name === '火攻') || p.equips.weapon?.name === '朱雀羽扇';
- if (unchained.length >= 1 && (unchained.length + chainedCnt) >= 2 && hasElem) {
+ if (hasElem && unchained.length >= 1 && (unchained.length + chainedEnemies.length) >= 2) {
  const tsTargets = unchained.slice(0, 2);
  if (tsTargets.length === 1 && chainedAllies.length > 0) tsTargets.push(chainedAllies[0]);
  removeCardFromPlayer(p, tiesuo.uid); await resolveCardUse(p, tiesuo, tsTargets[0], false, tsTargets); continue;
- } else if (chainedAllies.length >= 2) {
+ } else if (chainedAllies.length >= 1 && (chainedAllies.length >= 2 || unchained.length >= 1)) {
  const tsTargets = chainedAllies.slice(0, 2);
  removeCardFromPlayer(p, tiesuo.uid); await resolveCardUse(p, tiesuo, tsTargets[0], false, tsTargets); continue;
  } else {
  removeCardFromPlayer(p, tiesuo.uid); await resolveCardUse(p, tiesuo, null); continue;
  }
  }
- const duel = p.hand.find(c => c.name === '決鬥');
- if (duel && p.hand.some(c => c.subType === 'slash')) {
- removeCardFromPlayer(p, duel.uid); await resolveCardUse(p, duel, enemies[0]); continue;
+
+ // 11. 南蠻入侵 / 萬箭齊發（計算淨收益，絕不亂打誤殺殘血隊友）
+ const aoe = p.hand.find(c => (c.name === '南蠻入侵' || c.name === '萬箭齊發') && evaluateAoeNetValue(p, c.name) > 0);
+ if (aoe) { removeCardFromPlayer(p, aoe.uid); await resolveCardUse(p, aoe, null); continue; }
+
+ // 12. 火攻（手牌花色≥2或目標藤甲/連環時發動，優先打藤甲與連環目標）
+ const huogong = p.hand.find(c => c.name === '火攻');
+ if (huogong) {
+ const otherSuits = new Set(p.hand.filter(c => c.uid !== huogong.uid).map(c => c.suit));
+ const fireTarget = enemies.find(x => x.hand.length > 0 && (x.equips.armor?.name === '藤甲' || x.chained))
+ || (otherSuits.size >= 2 ? enemies.find(x => x.hand.length > 0) : null);
+ if (fireTarget && otherSuits.size >= 1) {
+ removeCardFromPlayer(p, huogong.uid); await resolveCardUse(p, huogong, fireTarget); continue;
  }
  }
 
+ // 13. 決鬥（評估自身殺數與目標手牌數，避開硬碰滿手謀呂布）
+ const duel = p.hand.find(c => c.name === '決鬥');
+ if (duel) {
+ const mySlashes = p.hand.filter(c => c.subType === 'slash').length + (gid === 'mou_guanyu' ? Math.max(0, p.hand.length - 2) : 0);
+ const duelTarget = [...enemies].sort((a, b) => a.hand.length - b.hand.length || scoreEnemyTarget(p, b) - scoreEnemyTarget(p, a))
+ .find(x => {
+ const isLb = getSkillGenId(x) === 'mou_lubu';
+ if (isLb) return x.hand.length === 0 || mySlashes >= 3;
+ return mySlashes >= 1 && (x.hand.length <= mySlashes + 1 || x.hp === 1);
+ });
+ if (duelTarget) { removeCardFromPlayer(p, duel.uid); await resolveCardUse(p, duel, duelTarget); continue; }
+ }
+
+ // 14. 閃電（僅在敵方人數明顯多於己方時掛閃電博命）
+ const shandian = p.hand.find(c => c.name === '閃電' && !hasJudge(p, '閃電'));
+ const aliveEnemies = enemies.length;
+ const aliveAllies = game.players.filter(x => x.alive && isAlly(p, x)).length;
+ if (shandian && p.hp >= 3 && aliveEnemies > aliveAllies + 1 && Math.random() < 0.35) {
+ removeCardFromPlayer(p, shandian.uid); await resolveCardUse(p, shandian, p); continue;
+ }
+ }
+
+ if (enemies.length === 0) break;
+
+ // 15. 智能出【殺】（挑最佳目標＋最佳花色/屬性殺＋精準喝酒）
  const maxS = (p.equips.weapon && p.equips.weapon.name === '諸葛連弩') || gid === 'mou_zhangfei' ? 99 :
  ((p.role === 'landlord' ? 2 : 1) + (p.extraSlashThisTurn || 0));
  const canFree = p.zhuangshiFreeCountLeft > 0;
@@ -6005,44 +6770,74 @@ async function aiPlayPhase(p) {
  ? enemies.find(e => e.id === p.wushengTargetId) : null;
 
  if (p.slashUsed < maxS || canFree || wushengFreeTarget) {
- let slash = p.hand.find(c => c.subType === 'slash');
- let vOrig = null, vZhangba2 = null;
- if (!slash && gid === 'mou_guanyu' && !p.tieqiSealed) {
- const anyC = p.hand.find(c => c.name !== '桃' && c.name !== '無懈可擊' && (p.wineUsed || c.name !== '酒'))
- || p.hand.find(c => c.name !== '桃' && c.name !== '無懈可擊');
- if (anyC) { vOrig = anyC; slash = makeVirtualCard('殺', anyC); }
- } else if (!slash && gid === 'mou_zhaoyun' && p.longdanCharge > 0 && !p.tieqiSealed) {
- const jk = p.hand.find(c => p.jizhuUpgraded ? (c.type === 'basic' && c.name !== '桃') : c.name === '閃');
- if (jk) { vOrig = jk; slash = makeVirtualCard('殺', jk); }
- } else if (!slash && p.equips.weapon?.name === '丈八蛇矛' && p.hand.length >= 3) {
- const nonWineSpares = p.hand.filter(c => c.name !== '桃' && c.name !== '無懈可擊' && (p.wineUsed || c.name !== '酒')).sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
- const spares = nonWineSpares.length >= 2 ? nonWineSpares
- : p.hand.filter(c => c.name !== '桃' && c.name !== '無懈可擊').sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ const range = (gid === 'mou_zhangfei' && p.equips.weapon) || p.zhuangshiUnblockLeft > 0 ? 99 : getAttackRange(p);
+ const ignArmor = (p.equips.weapon?.name === '青釭劍') || (gid === 'mou_lumeng' && p.dujiangAwakened && p.armor > 0);
+ const handSlashes = p.hand.filter(c => c.subType === 'slash');
+
+ // 找最適合的目標與對應最佳【殺】
+ const candidateTargets = [];
+ if (wushengFreeTarget && wushengFreeTarget.alive) candidateTargets.push(wushengFreeTarget);
+ if (p.slashUsed < maxS || canFree) {
+ for (const e of enemies) {
+ if (candidateTargets.some(x => x.id === e.id)) continue;
+ if (gid === 'mou_guanyu' && e.id === p.wushengTargetId && p.wushengSlashCnt >= 3) continue;
+ if (getDistance(p, e) <= range) candidateTargets.push(e);
+ }
+ }
+
+ let chosenTarget = null, slash = null, vOrig = null, vZhangba2 = null;
+ for (const cand of candidateTargets) {
+ // 謀張飛【咆哮】保護：不打血甲太厚導致必定自殺的目標
+ if (gid === 'mou_zhangfei' && p.slashUsed >= 1 && p.hp <= 1 && (cand.hp + cand.armor) >= 3) continue;
+ const bestSl = pickBestSlashForTarget(p, cand, handSlashes, ignArmor);
+ if (bestSl) { chosenTarget = cand; slash = bestSl; break; }
+ }
+
+ // 若無實體殺可用，嘗試轉化技（武聖 / 龍膽 / 丈八）
+ if (!slash && candidateTargets.length > 0) {
+ const cand = candidateTargets.find(c => !(gid === 'mou_zhangfei' && p.slashUsed >= 1 && p.hp <= 1 && (c.hp + c.armor) >= 3));
+ if (cand) {
+ const arm = !ignArmor && cand.equips.armor ? cand.equips.armor.name : '';
+ if (gid === 'mou_guanyu' && !p.tieqiSealed) {
+ const usablePool = p.hand.filter(c => c.name !== '桃' && c.name !== '無懈可擊' && (p.wineUsed || c.name !== '酒'));
+ const anyC = usablePool.find(c => arm !== '仁王盾' || c.color === 'red') || usablePool[0];
+ if (anyC) {
+ vOrig = anyC;
+ const wantName = (arm === '藤甲' || cand.chained) ? '火殺' : '殺';
+ slash = makeVirtualCard(wantName, anyC);
+ chosenTarget = cand;
+ }
+ } else if (gid === 'mou_zhaoyun' && p.longdanCharge > 0 && !p.tieqiSealed) {
+ const jk = p.hand.find(c => (p.jizhuUpgraded ? (c.type === 'basic' && c.name !== '桃') : c.name === '閃') && (arm !== '仁王盾' || c.color === 'red'));
+ if (jk && arm !== '藤甲') { vOrig = jk; slash = makeVirtualCard('殺', jk); chosenTarget = cand; }
+ } else if (p.equips.weapon?.name === '丈八蛇矛' && p.hand.length >= 3 && arm !== '藤甲') {
+ const spares = p.hand.filter(c => c.name !== '桃' && c.name !== '無懈可擊' && (p.wineUsed || c.name !== '酒')).sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  if (spares.length >= 2) {
  vOrig = spares[0]; vZhangba2 = spares[1];
  const vc = vOrig.color === vZhangba2.color ? vOrig.color : 'none';
+ if (!(arm === '仁王盾' && vc === 'black')) {
  slash = makeVirtualCard('殺', null, vc);
+ chosenTarget = cand;
+ }
+ }
+ }
  }
  }
 
- if (slash) {
- const range = (gid === 'mou_zhangfei' && p.equips.weapon) || p.zhuangshiUnblockLeft > 0 ? 99 : getAttackRange(p);
- let t = (wushengFreeTarget && wushengFreeTarget.alive) ? wushengFreeTarget : null;
- if (!t && (p.slashUsed < maxS || canFree)) {
- t = enemies.find(x => {
- if (gid === 'mou_guanyu' && x.id === p.wushengTargetId && p.wushengSlashCnt >= 3) return false;
- return getDistance(p, x) <= range;
- });
- }
- if (t) {
- // 謀張飛【咆哮】保護：不要在自己1血且對方滿血可能死不掉時自殺
- if (gid === 'mou_zhangfei' && p.slashUsed >= 1 && p.hp <= 1 && t.hp >= 3) break;
-
+ if (slash && chosenTarget) {
+ // 精準喝酒判斷：避免對白銀獅子浪費酒，優先在強命/高命中/斬殺時喝酒
  const wine = p.hand.find(c => c.name === '酒' && (!vOrig || c.uid !== vOrig.uid) && (!vZhangba2 || c.uid !== vZhangba2.uid));
- if (wine && !p.wineUsed) {
+ const targetHasLion = !ignArmor && chosenTarget.equips.armor?.name === '白銀獅子';
+ const highHitChance = gid === 'mou_machao' || gid === 'mou_lubu' || p.zhuangshiUnblockLeft > 0
+ || (gid === 'mou_zhangfei' && p.slashUsed >= 1)
+ || (gid === 'mou_huangzhong' && p.liegongSuits.length >= 2)
+ || chosenTarget.hand.length <= 1 || p.equips.weapon?.name === '貫石斧'
+ || (chosenTarget.equips.armor?.name === '藤甲' && slash.elem === 'fire')
+ || chosenTarget.hp <= 2;
+ if (wine && !p.wineUsed && !targetHasLion && highHitChance) {
  removeCardFromPlayer(p, wine.uid);
  await resolveCardUse(p, wine, p);
- if (!p.alive || game.isOver || !t.alive) continue;
+ if (!p.alive || game.isOver || !chosenTarget.alive) continue;
  }
  if (vOrig) {
  const rem1 = removeCardFromPlayer(p, vOrig.uid);
@@ -6053,14 +6848,13 @@ async function aiPlayPhase(p) {
  }
  else if (gid === 'mou_zhaoyun') { p.longdanCharge--; drawCards(p, 1, true, true); showSkillToast(p.name, '龍膽', p.general.quote); }
  else if (gid === 'mou_guanyu') showSkillToast(p.name, '武聖', p.general.quote);
- await resolveSlash(p, t, slash, (wushengFreeTarget && t.id === wushengFreeTarget.id));
+ await resolveSlash(p, chosenTarget, slash, (wushengFreeTarget && chosenTarget.id === wushengFreeTarget.id));
  } else {
  const remS = removeCardFromPlayer(p, slash.uid);
  const wasLast = (p.hand.length === 0);
- if (remS) await resolveCardUse(p, remS, t, wasLast);
+ if (remS) await resolveCardUse(p, remS, chosenTarget, wasLast);
  }
  continue;
- }
  }
  }
  break;
@@ -6068,7 +6862,7 @@ async function aiPlayPhase(p) {
 
  // 勢太史慈【戰烈】出牌階段結束時消耗「烈」視為出【殺】
  if (p.alive && !game.isOver && !game.aborted && gid === 'shi_taishici' && !p.tieqiSealed && p.lieCount > 0) {
- const enemies = game.players.filter(x => x.alive && isEnemy(p, x) && getDistance(p, x) <= getAttackRange(p)).sort((a, b) => a.hp - b.hp);
+ const enemies = getSortedEnemies(p).filter(x => getDistance(p, x) <= getAttackRange(p));
  if (enemies.length > 0 && (p.lieCount >= 3 || (p.lieCount >= 1 && enemies[0].hp === 1))) {
  const removed = p.lieCount;
  p.lieCount = 0;
@@ -6076,7 +6870,6 @@ async function aiPlayPhase(p) {
  showSkillToast(p.name, '戰烈', '且看此箭之下，焉有偷生之人！');
  addLog(`勢太史慈移去 ${removed} 枚「烈」，視為發動強化【殺】（可強化${bonusY}項）！`, true);
  const vSl = makeVirtualCard('殺');
- // 強化效果暫存：直接以高威脅 resolveSlash 或用 wineActive 模擬 +1 傷
  if (bonusY >= 1 && !p.wineActive) p.wineActive = true;
  await resolveSlash(p, enemies[0], vSl, true);
  if (bonusY >= 2 && p.alive && !game.isOver) drawCards(p, 2, false, true);
@@ -6087,12 +6880,14 @@ async function aiPlayPhase(p) {
 async function aiUseGeneralSkills(p) {
  if (!p.alive || p.tieqiSealed || p.onlyBasicHandUntilTurnEnd) return;
  const gid = getSkillGenId(p);
- const enemies = game.players.filter(x => x.alive && isEnemy(p, x)).sort((a, b) => a.hp - b.hp);
+ const enemies = getSortedEnemies(p);
  const allies = game.players.filter(x => x.alive && isAlly(p, x));
 
  if (gid === 'mou_sunquan' && p.hand.length > 0) {
+ const keepGood = p.hand.filter(c => c.name === '桃' || c.name === '無懈可擊');
  const spares = p.hand.filter(c => c.name !== '桃' && c.name !== '無懈可擊');
- const dumpAll = (spares.length === p.hand.length || p.hand.length <= 3);
+ // 有「業」且手牌≤4時果斷全棄拿額外 X+1 牌！
+ const dumpAll = (spares.length === p.hand.length) || (p.yeCount > 0 && p.hand.length <= 4 && p.hp >= 2 && keepGood.length <= 1);
  const list = dumpAll ? [...p.hand] : spares;
  if (list.length > 0) {
  for (const c of list) discardCard(p, c.uid);
@@ -6109,7 +6904,7 @@ async function aiUseGeneralSkills(p) {
  } else if (gid === 'mou_lumeng') {
  if (!p.dujiangAwakened) {
  if (p.hand.length >= 2 && p.armor < 5) {
- p.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  discardCard(p, p.hand[0].uid);
  gainArmor(p, 1);
  showSkillToast(p.name, '克己', '事事克己，步步虛心！');
@@ -6123,7 +6918,7 @@ async function aiUseGeneralSkills(p) {
  }
  }
  } else if (p.hand.length >= 3 && p.armor < 3) {
- p.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  discardCard(p, p.hand[0].uid);
  gainArmor(p, 1);
  addLog('謀呂蒙【克己】棄1牌獲1甲');
@@ -6131,10 +6926,11 @@ async function aiUseGeneralSkills(p) {
  renderAll(); await delay(240);
  } else if (gid === 'mou_jiangwei') {
  if (enemies.length > 0) {
- const t = enemies[0];
+ // 優先挑釁手牌少或距離不夠的敵人，白拆一張牌
+ const t = [...enemies].sort((a, b) => a.hand.length - b.hand.length || scoreEnemyTarget(p, b) - scoreEnemyTarget(p, a))[0];
  showSkillToast(p.name, '挑釁', p.general.quote);
  animateTrajectory(p.id, t.id, 'scroll');
- const useBeishui = (p.hp >= 3 && t.hp <= 2 && p.armor >= 1);
+ const useBeishui = (p.hp >= 3 && t.hp <= 2 && (p.armor >= 1 || p.hand.some(c => c.name === '閃')));
  if (useBeishui) { p.beishuiVuln = true; t.beishuiVuln = true; addLog(`謀姜維對 ${t.name} 啟動【挑釁·背水】！`, true); }
  let retaliated = false;
  if (t.isHuman && t.hand.some(c => c.subType === 'slash') && !t.cannotRespondUntilTurnEnd) {
@@ -6155,36 +6951,39 @@ async function aiUseGeneralSkills(p) {
  }
  }
  if (!retaliated && t.alive && getAllCards(t, false).length > 0) {
- const pool = getAllCards(t, false);
- discardCard(t, pool[Math.floor(Math.random() * pool.length)].uid);
+ const pick = pickSmartCardToStrip(p, t, false);
+ if (pick) discardCard(t, pick.uid);
  addLog(`謀姜維【挑釁】棄置 ${t.name} 1張牌！`);
  }
  }
  // 覺醒後發動【北伐】
  if (p.alive && p.zhijiAwakened && p.hand.length >= 1 && enemies.length > 0) {
  const opts = [
+ { name: '無中生有', cost: 4, t: p },
  { name: '火攻', cost: 2, t: enemies.find(e => e.hand.length > 0) },
- { name: '決鬥', cost: 2, t: enemies[0] },
- { name: '過河拆橋', cost: 4, t: enemies.find(e => getAllCards(e, false).length > 0) },
- { name: '南蠻入侵', cost: 4, t: null }
+ { name: '決鬥', cost: 2, t: enemies.find(e => e.hand.length <= 2) || enemies[0] },
+ { name: '過河拆橋', cost: 4, t: enemies.find(e => !!pickSmartCardToStrip(p, e, false)) },
+ { name: '南蠻入侵', cost: 4, t: evaluateAoeNetValue(p, '南蠻入侵') > 0 ? p : null }
  ];
- const pick = opts.find(o => o.cost <= p.beifaCharge && !p.beifaUsedNames.includes(o.name) && (o.name === '南蠻入侵' || o.t));
+ const pick = opts.find(o => o.cost <= p.beifaCharge && !p.beifaUsedNames.includes(o.name) && o.t);
  if (pick) {
  p.beifaCharge -= pick.cost;
  p.beifaUsedNames.push(pick.name);
- p.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  const pay = p.hand.length > 0 ? removeCardFromPlayer(p, p.hand[0].uid, true) : null;
  if (pay) toDiscard(pay);
  showSkillToast(p.name, '北伐', '討賊興漢，誓還舊都！');
  addLog(`謀姜維消耗 ${pick.cost} 蓄力【北伐】印出【${pick.name}】！`, true);
- await resolveCardUse(p, makeVirtualCard(pick.name, pay), pick.t);
+ await resolveCardUse(p, makeVirtualCard(pick.name, pay), pick.name === '南蠻入侵' ? null : pick.t);
  }
  }
  } else if (gid === 'mou_diaochan' && p.hand.length >= 1) {
- const targets = enemies.length >= 2 ? [enemies[0], enemies[1]]
+ // 離間優先選兩名敵人，手牌多者先手反傷手牌少/殘血者
+ const sortedE = [...enemies].sort((a, b) => b.hand.length - a.hand.length);
+ const targets = sortedE.length >= 2 ? [sortedE[0], sortedE[sortedE.length - 1]]
  : game.players.filter(x => x.alive && x.id !== p.id).sort((a, b) => (isEnemy(p, a) ? 0 : 1) - (isEnemy(p, b) ? 0 : 1)).slice(0, 2);
  if (targets.length === 2) {
- p.hand.sort((a, b) => cardKeepScore(a) - cardKeepScore(b));
+ p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  discardCard(p, p.hand[0].uid);
  showSkillToast(p.name, '離間', p.general.quote);
  addLog(`謀貂蟬發動【離間】，令 ${targets[0].name} 與 ${targets[1].name} 互相【決鬥】！`, true);
@@ -6194,17 +6993,16 @@ async function aiUseGeneralSkills(p) {
  }
  }
  } else if (gid === 'mou_caopi' && !p.zhuisiDone) {
- // 行殤（最多2次）
  for (let u = 0; u < 2; u++) {
  if (p.zhuisiDone || p.songCount < 2) break;
  const dead = game.players.find(x => !x.alive && x.general.id !== 'wenxinke');
- if ((p.hp < p.maxHp || p.maxHp < MAX_HP_LIMIT) && p.songCount >= 3) {
+ if (p.hp < p.maxHp && p.songCount >= 3) {
  p.songCount -= 3;
  const gained = changeMaxHp(p, 1);
  await healHp(p, 1);
  showSkillToast(p.name, '行殤', p.general.quote);
  addLog(`謀曹丕消耗3「頌」${gained > 0 ? '加1體力上限並' : '（體力上限已達9）'}回1血！`, true);
- } else if (dead && p.songCount >= 4 && p.hp >= 2) {
+ } else if (dead && p.songCount >= 4 && p.hp >= 2 && ['mou_lubu','mou_guanyu','mou_machao','shi_weiyan'].includes(dead.general.id)) {
  p.songCount = 0; p.zhuisiDone = true; p.skillGenId = dead.general.id;
  showSkillToast(p.name, '行殤·追思', `繼承【${dead.general.name}】之力！`);
  addLog(`🌟 謀曹丕消耗4「頌」追思已陣亡的 ${dead.name}，獲得其全套技能！`, true);
@@ -6216,9 +7014,8 @@ async function aiUseGeneralSkills(p) {
  addLog(`謀曹丕消耗2「頌」發動【行殤】，令 ${lowAlly.name} 摸3張牌！`, true);
  }
  }
- // 放逐（限1次）
  if (!p.zhuisiDone && enemies.length > 0 && p.songCount >= 2) {
- const t = enemies[0];
+ const t = [...enemies].sort((a, b) => (b.hand.length * 2 + scoreEnemyTarget(p, b) * 0.4) - (a.hand.length * 2 + scoreEnemyTarget(p, a) * 0.4))[0];
  if (game.mode !== 'doudizhu' && p.songCount >= 8) {
  p.songCount -= 8; t.turnedOver = true;
  showSkillToast(p.name, '放逐', '死罪可免，活罪難逃！');
@@ -6245,14 +7042,17 @@ async function aiUseGeneralSkills(p) {
  addLog('勢太史慈【振鋒】將【戰烈】計數改為存活角色數！');
  }
  if (enemies.length > 0 && p.hp >= 2) {
- const t = enemies[0];
+ // 挑補牌少且可能缺殺的敵人酣戰
+ const t = [...enemies].sort((a, b) => (a.maxHp - a.hand.length) - (b.maxHp - b.hand.length) || scoreEnemyTarget(p, b) - scoreEnemyTarget(p, a))[0];
  const d1 = Math.min(3, Math.max(0, p.maxHp - p.hand.length));
  const d2 = Math.min(3, Math.max(0, t.maxHp - t.hand.length));
+ if (d1 >= d2 || p.hand.filter(c => c.subType === 'slash').length >= 2) {
  showSkillToast(p.name, '酣戰', p.general.quote);
  if (d1 > 0) drawCards(p, d1, false, true);
  if (d2 > 0) drawCards(t, d2, false, true);
  addLog(`勢太史慈發動【酣戰】，雙方補牌並與 ${t.name} 決鬥！`, true);
  await runDuel(p, t, makeVirtualCard('決鬥'));
+ }
  }
  } else if (gid === 'shi_yuji' && p.hand.length >= 2) {
  const others = allies.filter(a => a.id !== p.id).sort((a, b) => a.hand.length - b.hand.length).slice(0, 2);
@@ -6260,7 +7060,9 @@ async function aiUseGeneralSkills(p) {
  showSkillToast(p.name, '符濟', p.general.quote);
  for (const a of others) {
  if (p.hand.length === 0) break;
- const c = p.hand.find(x => x.subType === 'slash' || x.name === '閃') || p.hand.pop();
+ const c = (a.hp <= 2 ? p.hand.find(x => x.name === '閃') : null)
+ || p.hand.find(x => x.subType === 'slash' || x.name === '閃')
+ || p.hand[p.hand.length - 1];
  const idx = p.hand.indexOf(c);
  if (idx !== -1) p.hand.splice(idx, 1);
  c.fuji = true;
@@ -6983,8 +7785,14 @@ function renderPlayerDashboard() {
  const actionBar = document.getElementById('center-action-bar');
  const btnC = document.getElementById('btn-confirm');
  const btnS = document.getElementById('btn-secondary');
+ const btnIgn = document.getElementById('btn-ignore-round');
  const showBar = (uiState.mode === 'play' || uiState.mode === 'discard' || uiState.mode === 'respond');
  if (actionBar) actionBar.classList.toggle('hidden', !showBar);
+ if (btnIgn) {
+ const showIgn = (uiState.mode === 'respond' && uiState.respondConfig && !!uiState.respondConfig.allowIgnoreRound);
+ btnIgn.classList.toggle('hidden', !showIgn);
+ btnIgn.disabled = !showIgn;
+ }
 
  let canConfirm = false;
  if (uiState.mode === 'respond' && uiState.respondConfig) {
@@ -7188,6 +7996,16 @@ async function submitPlayerFeedback() {
  if (btnEl) { btnEl.disabled = false; btnEl.textContent = '送出留言'; }
  }
 }
+
+window.addEventListener('pagehide', function() {
+ for (const bg of [...activeBgGames]) {
+ fastForwardBackgroundGameSync(bg, true);
+ }
+ if (game && !game.isOver && !game.telemetrySubmitted && game.players && game.players[0] && !game.players[0].alive) {
+ game.aborted = true;
+ fastForwardBackgroundGameSync(game, true);
+ }
+});
 
 window.onload = function() {
  initGameBgm();

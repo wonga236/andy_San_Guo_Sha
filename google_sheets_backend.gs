@@ -718,6 +718,32 @@ function doPost(e) {
       return jsonResponse_(dashboard);
     }
 
+    if (action === 'adminClearMatches') {
+      lock.waitLock(10000);
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheets = ensureSheets_(ss);
+      const verifiedUser = verifyAdminToken_(data.token, sheets.adminSheet);
+      if (!verifiedUser) {
+        return jsonResponse_({ ok: false, authExpired: true, error: '登入工作階段已過期，請重新登入' });
+      }
+      const logSheet = sheets.logSheet;
+      const lastRow = logSheet.getLastRow();
+      let clearedCount = 0;
+      if (lastRow > 1) {
+        clearedCount = lastRow - 1;
+        const clearCols = Math.max(LOG_HEADERS.length, logSheet.getLastColumn());
+        logSheet.getRange(2, 1, clearedCount, clearCols).clearContent();
+      }
+      try {
+        CacheService.getScriptCache().remove(CACHE_KEY);
+      } catch (ignore) {}
+      const dashboard = buildAdminDashboardData_(ss);
+      dashboard.ok = true;
+      dashboard.adminUser = verifiedUser;
+      dashboard.clearedCount = clearedCount;
+      return jsonResponse_(dashboard);
+    }
+
     if (action === 'feedback') {
       const msgRaw = String(data.message || '').trim();
       if (!msgRaw) {

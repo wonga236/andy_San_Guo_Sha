@@ -97,11 +97,11 @@ function round2_(val) {
 
 function calcWinScore_(winRate, expWin) {
   if (winRate <= expWin) {
-    return 1.5 + 2.1 * (winRate / expWin);
+    return 1.6 + 2.2 * (winRate / expWin);
   }
-  const headroom = Math.min(1 - expWin, expWin * 1.2);
+  const headroom = Math.min(1 - expWin, expWin * 1.15);
   const ratio = headroom > 0 ? Math.min(1, (winRate - expWin) / headroom) : 1;
-  return 3.6 + 1.4 * ratio;
+  return 3.8 + 1.2 * ratio;
 }
 
 function calcEmpiricalScore_(games, wins, damage, assists, kills, meta) {
@@ -109,7 +109,7 @@ function calcEmpiricalScore_(games, wins, damage, assists, kills, meta) {
   const winScore = calcWinScore_(winRate, meta.expWin);
   const avgImpact = (damage * 0.6 + assists * 0.7 + kills * 1.2) / games;
   const impactRatio = Math.min(2.0, avgImpact / meta.expImpact);
-  const impactScore = clamp_(1.4 + 2.2 * impactRatio, 1.2, 5.0);
+  const impactScore = clamp_(1.6 + 2.2 * impactRatio, 1.4, 5.0);
   return 0.75 * winScore + 0.25 * impactScore;
 }
 
@@ -466,7 +466,9 @@ function computeAndRefreshSummary_(ss, writeSheet) {
     };
   }
 
-  const powerRaw = (PRIOR_POWER_WEIGHT * PRIOR_POWER_SCORE + weightedEmpiricalSum) / (PRIOR_POWER_WEIGHT + totalGames);
+  const ddzBestScore = Math.max(rolesOut.farmer.score, rolesOut.landlord.score);
+  const rankBestScore = Math.max(rolesOut.rank2v2_first.score, rolesOut.rank2v2_second.score);
+  const powerRaw = (rolesOut.lord.score + rolesOut.loyal.score + rolesOut.rebel.score + rolesOut.spy.score + ddzBestScore + rankBestScore) / 6;
   const powerScore = round2_(clamp_(powerRaw, 1.0, 5.0));
   const powerStars = clamp_(Math.round(powerScore * 2) / 2, 1.0, 5.0);
   const nowStr = Utilities.formatDate(new Date(), 'Asia/Hong_Kong', 'yyyy-MM-dd HH:mm:ss');
@@ -713,32 +715,6 @@ function doPost(e) {
       const dashboard = buildAdminDashboardData_(ss);
       dashboard.ok = true;
       dashboard.adminUser = verifiedUser;
-      return jsonResponse_(dashboard);
-    }
-
-    if (action === 'adminClearMatches') {
-      lock.waitLock(10000);
-      const ss = SpreadsheetApp.getActiveSpreadsheet();
-      const sheets = ensureSheets_(ss);
-      const verifiedUser = verifyAdminToken_(data.token, sheets.adminSheet);
-      if (!verifiedUser) {
-        return jsonResponse_({ ok: false, authExpired: true, error: '登入工作階段已過期，請重新登入' });
-      }
-      const logSheet = sheets.logSheet;
-      const lastRow = logSheet.getLastRow();
-      let clearedCount = 0;
-      if (lastRow > 1) {
-        clearedCount = lastRow - 1;
-        const clearCols = Math.max(LOG_HEADERS.length, logSheet.getLastColumn());
-        logSheet.getRange(2, 1, clearedCount, clearCols).clearContent();
-      }
-      try {
-        CacheService.getScriptCache().remove(CACHE_KEY);
-      } catch (ignore) {}
-      const dashboard = buildAdminDashboardData_(ss);
-      dashboard.ok = true;
-      dashboard.adminUser = verifiedUser;
-      dashboard.clearedCount = clearedCount;
       return jsonResponse_(dashboard);
     }
 

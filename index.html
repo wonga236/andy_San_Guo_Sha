@@ -179,6 +179,24 @@
  display: flex; flex-direction: column; justify-content: space-between; padding: 7px 9px; font-weight: 900;
  box-shadow: 0 8px 22px rgba(0,0,0,0.75);
  }
+ @keyframes judgeWaitPulse { 0%, 100% { opacity: 0.58; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.03); } }
+ @keyframes judgeCardReveal { 0% { transform: scale(0.5) rotateY(90deg); opacity: 0; } 65% { transform: scale(1.06) rotateY(0); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+ #judge-popup .jcard-slot {
+ min-height: 150px; margin: 10px auto; display: flex; align-items: center; justify-content: center;
+ }
+ #judge-popup .jcard-slot .jcard { margin: 0; }
+ #judge-popup .jwait-hint {
+ width: 108px; height: 150px; border-radius: 10px;
+ border: 2px dashed rgba(212,175,55,0.65);
+ background: linear-gradient(145deg, rgba(59,38,24,0.85), rgba(26,16,9,0.92));
+ color: #fde68a; font-size: 13px; font-weight: 900; letter-spacing: 1px;
+ display: flex; align-items: center; justify-content: center; text-align: center;
+ box-shadow: inset 0 0 18px rgba(212,175,55,0.25);
+ animation: judgeWaitPulse 1.1s ease-in-out infinite;
+ }
+ #judge-popup .jcard-reveal {
+ animation: judgeCardReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+ }
  @keyframes stampSlam {
  0% { transform: translate(-50%, -50%) scale(2.2) rotate(-18deg); opacity: 0; }
  70% { transform: translate(-50%, -50%) scale(0.92) rotate(-6deg); opacity: 1; }
@@ -303,6 +321,7 @@
  .sgs-card {
  width: clamp(60px, 15.5vw, 70px);
  height: clamp(84px, 21.5vw, 98px);
+ box-sizing: border-box;
  flex-shrink: 0;
  border-radius: 7px;
  background: linear-gradient(155deg, #fbf6e8 0%, #e7d9bc 100%);
@@ -326,6 +345,22 @@
  .sgs-card.disabled {
  opacity: 0.45;
  filter: grayscale(0.45);
+ }
+ .sgs-card.sgs-card-back {
+ background: linear-gradient(145deg, #3b2618 0%, #1a1009 100%);
+ border-color: rgba(245, 158, 11, 0.72);
+ color: #fde68a;
+ padding: 5px;
+ align-items: center;
+ justify-content: center;
+ }
+ #portrait-lightbox {
+ position: fixed; inset: 0; z-index: 9950;
+ display: flex; flex-direction: column; align-items: center; justify-content: center;
+ background: rgba(0, 0, 0, 0.92);
+ }
+ #lightbox-img {
+ max-width: 94vw; max-height: 74dvh; width: auto; height: auto; object-fit: contain;
  }
 
  /* Center Table Played Card */
@@ -421,6 +456,35 @@
  z-index: 82;
  pointer-events: none;
  animation: skillToastAnim 2.3s ease forwards;
+ }
+
+ /* General Box Centered Slanted Semi-Transparent Skill Flash */
+ @keyframes seatSkillFlash {
+ 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-11deg) skewX(-12deg) scale(1.26); filter: brightness(1.3); }
+ 18% { opacity: 0.80; transform: translate(-50%, -50%) rotate(-11deg) skewX(-12deg) scale(1); filter: brightness(1.1); }
+ 38% { opacity: 0.56; transform: translate(-50%, -50%) rotate(-11deg) skewX(-12deg) scale(1.02); filter: brightness(1); }
+ 56% { opacity: 0.84; transform: translate(-50%, -50%) rotate(-11deg) skewX(-12deg) scale(1.06); filter: brightness(1.32); }
+ 100% { opacity: 0; transform: translate(-50%, -50%) rotate(-11deg) skewX(-12deg) scale(1.12); filter: brightness(1); }
+ }
+ .seat-skill-flash {
+ position: fixed;
+ z-index: 86;
+ pointer-events: none;
+ white-space: nowrap;
+ font-family: 'Noto Serif TC', serif;
+ font-weight: 900;
+ font-style: italic;
+ font-size: clamp(20px, 4.4vw, 30px);
+ letter-spacing: 0.1em;
+ line-height: 1.05;
+ color: rgba(254, 240, 138, 0.82);
+ -webkit-text-stroke: 1.2px rgba(120, 53, 15, 0.88);
+ text-shadow: 0 2px 10px rgba(0, 0, 0, 0.88), 0 0 18px rgba(245, 158, 11, 0.65);
+ animation: seatSkillFlash 1.75s ease-in-out forwards;
+ user-select: none;
+ }
+ .seat-skill-flash.seat-skill-flash-long {
+ font-size: clamp(16px, 3.4vw, 23px);
  }
 
  /* Fullscreen Mission Awakening Banner (Exaggerated FX + >2s Hold) */
@@ -979,6 +1043,7 @@
  <div class="relative aspect-[3/4] w-full overflow-hidden bg-stone-900">
  <img id="intro-img-pending" alt="浪人初始形象" class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300" />
  <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/75 border border-amber-400/50 text-[9px] font-bold text-amber-200">初始</span>
+ <span class="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/70 text-[9px] text-amber-200/90 opacity-85 group-hover:opacity-100">🔍</span>
  </div>
  <div class="py-1 px-1 text-center text-[10px] font-bold text-amber-200 bg-[#1c1610]">擇途未定</div>
  </div>
@@ -986,6 +1051,7 @@
  <div class="relative aspect-[3/4] w-full overflow-hidden bg-stone-900">
  <img id="intro-img-success" alt="浪人使命成功形象" class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300" />
  <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-emerald-950/85 border border-emerald-400/60 text-[9px] font-bold text-emerald-200">成功</span>
+ <span class="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/70 text-[9px] text-emerald-200/90 opacity-85 group-hover:opacity-100">🔍</span>
  </div>
  <div class="py-1 px-1 text-center text-[10px] font-bold text-emerald-300 bg-[#0d1d18]">歸仁・正道</div>
  </div>
@@ -993,6 +1059,7 @@
  <div class="relative aspect-[3/4] w-full overflow-hidden bg-stone-900">
  <img id="intro-img-failed" alt="浪人使命失敗形象" class="w-full h-full object-cover object-top group-hover:scale-105 transition duration-300" />
  <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-red-950/85 border border-red-400/60 text-[9px] font-bold text-red-200">失敗</span>
+ <span class="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/70 text-[9px] text-red-200/90 opacity-85 group-hover:opacity-100">🔍</span>
  </div>
  <div class="py-1 px-1 text-center text-[10px] font-bold text-red-300 bg-[#200d10]">孤戾・魔道</div>
  </div>
@@ -1284,6 +1351,24 @@
  <button onclick="startGame()" class="py-2.5 rounded-xl gold-btn text-sm">再戰一局</button>
  <button onclick="returnHome()" class="py-2.5 rounded-xl dark-btn text-sm">返回大廳</button>
  </div>
+ </div>
+ </div>
+ </div>
+
+ <!-- Fullscreen Portrait Lightbox (Uncropped Original Resolution) -->
+ <div id="portrait-lightbox" class="hidden fixed inset-0 z-[9950] bg-black/92 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-6" onclick="closePortraitLightbox()">
+ <button type="button" onclick="closePortraitLightbox()" class="fixed top-3 right-3 sm:top-5 sm:right-5 z-[9960] px-3 py-1.5 rounded-full bg-black/80 hover:bg-stone-800 border border-amber-400/60 text-amber-200 text-xs sm:text-sm font-bold shadow-xl cursor-pointer transition">✕ 關閉</button>
+ <div class="relative flex flex-col items-center max-w-[96vw] max-h-[92dvh] gap-2.5" onclick="event.stopPropagation()">
+ <img id="lightbox-img" alt="原圖預覽" class="max-w-[94vw] max-h-[74dvh] w-auto h-auto object-contain rounded-xl border-2 border-amber-400/80 shadow-[0_0_40px_rgba(0,0,0,0.95)] select-none bg-black/50" />
+ <div class="w-full max-w-md bg-[#14191e]/95 border border-stone-700/90 rounded-xl px-3.5 py-2.5 text-center shadow-2xl space-y-2">
+ <div id="lightbox-title" class="font-serif-tc text-sm sm:text-base font-black text-amber-300"></div>
+ <div id="lightbox-desc" class="text-[11px] sm:text-xs text-stone-300 leading-relaxed"></div>
+ <div class="flex items-center justify-center gap-1.5 pt-0.5">
+ <button type="button" id="lb-tab-pending" onclick="openPortraitLightbox('pending')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer">初始</button>
+ <button type="button" id="lb-tab-success" onclick="openPortraitLightbox('success')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer">成功</button>
+ <button type="button" id="lb-tab-failed" onclick="openPortraitLightbox('failed')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer">失敗</button>
+ </div>
+ <div class="text-[10px] text-stone-500">點擊空白處或按 ESC 關閉</div>
  </div>
  </div>
  </div>
@@ -1852,14 +1937,14 @@ const NPC_GENERALS = [
  quote: '敵軍防備空虛，出擊直取敵營！',
  skills: [
  { name: '馬術', desc: '鎖定技，你計算與其他角色的距離-1。' },
- { name: '鐵騎', desc: '當你使用【殺】指定目標後，令其所有非鎖定技失效直到回合結束且不能用【閃】響應此【殺】；然後與其進行一次「謀弈」（直取敵營獲得其一張牌／擾陣疲敵摸兩張牌），未被識破則生效。' }
+ { name: '鐵騎', desc: '當你使用【殺】指定目標後，令其所有非鎖定技失效直到回合結束且不能用【閃】響應此【殺】；然後與其進行「謀弈」（你選直取敵營／擾陣疲敵，目標選拱衛中軍／出陣迎戰；選擇不同則謀弈成功：直取敵營獲得其一張牌、擾陣疲敵摸兩張牌；選擇相同則失敗無額外收益）。' }
  ]
  },
  {
  id: 'mou_lumeng', name: '謀呂蒙', faction: 'wu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#059669',
  quote: '白衣搖櫓，晝夜兼行！',
  skills: [
- { name: '克己', desc: '出牌階段每項各限一次（覺醒後改為二選一）：1.棄1張手牌獲得1點護甲；2.失去1點體力獲得2點護甲。你的手牌上限+X（X為護甲值）。非瀕死時無法使用【桃】。' },
+ { name: '克己', desc: '出牌階段每項各限一次（覺醒後改為二選一）：1.棄1張手牌獲得1點護甲；2.失去1點體力獲得2點護甲（護甲上限5）。你的手牌上限+X（X為護甲值）。非瀕死時無法使用【桃】。' },
  { name: '渡江', desc: '覺醒技，準備階段，若你的護甲值不小於3，你獲得技能【奪荊】。' },
  { name: '奪荊', desc: '（覺醒獲得）當你使用【殺】指定目標時，可失去1點護甲，令此【殺】無視防具、獲得其一張手牌且本階段出【殺】上限+1。' }
  ]
@@ -2026,7 +2111,7 @@ const NPC_GENERALS = [
  quote: '七進七出不足為奇，吾獨退雄師百萬！',
  skills: [
  { name: '卻敵', desc: '每回合限一次，當你使用【殺】或【決鬥】指定唯一目標後，可選一：1.獲得其1張手牌；2.棄置1張基本牌令此牌傷害+1；背水（兩項皆選）：減1點體力上限。' },
- { name: '仇決', desc: '鎖定技，當你殺死其他角色後，加1點體力上限、摸2張牌，且本回合【卻敵】次數上限+1。' },
+ { name: '仇決', desc: '鎖定技，當你殺死其他角色後，加1點體力上限（至多9）、摸2張牌，且本回合【卻敵】次數上限+1。' },
  { name: '椎鋒', desc: '魏勢力技，出牌階段限兩次，可失去1點體力視為對一名角色使用【決鬥】；若此決鬥對你造成傷害，防止之且本階段【椎鋒】失效。' },
  { name: '衝堅', desc: '吳勢力技，可將1張裝備牌當【酒】或無距離且無視防具的【殺】使用；此【殺】造成傷害後，獲得目標裝備區至多X張牌（X為傷害值）。' }
  ]
@@ -2089,29 +2174,47 @@ function initRoninIntroPortraits() {
  if (seatImg) seatImg.src = RONIN_PORTRAITS.pending;
 }
 
+function openPortraitLightbox(stateKey) {
+ const key = RONIN_PORTRAITS[stateKey] ? stateKey : 'pending';
+ const meta = RONIN_FORM_META[key] || RONIN_FORM_META.pending;
+ const src = RONIN_PORTRAITS[key];
+ const lb = document.getElementById('portrait-lightbox');
+ if (!lb) return;
+ const img = document.getElementById('lightbox-img');
+ if (img) {
+ img.src = src;
+ img.alt = `浪人・${meta.title}`;
+ img.className = `max-w-[94vw] max-h-[74dvh] w-auto h-auto object-contain rounded-xl border-2 ${meta.borderCls} shadow-[0_0_40px_rgba(0,0,0,0.95)] select-none bg-black/50`;
+ }
+ const titleEl = document.getElementById('lightbox-title');
+ if (titleEl) {
+ titleEl.textContent = `浪人・${meta.title}`;
+ titleEl.className = `font-serif-tc text-sm sm:text-base font-black ${meta.textCls}`;
+ }
+ const descEl = document.getElementById('lightbox-desc');
+ if (descEl) descEl.textContent = meta.desc;
+ ['pending', 'success', 'failed'].forEach(k => {
+ const btn = document.getElementById('lb-tab-' + k);
+ if (!btn) return;
+ const m = RONIN_FORM_META[k];
+ btn.className = k === key
+ ? `px-2.5 py-1 rounded-lg border ${m.borderCls} bg-amber-500/20 ${m.textCls} text-[11px] font-black transition cursor-pointer shadow`
+ : 'px-2.5 py-1 rounded-lg border border-stone-700 bg-black/45 text-stone-400 hover:text-stone-200 text-[11px] font-bold transition cursor-pointer';
+ });
+ lb.classList.remove('hidden');
+}
+
+function closePortraitLightbox() {
+ const lb = document.getElementById('portrait-lightbox');
+ if (lb) lb.classList.add('hidden');
+}
+
+document.addEventListener('keydown', (e) => {
+ if (e && e.key === 'Escape') closePortraitLightbox();
+});
+
 function previewRoninPortrait(stateKey) {
- const meta = RONIN_FORM_META[stateKey] || RONIN_FORM_META.pending;
- const src = RONIN_PORTRAITS[stateKey] || RONIN_PORTRAITS.pending;
- const m = document.getElementById('inspect-modal');
- if (!m) return;
- document.getElementById('insp-header').innerHTML = `
- <span class="px-1.5 py-0.5 rounded text-[10px] font-bold fac-qun">群</span>
- <span class="font-serif-tc font-bold text-base text-amber-200">浪人・${meta.title}</span>
- `;
- document.getElementById('insp-stats').innerHTML = `
- <span class="text-amber-300 font-bold">形態階段：${meta.badge}</span>
- <span>體力上限：<b>4</b></span>
- `;
- document.getElementById('insp-skills').innerHTML = `
- <div class="rounded-xl overflow-hidden border-2 ${meta.borderCls} bg-black/60 mx-auto max-w-[240px] shadow-xl">
- <img src="${src}" alt="${meta.title}" class="w-full h-auto object-cover object-top" />
- </div>
- <div class="bg-black/45 p-2.5 rounded-lg border border-stone-800 text-stone-200 leading-relaxed">
- <div class="font-bold ${meta.textCls} mb-1">${meta.title}</div>
- ${meta.desc}
- </div>
- `;
- m.classList.remove('hidden');
+ openPortraitLightbox(stateKey);
 }
 
 // --- Authentic 160-Card Deck (標準版 + EX + 軍爭篇) ---
@@ -2406,7 +2509,7 @@ function clearTableOverlays(clearLog = false) {
  if (fxAct) fxAct.innerHTML = '';
  const actionBar = document.getElementById('center-action-bar');
  if (actionBar) actionBar.classList.add('hidden');
- document.querySelectorAll('.flying-card, .flying-back, .float-text, .slash-fx, .skill-toast, .death-flash, #judge-popup').forEach(el => el.remove());
+ document.querySelectorAll('.flying-card, .flying-back, .float-text, .slash-fx, .skill-toast, .seat-skill-flash, .death-flash, #judge-popup').forEach(el => el.remove());
 
  const oldSkillRes = uiState.resolveSkillConfirm;
  uiState.mode = 'idle';
@@ -3142,7 +3245,7 @@ function bgStepOneTurn(gObj) {
  bgDraw(gObj, p, drop.length + (p.hand.length === 0 ? 1 : 0));
  }
  }
- if (gid === 'mou_lumeng' && p.hand.length >= 2 && p.armor < 4) {
+ if (gid === 'mou_lumeng' && p.hand.length >= 2 && p.armor < MAX_ARMOR_LIMIT) {
  bgDiscard(gObj, p, p.hand[0].uid); gainArmor(p, 1);
  }
  if (gid === 'mou_xiahoushi' && p.yanyuCount < 2) {
@@ -3394,7 +3497,7 @@ function returnHome() {
  renderStrategyGuide();
 }
 function closeAllModals() {
- ['prompt-modal', 'inspect-modal', 'log-drawer', 'gameover-modal', 'awaken-overlay', 'hand-swipe-tip', 'wugu-modal'].forEach(id => {
+ ['prompt-modal', 'inspect-modal', 'log-drawer', 'gameover-modal', 'awaken-overlay', 'hand-swipe-tip', 'wugu-modal', 'portrait-lightbox'].forEach(id => {
  const el = document.getElementById(id);
  if (el) el.classList.add('hidden');
  });
@@ -3682,8 +3785,36 @@ function spawnSlashFx(seatId) {
  setTimeout(() => el.remove(), 520);
 }
 
-function showSkillToast(generalName, skillName, quote = '') {
+function spawnSeatSkillFlash(seatId, skillName) {
+ if (!game || game.isOver || game.aborted || seatId === null || seatId === undefined || !skillName) return;
+ const key = String(seatId);
+ if (document.querySelectorAll) {
+ document.querySelectorAll('.seat-skill-flash').forEach(node => {
+ if (node && node.dataset && node.dataset.seatId === key && node.remove) node.remove();
+ });
+ }
+ const pos = getSeatCenter(seatId);
+ const el = document.createElement('div');
+ const label = String(skillName);
+ el.className = 'seat-skill-flash' + (label.length >= 4 ? ' seat-skill-flash-long' : '');
+ if (!el.dataset) el.dataset = {};
+ el.dataset.seatId = key;
+ el.dataset.skillName = label;
+ el.textContent = label;
+ el.style.left = pos.x + 'px';
+ el.style.top = pos.y + 'px';
+ document.body.appendChild(el);
+ setTimeout(() => { if (el.remove) el.remove(); }, 1800);
+}
+
+function showSkillToast(generalName, skillName, quote = '', seatIdOverride = null) {
  if (!game || game.isOver || game.aborted) return;
+ let seatId = (seatIdOverride !== null && seatIdOverride !== undefined) ? seatIdOverride : null;
+ if (seatId === null && Array.isArray(game.players)) {
+ const matched = game.players.find(pl => pl && (pl.name === generalName || (generalName === '浪人' && pl.isHuman)));
+ if (matched) seatId = matched.id;
+ }
+ if (seatId !== null) spawnSeatSkillFlash(seatId, skillName);
  const el = document.createElement('div');
  el.className = 'skill-toast';
  el.innerHTML = `
@@ -3846,8 +3977,8 @@ function gainArmor(player, amount) {
 
 function changeMaxHp(player, delta) {
  if (!player || !delta) return 0;
- const before = player.maxHp;
- player.maxHp = Math.max(1, Math.min(MAX_HP_LIMIT, player.maxHp + delta));
+ const before = Math.max(1, Math.min(MAX_HP_LIMIT, player.maxHp || 1));
+ player.maxHp = Math.max(1, Math.min(MAX_HP_LIMIT, before + delta));
  if (player.hp > player.maxHp) player.hp = player.maxHp;
  return player.maxHp - before;
 }
@@ -4169,31 +4300,58 @@ function judgeHold(ms = 2000) {
  return new Promise(r => setTimeout(r, ms));
 }
 
-async function showJudgePopup(label, jc, verdict, isHumanJudge = false) {
+async function showJudgePopup(label, jc, verdict, isHumanJudge = false, onReveal = null) {
  const old = document.getElementById('judge-popup');
  if (old) old.remove();
  const el = document.createElement('div');
  el.id = 'judge-popup';
+ const box = document.createElement('div');
+ box.className = 'jbox';
+ if (isHumanJudge) {
+ box.style.borderColor = '#fde047';
+ box.style.boxShadow = '0 0 38px rgba(250,204,21,0.85)';
+ }
+ const titleDiv = document.createElement('div');
+ titleDiv.style.cssText = `color:${isHumanJudge ? '#fef08a' : '#f5d97e'};font-size:15px;font-weight:900;`;
+ titleDiv.textContent = `⚖ ${isHumanJudge ? '你的判定・' : ''}${label}`;
+ const cardSlot = document.createElement('div');
+ cardSlot.className = 'jcard-slot';
+ cardSlot.innerHTML = '<div class="jwait-hint">判定揭曉中…</div>';
+ const verdictSlot = document.createElement('div');
+ verdictSlot.className = 'jverdict-slot';
+ verdictSlot.style.minHeight = '22px';
+ box.appendChild(titleDiv);
+ box.appendChild(cardSlot);
+ box.appendChild(verdictSlot);
+ el.appendChild(box);
+ document.body.appendChild(el);
+
+ await judgeHold(1500);
+ if ((game && game.aborted) || el.isConnected === false) {
+ if (el.remove) el.remove();
+ return;
+ }
+
+ if (typeof onReveal === 'function') onReveal();
+
+ if (jc) {
  const col = jc.color === 'red' ? '#dc2626' : '#111827';
  const isEff = !!(verdict && (verdict.effective !== undefined ? verdict.effective : verdict.good));
  const stampHtml = verdict
  ? `<div class="jmark-stamp ${isEff ? 'jmark-ok' : 'jmark-fail'}">${isEff ? '✓' : '✕'}</div>`
  : '';
- const boxStyle = isHumanJudge
- ? 'border-color:#fde047; box-shadow:0 0 38px rgba(250,204,21,0.85);'
- : '';
- el.innerHTML = `<div class="jbox" style="${boxStyle}">
- <div style="color:${isHumanJudge ? '#fef08a' : '#f5d97e'};font-size:15px;font-weight:900;">⚖ ${isHumanJudge ? '你的判定・' : ''}${label}</div>
- <div class="jcard" style="color:${col}">
+ cardSlot.innerHTML = `<div class="jcard jcard-reveal" style="color:${col}">
  <div class="card-center-symbol" style="font-size:44px;">${getCardVisualMeta(jc).icon}</div>
  <div style="font-size:21px;text-align:left;line-height:1;position:relative;z-index:2;">${jc.suit}${jc.rank}</div>
  <div class="card-name-front ${getCardVisualMeta(jc).nameCls}" style="font-size:${getCardDisplayName(jc).length >= 7 ? '16px' : '20px'};text-align:center;line-height:1.15;">${getCardDisplayName(jc)}</div>
  <div style="font-size:21px;text-align:right;line-height:1;position:relative;z-index:2;">${jc.suit}</div>
  ${stampHtml}
- </div>
- ${verdict ? `<div style="font-size:15px;font-weight:900;color:${isEff ? '#34d399' : '#f87171'};">${isEff ? '✓ ' : '✕ '}${verdict.text}</div>` : ''}
  </div>`;
- document.body.appendChild(el);
+ verdictSlot.innerHTML = verdict
+ ? `<div style="font-size:15px;font-weight:900;color:${isEff ? '#34d399' : '#f87171'};">${isEff ? '✓ ' : '✕ '}${verdict.text}</div>`
+ : '';
+ }
+
  await judgeHold(2000);
  if (el.remove) el.remove();
 }
@@ -4212,9 +4370,11 @@ async function drawJudgeCard(label, verdictFn, isHumanJudge = false, owner = nul
  delete jc.fuji;
  const isTiandu = !!(owner && owner.alive && getSkillGenId(owner) === 'xi_zhicai' && !owner.tieqiSealed);
  if (!isTiandu) toDiscard(jc);
+ const verdict = verdictFn ? verdictFn(jc) : null;
+ await showJudgePopup(label, jc, verdict, isHumanJudge, () => {
  addCenterTableCard(jc, label);
  addLog(`${label}判定牌：【${jc.suit}${jc.rank} ${getCardDisplayName(jc)}】`);
- await showJudgePopup(label, jc, verdictFn ? verdictFn(jc) : null, isHumanJudge);
+ });
  if (isTiandu && owner.alive && !game.isOver) {
  owner.hand.push(jc);
  animateDrawCards(owner.id, 1);
@@ -6351,11 +6511,11 @@ async function resolveDying(target, killer) {
  addLog('✨ 勢魏延擊殺角色，【忠傲】使命成功！【狂骨】獲得「背水」棄牌多刀！', true);
  }
  if (getSkillGenId(killer) === 'wen_yang' && !killer.tieqiSealed) {
- changeMaxHp(killer, 1);
+ const gainedHp = changeMaxHp(killer, 1);
  drawCards(killer, 2, false, true);
  killer.quediLimit = (killer.quediLimit || 1) + 1;
  showSkillToast(killer.name, '仇決', '血仇未泯，再斬一將！');
- addLog(`文鴦觸發【仇決】，體力上限+1、摸2牌，且本回合【卻敵】上限+1！`, true);
+ addLog(`文鴦觸發【仇決】，${gainedHp > 0 ? '體力上限+1、' : '（體力上限已達9）'}摸2牌，且本回合【卻敵】上限+1！`, true);
  }
  if (game.mode === 'jun8' && target.role === 'rebel') {
  drawCards(killer, 3, false, true);
@@ -6488,14 +6648,14 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  target.tieqiSealed = true;
  showSkillToast(user.name, '鐵騎', user.general.quote);
  const targetCards = getAllCards(target, false);
- // 高智商謀馬超與NPC對策判斷
+ // 高智商謀馬超與NPC對策判斷：1=直取敵營 vs 拱衛中軍，2=擾陣疲敵 vs 出陣迎戰
  const wantSteal = targetCards.length > 0 && (!!target.equips.armor || !!target.equips.weapon || target.hand.length <= 2 || Math.random() < 0.52);
  const atk = wantSteal ? 1 : 2;
  let def = 2;
  if (target.isHuman) {
- def = await showPrompt('【鐵騎】謀弈對策', `${user.name} 發動【鐵騎】！猜中其攻勢可阻止額外收益：`, [
- { label: '防備「直取敵營」（守住1張牌）', value: 1, style: 'gold' },
- { label: '防備「擾陣疲敵」（阻止摸2張牌）', value: 2, style: 'dark' }
+ def = await showPrompt('【鐵騎】謀弈選擇', `${user.name} 發動【鐵騎】進行「謀弈」，請選擇應對策略：`, [
+ { label: '拱衛中軍（防備「直取敵營」）', value: 1, style: 'gold' },
+ { label: '出陣迎戰（防備「擾陣疲敵」）', value: 2, style: 'dark' }
  ], { keepOpen: true });
  if (game.aborted) return 0;
  } else {
@@ -6504,39 +6664,44 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  else def = Math.random() < 0.45 ? 1 : 2;
  }
  const targetLabel = target.isHuman ? '你' : target.name;
+ const mouyiWon = (atk !== def);
  let resultSummary = '';
- let resultSuccess = false;
- if (atk === def) {
- resultSuccess = true;
- resultSummary = `✨ 謀弈識破！${targetLabel}成功防住${user.name}的後招！`;
- addLog(`⚔️【鐵騎】謀弈識破！${target.name} 成功防住謀馬超的後招！`, true);
- } else if (atk === 1 && getAllCards(target, false).length > 0) {
+ if (!mouyiWon) {
+ resultSummary = '無額外收益（【殺】依然必中且封非鎖定技）';
+ addLog(`⚔️【鐵騎】謀弈失敗（相同）！${target.name} 成功防住謀馬超，無額外收益。`, true);
+ } else if (atk === 1) {
+ if (getAllCards(target, false).length > 0) {
  const pickStrip = pickSmartCardToStrip(user, target, true);
  const wasHand = pickStrip ? target.hand.some(c => c.uid === pickStrip.uid) : true;
  const stolen = pickStrip ? removeCardFromPlayer(target, pickStrip.uid, true) : null;
  if (stolen) user.hand.push(stolen);
  if (stolen && (target.isHuman || !wasHand)) {
- resultSummary = `⚠ 未能識破！${user.name}「直取敵營」得手，奪走${targetLabel}的【${getCardDisplayName(stolen)}】！`;
+ resultSummary = `${user.name}獲得${targetLabel}的【${getCardDisplayName(stolen)}】！`;
  } else {
- resultSummary = `⚠ 未能識破！${user.name}「直取敵營」得手，奪走${targetLabel} 1 張牌！`;
+ resultSummary = `${user.name}獲得${targetLabel}一張牌（手牌或裝備）！`;
  }
- addLog(`謀馬超【鐵騎】謀弈「直取敵營」成功，獲得 ${target.name} 1張牌！`, true);
+ addLog(`謀馬超【鐵騎】謀弈成功（不同）！直取敵營獲得 ${target.name} 一張牌！`, true);
+ } else {
+ resultSummary = `${user.name}「直取敵營」成功，但${targetLabel}無牌可獲得。`;
+ addLog(`謀馬超【鐵騎】謀弈成功（不同），直取敵營但 ${target.name} 無牌可獲得。`, true);
+ }
  } else {
  drawCards(user, 2, false, true);
- resultSummary = `⚠ 未能識破！${user.name}「擾陣疲敵」得手，摸了 2 張牌！`;
- addLog(`謀馬超【鐵騎】謀弈「擾陣疲敵」成功，摸2張牌！`, true);
+ resultSummary = `${user.name}摸兩張牌！`;
+ addLog(`謀馬超【鐵騎】謀弈成功（不同）！擾陣疲敵摸兩張牌！`, true);
  }
- const atkTxt = atk === 1 ? '直取敵營（獲得1張牌）' : '擾陣疲敵（摸2張牌）';
- const defTxt = def === 1 ? '防備「直取敵營」' : '防備「擾陣疲敵」';
- const defOwner = target.isHuman ? '你的對策' : `${target.name} 的對策`;
- const holdMs = Math.max(450, Math.round(1350 * (SPEEDS[appConfig.speedIdx].factor / 2)));
+ const atkTxt = atk === 1 ? '直取敵營' : '擾陣疲敵';
+ const defTxt = def === 1 ? '拱衛中軍' : '出陣迎戰';
+ const defOwner = target.isHuman ? '你的選擇' : `${target.name} 選擇`;
+ const holdMs = 2000;
  renderAll();
  await showPromptResult(
  `【鐵騎】謀弈結果（${user.name} vs ${target.name}）`,
  `<div class="space-y-2 text-left bg-black/40 rounded-xl p-2.5 border border-stone-700/80">
  <div class="flex justify-between gap-2"><span class="text-stone-400">${user.name} 選擇</span><span class="text-amber-300 font-bold">${atkTxt}</span></div>
  <div class="flex justify-between gap-2"><span class="text-stone-400">${defOwner}</span><span class="text-sky-300 font-bold">${defTxt}</span></div>
- <div class="pt-1.5 border-t border-stone-700/80 text-center font-bold ${resultSuccess ? 'text-emerald-400' : 'text-red-400'}">${resultSummary}</div>
+ <div class="flex justify-between gap-2"><span class="text-stone-400">謀弈結果</span><span class="font-bold ${mouyiWon ? 'text-emerald-400' : 'text-red-400'}">${mouyiWon ? '不同・謀弈成功' : '相同・謀弈失敗'}</span></div>
+ <div class="pt-1.5 border-t border-stone-700/80 text-center font-bold ${mouyiWon ? 'text-emerald-300' : 'text-stone-300'}">${resultSummary}</div>
  </div>`,
  holdMs
  );
@@ -8425,24 +8590,26 @@ async function aiUseGeneralSkills(p) {
  }
  } else if (gid === 'mou_lumeng') {
  if (!p.dujiangAwakened) {
- if (p.hand.length >= 2 && p.armor < 5) {
+ if (p.hand.length >= 2 && p.armor < MAX_ARMOR_LIMIT) {
  p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  discardCard(p, p.hand[0].uid);
  gainArmor(p, 1);
  showSkillToast(p.name, '克己', '事事克己，步步虛心！');
  addLog('謀呂蒙【克己】棄1牌獲1甲');
  }
- if (p.hp >= 3 && p.armor < 3) {
+ if (p.hp >= 3 && p.armor <= MAX_ARMOR_LIMIT - 2) {
  await loseHp(p, 1);
  if (p.alive) {
  gainArmor(p, 2);
+ showSkillToast(p.name, '克己', '事事克己，步步虛心！');
  addLog('謀呂蒙【克己】失1血獲2甲！', true);
  }
  }
- } else if (p.hand.length >= 3 && p.armor < 3) {
+ } else if (p.hand.length >= 3 && p.armor < MAX_ARMOR_LIMIT) {
  p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  discardCard(p, p.hand[0].uid);
  gainArmor(p, 1);
+ showSkillToast(p.name, '克己', '事事克己，步步虛心！');
  addLog('謀呂蒙【克己】棄1牌獲1甲');
  }
  renderAll(); await delay(240);
@@ -8780,9 +8947,9 @@ function showCardPickerModal(title, desc, sections) {
  for (const item of sec.items) {
  const el = document.createElement('div');
  if (item.faceDown) {
- el.className = 'w-[62px] h-[88px] rounded-lg bg-gradient-to-br from-[#3b2618] to-[#1a1009] border-2 border-amber-500/70 shadow-lg p-1.5 flex items-center justify-center cursor-pointer hover:-translate-y-1.5 hover:border-amber-300 transition';
+ el.className = 'sgs-card sgs-card-back hover:-translate-y-1.5 hover:border-amber-300';
  el.innerHTML = `
- <div class="w-full h-full rounded border border-amber-500/40 flex flex-col items-center justify-center gap-1.5">
+ <div class="w-full h-full rounded border border-amber-500/40 flex flex-col items-center justify-center gap-1.5 pointer-events-none">
  <div class="w-4 h-4 rotate-45 border border-amber-400/60 bg-amber-500/15"></div>
  <span class="text-[9px] text-amber-200/75">手牌 ${item.index}</span>
  </div>
@@ -8894,10 +9061,11 @@ function inspectPlayer(id) {
  ].map(f => {
  const isCur = (curSt === f.key);
  return `
- <div class="rounded-lg overflow-hidden border ${isCur ? 'border-2 ' + f.border + ' ring-2 ring-amber-300/60' : 'border-stone-700 opacity-75'} bg-black/55 flex flex-col">
+ <div onclick="openPortraitLightbox('${f.key}')" class="rounded-lg overflow-hidden border ${isCur ? 'border-2 ' + f.border + ' ring-2 ring-amber-300/60' : 'border-stone-700 opacity-80 hover:opacity-100'} bg-black/55 flex flex-col cursor-pointer hover:brightness-110 transition">
  <div class="relative aspect-[3/4] w-full overflow-hidden bg-stone-900">
  <img src="${RONIN_PORTRAITS[f.key]}" alt="${f.label}" class="w-full h-full object-cover object-top" />
  ${isCur ? '<span class="absolute top-1 right-1 px-1 py-0.2 rounded bg-amber-400 text-black text-[8px] font-black shadow">當前</span>' : ''}
+ <span class="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/70 text-[8px] text-amber-200/90">🔍</span>
  </div>
  <div class="py-1 px-1 text-center text-[9.5px] font-bold ${f.titleCol}">${f.label}</div>
  </div>

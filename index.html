@@ -2620,6 +2620,7 @@ const VOICE_MUTE_KEY = 'sgs_voice_muted_v1';
 let voiceMuted = safeStorageGet(VOICE_MUTE_KEY) === '1';
 let cachedSpeechVoices = [];
 let cardVoiceAudioCtx = null;
+let weaponEquipSfxBuffer = null;
 const cardVoiceBufferCache = new Map();
 const cardVoiceDecodePending = new Map();
 let cardVoicePreloadStarted = false;
@@ -2720,7 +2721,10 @@ function unlockCardVoiceAudio() {
  s.start(0);
  }
  } catch (e) {}
- if (!voiceMuted) preloadAllCardVoiceBuffers();
+ if (!voiceMuted) {
+ preloadAllCardVoiceBuffers();
+ if (ctx) buildWeaponEquipSfxBuffer(ctx);
+ }
 }
 
 function unlockSpeechSynthesis() {
@@ -2920,6 +2924,120 @@ function speakCardVoice(casterOrId, card) {
  return;
  }
  speakCardVoiceFallback(gender, text);
+}
+
+function buildWeaponEquipSfxBuffer(ctx) {
+ if (weaponEquipSfxBuffer) return weaponEquipSfxBuffer;
+ if (!ctx || typeof ctx.createBuffer !== 'function') return null;
+ try {
+ const sr = ctx.sampleRate || 44100;
+ const dur = 0.26;
+ const len = Math.max(1, Math.round(sr * dur));
+ const buf = ctx.createBuffer(1, len, sr);
+ if (!buf) return null;
+ buf._sfxType = 'weapon_equip';
+ if (typeof buf.getChannelData !== 'function') {
+ weaponEquipSfxBuffer = buf;
+ return buf;
+ }
+ const ch = buf.getChannelData(0);
+ // Helper to compute 2-pole BPF coefficients
+ const makeBpf = (fc, Q) => {
+ const w0 = 2 * Math.PI * Math.min(fc, sr * 0.45) / sr;
+ const alpha = Math.sin(w0) / (2 * Q);
+ const a0 = 1 + alpha;
+ return {
+ b0: alpha / a0,
+ b1: 0,
+ b2: -alpha / a0,
+ a1: (-2 * Math.cos(w0)) / a0,
+ a2: (1 - alpha) / a0,
+ x1: 0, x2: 0, y1: 0, y2: 0
+ };
+ };
+ const stepBpf = (f, x) => {
+ const y = f.b0 * x + f.b1 * f.x1 + f.b2 * f.x2 - f.a1 * f.y1 - f.a2 * f.y2;
+ f.x2 = f.x1; f.x1 = x;
+ f.y2 = f.y1; f.y1 = y;
+ return y;
+ };
+ const bp1 = makeBpf(2200, 2.4); // 喀 (sharp latch click)
+ const bp2 = makeBpf(4900, 1.6); // 嚓 (crisp blade/steel snap)
+ let seed = 0x5A17C931;
+ const rand = () => {
+ seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+ return (seed / 0xffffffff) * 2 - 1;
+ };
+ let peak = 0;
+ for (let i = 0; i < len; i++) {
+ const t = i / sr;
+ const n = rand();
+ const f1 = stepBpf(bp1, n);
+ const f2 = stepBpf(bp2, n);
+ let s = 0;
+ // Stage 1: "喀" (0.000s - 0.052s) crisp mechanical latch transient + sub-clack
+ if (t < 0.052) {
+ const env1 = Math.exp(-t / 0.010);
+ const clickTone = Math.sin(2 * Math.PI * (1250 * Math.exp(-t * 42) + 340) * t) * Math.exp(-t / 0.0075);
+ s += (f1 * 1.45 + clickTone * 0.55) * env1;
+ }
+ // Stage 2: "嚓" (0.054s - 0.255s) crisp steel scrape + metallic ring lock
+ if (t >= 0.054) {
+ const t2 = t - 0.054;
+ const rise2 = 1 - Math.exp(-t2 / 0.0035);
+ const env2 = rise2 * Math.exp(-t2 / 0.044);
+ const ring = (Math.sin(2 * Math.PI * 2860 * t2) * 0.22 +
+ Math.sin(2 * Math.PI * 4210 * t2) * 0.16 +
+ Math.sin(2 * Math.PI * 5940 * t2) * 0.10) * rise2 * Math.exp(-t2 / 0.052);
+ s += f2 * 1.55 * env2 + ring;
+ }
+ // Anti-click tiny fade-in/out
+ if (t < 0.0008) s *= (t / 0.0008);
+ if (t > dur - 0.015) s *= Math.max(0, (dur - t) / 0.015);
+ ch[i] = Math.tanh(s);
+ const ab = Math.abs(ch[i]);
+ if (ab > peak) peak = ab;
+ }
+ if (peak > 1e-4) {
+ const gainNorm = 0.88 / peak;
+ for (let i = 0; i < len; i++) ch[i] *= gainNorm;
+ }
+ weaponEquipSfxBuffer = buf;
+ return buf;
+ } catch (e) {
+ return null;
+ }
+}
+
+function playWeaponEquipSfx() {
+ if (voiceMuted || !game || game.aborted || game.isOver || game.bgRunning) return false;
+ const ctx = ensureCardVoiceAudioCtx();
+ if (!ctx) return false;
+ try {
+ if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+ ctx.resume().catch(() => {});
+ }
+ const buf = buildWeaponEquipSfxBuffer(ctx);
+ if (!buf) return false;
+ const src = ctx.createBufferSource();
+ src.buffer = buf;
+ const gain = ctx.createGain();
+ const now = typeof ctx.currentTime === 'number' ? ctx.currentTime : 0;
+ if (gain.gain) {
+ if (typeof gain.gain.setValueAtTime === 'function') gain.gain.setValueAtTime(0.92, now);
+ else gain.gain.value = 0.92;
+ }
+ src.connect(gain);
+ gain.connect(ctx.destination);
+ src.onended = () => {
+ try { src.disconnect(); } catch (e) {}
+ try { gain.disconnect(); } catch (e) {}
+ };
+ src.start(0);
+ return true;
+ } catch (e) {
+ return false;
+ }
 }
 
 const activeBgGames = [];
@@ -3630,14 +3748,129 @@ function setCenterStatus(text) {
  el.classList.remove('hidden');
 }
 
+function detectPlayerCardZone(player, cardUid) {
+ if (!player || cardUid === null || cardUid === undefined) return null;
+ if (Array.isArray(player.hand) && player.hand.some(c => c.uid === cardUid)) return 'hand';
+ if (player.equips) {
+ for (const slot of ['weapon', 'armor', 'plus1', 'minus1']) {
+ if (player.equips[slot] && player.equips[slot].uid === cardUid) return 'equip';
+ }
+ }
+ if (Array.isArray(player.judges) && player.judges.some(c => c.uid === cardUid)) return 'judge';
+ return null;
+}
+
+function getHumanZoneCoords(zone, card = null) {
+ const centerOf = (el) => {
+ if (!el || typeof el.getBoundingClientRect !== 'function') return null;
+ const r = el.getBoundingClientRect();
+ if (!r || r.width <= 0 || r.height <= 0) return null;
+ return { x: r.left + r.width / 2, y: r.top + r.height / 2, rect: r };
+ };
+ if (zone === 'hand') {
+ const handWrap = document.getElementById('p-hand');
+ const wrapBox = centerOf(handWrap);
+ if (card && card.uid !== undefined && handWrap && typeof handWrap.querySelector === 'function') {
+ const cEl = handWrap.querySelector(`.sgs-card[data-uid="${card.uid}"]`);
+ const cb = centerOf(cEl);
+ if (cb) {
+ if (!wrapBox || (cb.x >= wrapBox.rect.left - 8 && cb.x <= wrapBox.rect.right + 8)) {
+ return { x: cb.x, y: cb.y };
+ }
+ }
+ }
+ if (wrapBox) return { x: wrapBox.x, y: wrapBox.y };
+ } else if (zone === 'equip') {
+ const eqWrap = document.getElementById('p-eq-mini');
+ if (card && card.subType && eqWrap && typeof eqWrap.querySelector === 'function') {
+ const sEl = eqWrap.querySelector(`[data-equip-slot="${card.subType}"]`);
+ const sb = centerOf(sEl);
+ if (sb) return { x: sb.x, y: sb.y };
+ }
+ const eb = centerOf(eqWrap);
+ if (eb) return { x: eb.x, y: eb.y };
+ } else if (zone === 'judge') {
+ const jWrap = document.getElementById('p-judge-outside');
+ if (card && card.uid !== undefined && jWrap && typeof jWrap.querySelector === 'function') {
+ const jEl = jWrap.querySelector(`[data-judge-uid="${card.uid}"]`);
+ const jb = centerOf(jEl);
+ if (jb) return { x: jb.x, y: jb.y };
+ }
+ const jwb = centerOf(jWrap);
+ if (jwb) return { x: jwb.x, y: jwb.y };
+ }
+ return getSeatCenter(0);
+}
+
+async function animateHumanCardMove(zone, card, dest, opts = {}) {
+ if (!card || !game || game.aborted || game.bgRunning) return;
+ const s = SPEEDS[appConfig.speedIdx] || SPEEDS[1];
+ const start = (opts && opts.fromCoords) ? { ...opts.fromCoords } : getHumanZoneCoords(zone, card);
+ const isDiscardDest = (dest === 'discard' || dest === 'center' || dest === null || dest === undefined);
+ const baseEnd = (opts && opts.toCoords) ? { ...opts.toCoords } : (isDiscardDest ? getCenterZoneCoords() : getSeatCenter(dest));
+ const end = { ...baseEnd };
+ const staggerIdx = (opts && opts.staggerIdx) ? Math.max(0, opts.staggerIdx) : 0;
+ if (staggerIdx > 0) {
+ end.x += (Math.min(4, staggerIdx) * 10 - 10);
+ }
+ const waitMs = staggerIdx > 0 ? Math.round(staggerIdx * 85 * s.factor) : 0;
+ if (waitMs > 0) {
+ await new Promise(r => setTimeout(r, waitMs));
+ if (!game || game.aborted || game.bgRunning) return;
+ }
+
+ const flyMs = Math.round(440 * s.factor);
+ const el = document.createElement('div');
+ el.className = 'flying-card';
+ if (!el.dataset) el.dataset = {};
+ el.dataset.humanMove = '1';
+ el.dataset.fromZone = zone || 'hand';
+ el.dataset.dest = isDiscardDest ? 'discard' : String(dest);
+ el.dataset.cardUid = String(card.uid || '');
+ el.dataset.startX = String(Math.round(start.x));
+ el.dataset.startY = String(Math.round(start.y));
+ el.dataset.endX = String(Math.round(end.x));
+ el.dataset.endY = String(Math.round(end.y));
+
+ const sc = card.color === 'red' ? 'text-red-600' : (card.color === 'none' ? 'text-amber-700' : 'text-stone-900');
+ const badge = card.suit ? `${card.suit}${card.rank}` : '虛擬';
+ const vm = getCardVisualMeta(card);
+ const tagText = (opts && opts.moveLabel) || (isDiscardDest ? '棄置' : '移動');
+ const dispName = getCardDisplayName(card);
+ el.innerHTML = `
+ <div class="card-center-symbol" style="font-size:22px;">${vm.icon}</div>
+ <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${badge}</div>
+ <div class="font-serif-tc font-black text-center ${dispName.length >= 7 ? 'text-[10.5px]' : 'text-[12px]'} leading-tight my-auto card-name-front ${vm.nameCls}">${dispName}</div>
+ <div class="text-[8px] text-center bg-stone-900/90 text-amber-200 rounded px-0.5 truncate relative z-[2]">${tagText}</div>
+ `;
+ el.style.transitionDuration = flyMs + 'ms';
+ el.style.left = start.x + 'px';
+ el.style.top = start.y + 'px';
+ el.style.transform = 'translate(-50%, -50%) scale(1)';
+ document.body.appendChild(el);
+
+ if (el.getBoundingClientRect) el.getBoundingClientRect();
+ el.style.left = end.x + 'px';
+ el.style.top = end.y + 'px';
+ el.style.transform = isDiscardDest ? 'translate(-50%, -50%) scale(0.96)' : 'translate(-50%, -50%) scale(0.72)';
+
+ await delay(440);
+ el.style.opacity = '0';
+ if (isDiscardDest && (!opts || opts.addToCenter !== false)) {
+ addCenterTableCard(card, (opts && opts.centerLabel) || tagText);
+ }
+ setTimeout(() => { if (el.remove) el.remove(); }, Math.round(220 * s.factor));
+}
+
 async function animateCardFly(fromId, toIdOrCenter, card, casterName = '', faceDown = false, opts = {}) {
  if (toIdOrCenter === 'center' && casterName && !faceDown && (!opts || !opts.silentVoice) && card && card.type !== 'equip') {
  speakCardVoice(fromId, card);
  }
  const s = SPEEDS[appConfig.speedIdx];
  const flyMs = Math.round(350 * s.factor);
- const start = getSeatCenter(fromId);
- const end = (toIdOrCenter === 'center') ? getCenterZoneCoords() : getSeatCenter(toIdOrCenter);
+ const start = (opts && opts.fromCoords) ? opts.fromCoords : getSeatCenter(fromId);
+ const isCenter = (toIdOrCenter === 'center' || toIdOrCenter === 'discard');
+ const end = (opts && opts.toCoords) ? opts.toCoords : (isCenter ? getCenterZoneCoords() : getSeatCenter(toIdOrCenter));
 
  const el = document.createElement('div');
  if (faceDown) {
@@ -3672,7 +3905,7 @@ async function animateCardFly(fromId, toIdOrCenter, card, casterName = '', faceD
 
  await delay(350);
  el.style.opacity = '0';
- if (toIdOrCenter === 'center' && casterName) {
+ if (isCenter && casterName) {
  addCenterTableCard(card, casterName);
  }
  setTimeout(() => el.remove(), Math.round(220 * s.factor));
@@ -4387,31 +4620,50 @@ async function drawJudgeCard(label, verdictFn, isHumanJudge = false, owner = nul
  return jc;
 }
 
-function discardCard(player, cardUid, stripFuji = true) {
+function discardCard(player, cardUid, stripFuji = true, opts = {}) {
+ const triggerAnim = (zone, c, fromCoords) => {
+ if (fromCoords) {
+ animateHumanCardMove(zone, c, 'discard', {
+ fromCoords,
+ moveLabel: (opts && opts.moveLabel) || '棄置',
+ centerLabel: (opts && opts.centerLabel) || (opts && opts.moveLabel) || '棄置',
+ staggerIdx: (opts && opts.staggerIdx) || 0,
+ addToCenter: !(opts && opts.noCenter)
+ });
+ }
+ };
  const idx = player.hand.findIndex(c => c.uid === cardUid);
  if (idx !== -1) {
+ const cRef = player.hand[idx];
+ const fromCoords = (player.isHuman && !(opts && opts.silentAnim)) ? getHumanZoneCoords('hand', cRef) : null;
  const [c] = player.hand.splice(idx, 1);
  if (stripFuji) delete c.fuji;
  markCardLost(player, 1, c, false);
  toDiscard(c);
+ triggerAnim('hand', c, fromCoords);
  return c;
  }
  for (const slot of ['weapon', 'armor', 'plus1', 'minus1']) {
  if (player.equips[slot] && player.equips[slot].uid === cardUid) {
  const c = player.equips[slot];
+ const fromCoords = (player.isHuman && !(opts && opts.silentAnim)) ? getHumanZoneCoords('equip', c) : null;
  player.equips[slot] = null;
  if (stripFuji) delete c.fuji;
  markCardLost(player, 1, c, false);
  checkLostWhiteSilverLion(player, c);
  toDiscard(c);
+ triggerAnim('equip', c, fromCoords);
  return c;
  }
  }
  const jIdx = player.judges.findIndex(c => c.uid === cardUid);
  if (jIdx !== -1) {
+ const cRef = player.judges[jIdx];
+ const fromCoords = (player.isHuman && !(opts && opts.silentAnim)) ? getHumanZoneCoords('judge', cRef) : null;
  const [c] = player.judges.splice(jIdx, 1);
  if (stripFuji) delete c.fuji;
  toDiscard(c);
+ triggerAnim('judge', c, fromCoords);
  return c;
  }
  return null;
@@ -4638,9 +4890,12 @@ async function tryWenYangQuedi(user, target) {
  }
  if ((choice === 'steal' || choice === 'beishui') && target.hand.length > 0) {
  const rIdx = Math.floor(Math.random() * target.hand.length);
- const stolen = removeCardFromPlayer(target, target.hand[rIdx].uid, true);
+ const qdCard = target.hand[rIdx];
+ const qdCoords = target.isHuman ? getHumanZoneCoords('hand', qdCard) : null;
+ const stolen = removeCardFromPlayer(target, qdCard.uid, true);
  if (stolen) {
  user.hand.push(stolen);
+ if (target.isHuman) animateHumanCardMove('hand', stolen, user.id, { fromCoords: qdCoords, moveLabel: '被奪' });
  addLog(`文鴦【卻敵】獲得了 ${target.name} 1張手牌！`, true);
  }
  }
@@ -4894,6 +5149,7 @@ async function checkWuxie(scrollName, target, isBeneficial = false, source = nul
  confirmLabel: '打出【無懈可擊】',
  cancelLabel: '取消',
  allowIgnoreRound: !!aoeCtx,
+ skipDiscardAnim: true,
  filterFn: c => c.name === '無懈可擊'
  });
  if (game.aborted) return negated;
@@ -5146,7 +5402,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  recordPublicAction(p, e1, 'disrupt');
  for (let k = 0; k < 2; k++) {
  const pool = getAllCards(e1, false);
- if (pool.length > 0) discardCard(e1, pool[0].uid);
+ if (pool.length > 0) discardCard(e1, pool[0].uid, true, { moveLabel: '被棄', staggerIdx: k });
  }
  addLog(`勢夏侯尚【探鋒】棄置 ${e1.name} 至多2張牌！`, true);
  if (e1.hand.length <= p.hand.length) {
@@ -5199,7 +5455,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  dropJudge = p.judges.find(j => j.uid === chosenUid) || p.judges[0];
  }
  if (dropJudge) {
- discardCard(p, dropJudge.uid);
+ discardCard(p, dropJudge.uid, true, { moveLabel: '飛揚棄' });
  showSkillToast(p.name, '飛揚', '飛揚跋扈，誰敢阻我！');
  addLog(`${p.name} 發動【飛揚】，棄置【${getCardDisplayName(picked[0])}】、【${getCardDisplayName(picked[1])}】，棄置判定區【${dropJudge.name}】！`, true);
  renderAll();
@@ -5234,6 +5490,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  if (!p.alive || game.isOver || game.aborted) break;
  const curIdx = p.judges.findIndex(x => x.uid === jCard.uid);
  if (curIdx === -1) continue;
+ const jCoords = p.isHuman ? getHumanZoneCoords('judge', jCard) : null;
  p.judges.splice(curIdx, 1);
  renderAll();
 
@@ -5254,6 +5511,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  addLog(`${p.name}【樂不思蜀】被【無懈可擊】抵消！`);
  }
  toDiscard(jCard);
+ if (p.isHuman) animateHumanCardMove('judge', jCard, 'discard', { fromCoords: jCoords, moveLabel: '判定棄' });
  } else if (jCard.name === '兵糧寸斷') {
  if (!negated) {
  const jc = await drawJudgeCard(`${p.name}【兵糧寸斷】`, j => j.suit !== '♣' ? {effective:true,text:'非梅花・【兵糧寸斷】生效（跳過摸牌階段）'} : {effective:false,text:'♣ 梅花・天過（兵糧寸斷無效）'}, p.isHuman, p);
@@ -5270,6 +5528,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  addLog(`${p.name}【兵糧寸斷】被【無懈可擊】抵消！`);
  }
  toDiscard(jCard);
+ if (p.isHuman) animateHumanCardMove('judge', jCard, 'discard', { fromCoords: jCoords, moveLabel: '判定棄' });
  } else if (jCard.name === '閃電') {
  let struck = false;
  if (!negated) {
@@ -5279,6 +5538,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  addLog(`⚡ ${p.name}【閃電】判定 ${jc.suit}${jc.rank} 劈中，受到3點雷電傷害！`, true);
  setCenterStatus(`⚡ ${p.name} 閃電劈中！`);
  toDiscard(jCard);
+ if (p.isHuman) animateHumanCardMove('judge', jCard, 'discard', { fromCoords: jCoords, moveLabel: '判定棄' });
  await dealDamage(null, p, 3, jCard, 'thunder');
  } else {
  addLog(`${p.name}【閃電】判定安全通過！`);
@@ -5293,14 +5553,19 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  const nxt = game.players[(p.id + off) % game.players.length];
  if (nxt.alive && !hasJudge(nxt, '閃電') && !isBlockedByWeimu(nxt, jCard)) {
  nxt.judges.push(jCard);
+ if (p.isHuman) await animateHumanCardMove('judge', jCard, nxt.id, { fromCoords: jCoords, moveLabel: '移動' });
  addLog(`⚡【閃電】移動至 ${nxt.name} 的判定區`);
  moved = true; break;
  }
  }
- if (!moved) toDiscard(jCard);
+ if (!moved) {
+ toDiscard(jCard);
+ if (p.isHuman) animateHumanCardMove('judge', jCard, 'discard', { fromCoords: jCoords, moveLabel: '判定棄' });
+ }
  }
  } else {
  toDiscard(jCard);
+ if (p.isHuman) animateHumanCardMove('judge', jCard, 'discard', { fromCoords: jCoords, moveLabel: '判定棄' });
  }
  renderAll();
  await delay(300);
@@ -5582,15 +5847,16 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  const bestHand = [...jyTarget.hand].sort((a, b) => cardKeepScore(b, jyTarget) - cardKeepScore(a, jyTarget))[0];
  keepHandUid = bestHand ? bestHand.uid : null;
  }
+ let jyDropIdx = 0;
  if (keepHandUid !== null) {
  const toDrop = jyTarget.hand.filter(c => c.uid !== keepHandUid).map(c => c.uid);
- for (const uid of toDrop) discardCard(jyTarget, uid);
+ for (const uid of toDrop) discardCard(jyTarget, uid, true, { moveLabel: '被棄', staggerIdx: jyDropIdx++ });
  }
  const curEqs = ['armor', 'weapon', 'plus1', 'minus1'].map(k => jyTarget.equips[k]).filter(Boolean);
  if (curEqs.length > 1) {
  const keepEq = curEqs.find(e => e.subType === 'armor') || curEqs[0];
  for (const eq of curEqs) {
- if (eq.uid !== keepEq.uid) discardCard(jyTarget, eq.uid);
+ if (eq.uid !== keepEq.uid) discardCard(jyTarget, eq.uid, true, { moveLabel: '被棄', staggerIdx: jyDropIdx++ });
  }
  }
  addLog(`${jyTarget.name} 選擇保留1手牌1裝備並棄置其餘牌！`, true);
@@ -6152,7 +6418,7 @@ async function dealDamage(source, target, amount, card = null, elem = null, isCh
  if (pick) {
  const wasJudge = eTgt.judges.some(j => j.uid === pick.uid);
  recordPublicAction(target, eTgt, wasJudge ? 'help' : 'disrupt');
- discardCard(eTgt, pick.uid);
+ discardCard(eTgt, pick.uid, true, { moveLabel: '被棄' });
  addLog(`戲志才【籌策】棄置 ${eTgt.name} 的【${getCardDisplayName(pick)}】！`, true);
  }
  }
@@ -6320,6 +6586,7 @@ async function resolveDying(target, killer) {
  confirmLabel: '確定',
  cancelLabel: '取消',
  includeEquips: allowHeartEq,
+ skipDiscardAnim: true,
  filterFn: canSelfSaveCard
  });
  if (game.aborted) return;
@@ -6421,6 +6688,7 @@ async function resolveDying(target, killer) {
  sub: '請點選下方【桃】救援，或點取消放棄',
  confirmLabel: '確定',
  cancelLabel: '取消',
+ skipDiscardAnim: true,
  filterFn: c => c.name === '桃'
  });
  if (game.aborted) return;
@@ -6521,9 +6789,19 @@ async function resolveDying(target, killer) {
  drawCards(killer, 3, false, true);
  addLog(`${killer.name} 擊殺反賊摸3張牌！`);
  } else if (game.mode === 'jun8' && target.role === 'loyal' && killer.role === 'lord') {
- for (const c of getAllCards(killer, false)) { delete c.fuji; toDiscard(c); }
+ const allLordDrop = getAllCards(killer, false).map(c => ({
+ card: c,
+ zone: detectPlayerCardZone(killer, c.uid) || 'hand',
+ coords: killer.isHuman ? getHumanZoneCoords(detectPlayerCardZone(killer, c.uid) || 'hand', c) : null
+ }));
+ for (const entry of allLordDrop) { delete entry.card.fuji; toDiscard(entry.card); }
  killer.hand = [];
  killer.equips = { weapon: null, armor: null, plus1: null, minus1: null };
+ if (killer.isHuman) {
+ allLordDrop.slice(0, 8).forEach((entry, di) => {
+ animateHumanCardMove(entry.zone, entry.card, 'discard', { fromCoords: entry.coords, moveLabel: '棄牌', staggerIdx: di });
+ });
+ }
  addLog(`主公誤殺忠臣，棄置所有牌！`);
  } else if (game.mode === 'doudizhu' && target.role === 'farmer') {
  const mate = game.players.find(x => x.alive && x.role === 'farmer');
@@ -6614,8 +6892,13 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  user.extraSlashThisTurn++;
  showSkillToast(user.name, '奪荊', '快舟輕甲，速襲其後！');
  if (target.hand.length > 0) {
- const stolen = removeCardFromPlayer(target, target.hand[0].uid, true);
- if (stolen) user.hand.push(stolen);
+ const djCard = target.hand[0];
+ const djCoords = target.isHuman ? getHumanZoneCoords('hand', djCard) : null;
+ const stolen = removeCardFromPlayer(target, djCard.uid, true);
+ if (stolen) {
+ user.hand.push(stolen);
+ if (target.isHuman) animateHumanCardMove('hand', stolen, user.id, { fromCoords: djCoords, moveLabel: '被奪' });
+ }
  }
  addLog(`謀呂蒙消耗1甲發動【奪荊】，無視防具、奪1牌並出殺上限+1！`, true);
  }
@@ -6672,9 +6955,14 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  } else if (atk === 1) {
  if (getAllCards(target, false).length > 0) {
  const pickStrip = pickSmartCardToStrip(user, target, true);
- const wasHand = pickStrip ? target.hand.some(c => c.uid === pickStrip.uid) : true;
+ const tqZone = pickStrip ? (detectPlayerCardZone(target, pickStrip.uid) || 'hand') : 'hand';
+ const wasHand = (tqZone === 'hand');
+ const tqCoords = (target.isHuman && pickStrip) ? getHumanZoneCoords(tqZone, pickStrip) : null;
  const stolen = pickStrip ? removeCardFromPlayer(target, pickStrip.uid, true) : null;
- if (stolen) user.hand.push(stolen);
+ if (stolen) {
+ user.hand.push(stolen);
+ if (target.isHuman) animateHumanCardMove(tqZone, stolen, user.id, { fromCoords: tqCoords, moveLabel: '被奪' });
+ }
  if (stolen && (target.isHuman || !wasHand)) {
  resultSummary = `${user.name}獲得${targetLabel}的【${getCardDisplayName(stolen)}】！`;
  } else {
@@ -6798,6 +7086,7 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  sub: `請點選下方【閃】打出抵消${jinksNeeded > 1 ? `（第 ${jinksPlayed + 1}/${jinksNeeded} 張）` : ''}`,
  confirmLabel: '打出【閃】',
  cancelLabel: '承受傷害',
+ skipDiscardAnim: true,
  filterFn: jinkFilter
  });
  if (jc) {
@@ -6914,6 +7203,7 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  hint: `青龍偃月刀：${target.name} 閃避了【殺】，選1張【殺】追擊或點取消`,
  confirmLabel: '追擊出【殺】',
  cancelLabel: '放棄追擊',
+ skipDiscardAnim: true,
  filterFn: c => c.subType === 'slash'
  });
  if (nextSl) {
@@ -6962,7 +7252,7 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  addLog(`${user.name} 發動【寒冰劍】防止傷害，棄置 ${target.name} 至多2張牌！`, true);
  for (let k = 0; k < 2; k++) {
  const pool = getAllCards(target, false);
- if (pool.length > 0) discardCard(target, pool[Math.floor(Math.random() * pool.length)].uid);
+ if (pool.length > 0) discardCard(target, pool[Math.floor(Math.random() * pool.length)].uid, true, { moveLabel: '被棄', staggerIdx: k });
  }
  } else {
  dealtDmg = await dealDamage(user, target, dmg, card, elem, false, ignoreArmor);
@@ -6975,8 +7265,10 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  if (stolenEq >= dealtDmg) break;
  const eq = target.equips[k];
  if (eq) {
+ const eqCoords = target.isHuman ? getHumanZoneCoords('equip', eq) : null;
  removeCardFromPlayer(target, eq.uid, true);
  user.hand.push(eq);
+ if (target.isHuman) animateHumanCardMove('equip', eq, user.id, { fromCoords: eqCoords, moveLabel: '被奪', staggerIdx: stolenEq });
  stolenEq++;
  }
  }
@@ -6987,12 +7279,17 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  const pool = getAllCards(target, false);
  const pick = pool[Math.floor(Math.random() * pool.length)];
  if (yinzhanCond1) {
+ const yzZone = detectPlayerCardZone(target, pick.uid) || 'hand';
+ const yzCoords = target.isHuman ? getHumanZoneCoords(yzZone, pick) : null;
  const c = removeCardFromPlayer(target, pick.uid, true);
- if (c) user.hand.push(c);
+ if (c) {
+ user.hand.push(c);
+ if (target.isHuman) animateHumanCardMove(yzZone, c, user.id, { fromCoords: yzCoords, moveLabel: '被奪' });
+ }
  await healHp(user, 1);
  addLog(`⚡ 勢魏延【飲戰·乘勢】回復1血並獲得 ${target.name} 一張牌！`, true);
  } else {
- discardCard(target, pick.uid);
+ discardCard(target, pick.uid, true, { moveLabel: '被棄' });
  addLog(`勢魏延【飲戰】棄置 ${target.name} 一張牌！`);
  }
  }
@@ -7002,8 +7299,15 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  for (let k = 0; k < dealtDmg; k++) {
  const pool = getAllCards(target, false);
  if (pool.length === 0) break;
- const c = removeCardFromPlayer(target, pool[Math.floor(Math.random() * pool.length)].uid, true);
- if (c) { user.hand.push(c); gotCnt++; }
+ const lyPick = pool[Math.floor(Math.random() * pool.length)];
+ const lyZone = detectPlayerCardZone(target, lyPick.uid) || 'hand';
+ const lyCoords = target.isHuman ? getHumanZoneCoords(lyZone, lyPick) : null;
+ const c = removeCardFromPlayer(target, lyPick.uid, true);
+ if (c) {
+ user.hand.push(c);
+ if (target.isHuman) animateHumanCardMove(lyZone, c, user.id, { fromCoords: lyCoords, moveLabel: '被奪', staggerIdx: gotCnt });
+ gotCnt++;
+ }
  }
  if (gotCnt > 0) {
  showSkillToast(user.name, '利馭', '順我者昌，逆我者亡！');
@@ -7023,7 +7327,7 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  if (game.aborted) return dealtDmg;
  }
  if (useQilin) {
- discardCard(target, horse.uid);
+ discardCard(target, horse.uid, true, { moveLabel: '被棄' });
  addLog(`${user.name} 觸發【麒麟弓】，棄置了 ${target.name} 的坐騎【${getCardDisplayName(horse)}】！`);
  }
  }
@@ -7048,7 +7352,8 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
 
 async function resolveCardUse(user, card, target = null, wasLastHandCard = false, multiTargets = null) {
  if (!user.alive || game.isOver) return;
- if (card.type !== 'equip' && card.subType !== 'slash' && !(card.subType === 'delayed' && isBlockedByWeimu(target || user, card))) {
+ const isTiesuoRecast = (card.name === '鐵索連環' && !(Array.isArray(multiTargets) && multiTargets.length > 0) && !target);
+ if (card.type !== 'equip' && card.subType !== 'slash' && !isTiesuoRecast && !(card.subType === 'delayed' && isBlockedByWeimu(target || user, card))) {
  speakCardVoice(user, card);
  }
  triggerLuoTongQinzheng(user, card);
@@ -7072,11 +7377,15 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  if (card.type === 'equip') {
  const old = user.equips[card.subType];
  if (old) {
+ const oldCoords = user.isHuman ? getHumanZoneCoords('equip', old) : null;
+ user.equips[card.subType] = null;
  checkLostWhiteSilverLion(user, old);
  toDiscard(old);
+ if (user.isHuman) animateHumanCardMove('equip', old, 'discard', { fromCoords: oldCoords, moveLabel: '替換棄' });
  }
  setCenterStatus(`${user.name} 裝備【${getCardDisplayName(card)}】`);
  addLog(`${user.name} 裝備了【${getCardDisplayName(card)}】`);
+ if (card.subType === 'weapon') playWeaponEquipSfx();
  await animateEquipFly(user.id, card);
  user.equips[card.subType] = card;
  renderAll();
@@ -7097,7 +7406,9 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  recordPublicAction(user, dst, card.name === '閃電' ? 'aoe' : 'disrupt');
  animateTrajectory(user.id, dst.id, 'scroll');
  }
- await animateCardFly(user.id, 'center', card, user.name, false, { silentVoice: true });
+ const delayedFromCoords = card._fromCoords || null;
+ if (card._fromCoords) delete card._fromCoords;
+ await animateCardFly(user.id, 'center', card, user.name, false, { silentVoice: true, fromCoords: delayedFromCoords });
  if (!hasJudge(dst, card.name)) dst.judges.push(card);
  else toDiscard(card);
  spawnFloatText(dst.id, card.name, '#c084fc', '14px');
@@ -7140,7 +7451,9 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  for (const tr of trajList) {
  if (tr && tr.id !== user.id) animateTrajectory(user.id, tr.id, 'scroll');
  }
- await animateCardFly(user.id, 'center', card, user.name, false, { silentVoice: true });
+ const playFromCoords = card._fromCoords || null;
+ if (card._fromCoords) delete card._fromCoords;
+ await animateCardFly(user.id, 'center', card, user.name, false, { silentVoice: true, fromCoords: playFromCoords });
  if (wasFuji) {
  let got = null;
  if (card.suit) {
@@ -7287,7 +7600,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  if (picked) {
  const wasJudge = target.judges.some(j => j.uid === picked.uid);
  recordPublicAction(user, target, wasJudge ? 'help' : 'disrupt');
- discardCard(target, picked.uid);
+ discardCard(target, picked.uid, true, { moveLabel: '被拆' });
  spawnFloatText(target.id, `棄${getCardDisplayName(picked)}`, '#a855f7', '13px');
  addLog(`${user.name} 對 ${target.name} 使用【過河拆橋】，棄置【${getCardDisplayName(picked)}】`);
  }
@@ -7308,11 +7621,17 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  if (picked) {
  const wasJudge = target.judges.some(j => j.uid === picked.uid);
  recordPublicAction(user, target, wasJudge ? 'help' : 'disrupt');
- const wasFromHand = target.hand.some(c => c.uid === picked.uid);
+ const snZone = detectPlayerCardZone(target, picked.uid) || 'hand';
+ const wasFromHand = (snZone === 'hand');
+ const snCoords = target.isHuman ? getHumanZoneCoords(snZone, picked) : null;
  removeCardFromPlayer(target, picked.uid, true);
  user.hand.push(picked);
  const hideFly = wasFromHand && !user.isHuman && !target.isHuman;
+ if (target.isHuman) {
+ await animateHumanCardMove(snZone, picked, user.id, { fromCoords: snCoords, moveLabel: '被順' });
+ } else {
  await animateCardFly(target.id, user.id, picked, '', hideFly);
+ }
  if (wasFromHand && !user.isHuman && !target.isHuman) {
  addLog(`${user.name} 順走了 ${target.name} 一張暗置手牌`);
  } else {
@@ -7345,6 +7664,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  sub: `請對 ${victim.name} 打出【殺】，否則武器【${getCardDisplayName(target.equips.weapon)}】將交給 ${user.name}`,
  confirmLabel: '打出【殺】',
  cancelLabel: '交出武器',
+ skipDiscardAnim: true,
  filterFn: c => c.subType === 'slash'
  });
  if (sl) { usedSlash = true; triggerLuoTongQinzheng(target, sl); await resolveSlash(target, victim, sl, true); }
@@ -7361,10 +7681,15 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  }
  if (!usedSlash && target.alive && target.equips.weapon && user.alive) {
  const w = target.equips.weapon;
+ const wCoords = target.isHuman ? getHumanZoneCoords('equip', w) : null;
  target.equips.weapon = null;
  markCardLost(target, 1, w, false);
  user.hand.push(w);
+ if (target.isHuman) {
+ await animateHumanCardMove('equip', w, user.id, { fromCoords: wCoords, moveLabel: '交出' });
+ } else {
  await animateCardFly(target.id, user.id, w);
+ }
  addLog(`${target.name} 未出【殺】，將武器【${getCardDisplayName(w)}】交給 ${user.name}！`, true);
  }
  }
@@ -7403,10 +7728,11 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  sub: `請點選下方高亮的 ${shown.suit} 花色手牌棄置，造成1點火焰傷害`,
  confirmLabel: '棄置觸發火傷',
  cancelLabel: '放棄',
+ discardLabel: '火攻棄',
  filterFn: c => c.suit === shown.suit
  });
  if (pay) {
- await animateCardFly(user.id, 'center', pay, user.name, false, { silentVoice: true });
+ await delay(360);
  setCenterStatus(`🔥 ${user.name} 棄置 ${pay.suit} 牌，火攻命中！`);
  addLog(`🔥 ${user.name} 棄置同花色手牌【${pay.suit}${pay.rank} ${getCardDisplayName(pay)}】，對 ${target.name} 造成1點火焰傷害！`, true);
  await dealDamage(user, target, 1, card, 'fire');
@@ -7487,11 +7813,12 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  filterFn: () => true
  });
  if (give) {
+ const giveCoords = getHumanZoneCoords('hand', give);
  const moved = removeCardFromPlayer(user, give.uid, true);
  if (moved) {
  delete moved.noHandLimit;
  t.hand.push(moved);
- await animateCardFly(user.id, t.id, moved);
+ await animateHumanCardMove('hand', moved, t.id, { fromCoords: giveCoords, moveLabel: '交出' });
  }
  }
  }
@@ -7500,8 +7827,14 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  recordPublicAction(user, t, allyJudgeStrip ? 'help' : 'disrupt');
  const pool = allyJudgeStrip ? t.judges : getAllCards(t, true);
  if (pool.length > 0) {
- const take = removeCardFromPlayer(t, pool[0].uid, true);
- if (take) user.hand.push(take);
+ const pickMt = pool[0];
+ const mtZone = detectPlayerCardZone(t, pickMt.uid) || 'hand';
+ const mtCoords = t.isHuman ? getHumanZoneCoords(mtZone, pickMt) : null;
+ const take = removeCardFromPlayer(t, pickMt.uid, true);
+ if (take) {
+ user.hand.push(take);
+ if (t.isHuman) await animateHumanCardMove(mtZone, take, user.id, { fromCoords: mtCoords, moveLabel: '被換' });
+ }
  }
  if (user.hand.length > 0 && t.alive) {
  const nonMantian = user.hand.filter(c => c.name !== '瞞天過海');
@@ -7553,6 +7886,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  sub: `請點選下方高亮【${isNanman ? '殺' : '閃'}】打出抵消`,
  confirmLabel: `打出【${isNanman ? '殺' : '閃'}】`,
  cancelLabel: '承受1傷',
+ skipDiscardAnim: true,
  filterFn: x => isNanman ? x.subType === 'slash' : x.name === '閃'
  });
  if (c) {
@@ -7662,6 +7996,7 @@ async function runDuel(user, target, card, opts = {}) {
  sub: `請點選下方高亮【殺】打出（已出 ${playedCnt}/${needCnt}）`,
  confirmLabel: '打出【殺】',
  cancelLabel: '放棄(受傷害)',
+ skipDiscardAnim: true,
  filterFn: x => x.subType === 'slash'
  });
  if (c) {
@@ -7898,8 +8233,12 @@ function onResponseConfirm() {
  const keepCard = !!cfg.keepCard;
  const isDisc = !!cfg.mandatory;
  const pool = cfg.includeEquips ? getAllCards(p, false) : p.hand;
- const picked = uids.map(uid =>
- keepCard ? (pool.find(c => c.uid === uid) || null) : discardCard(p, uid, isDisc)
+ const picked = uids.map((uid, idx) =>
+ keepCard ? (pool.find(c => c.uid === uid) || null) : discardCard(p, uid, isDisc, {
+ silentAnim: !!cfg.skipDiscardAnim,
+ staggerIdx: idx,
+ moveLabel: cfg.discardLabel || '棄置'
+ })
  ).filter(Boolean);
  const res = uiState.resolveResponse;
  uiState.mode = 'busy';
@@ -8087,7 +8426,7 @@ async function onConfirmClick() {
  if (uiState.mode === 'discard') {
  if (uiState.selectedCardUids.length !== uiState.needDiscardCount) return;
  const uids = [...uiState.selectedCardUids];
- for (const uid of uids) discardCard(p, uid);
+ uids.forEach((uid, idx) => discardCard(p, uid, true, { moveLabel: '棄牌', staggerIdx: idx }));
  addLog(`${p.name} 棄置了 ${uids.length} 張牌`);
  const res = uiState.resolveDiscard;
  uiState.mode = 'idle';
@@ -8112,11 +8451,14 @@ async function onConfirmClick() {
 
  if (skill === 'qilu_yang' && cardUids.length === 1 && target) {
  p.qiluUsed = true; p.qiluState = 'yin';
+ const qZone = detectPlayerCardZone(p, cardUids[0]) || 'hand';
+ const qCardRef = getAllCards(p, false).find(x => x.uid === cardUids[0]) || null;
+ const qCoords = getHumanZoneCoords(qZone, qCardRef);
  const card = removeCardFromPlayer(p, cardUids[0], true);
  showSkillToast('浪人', '岐路·陽', '贈君一策，願結善緣！');
  recordPublicAction(p, target, 'help');
  animateTrajectory(p.id, target.id, 'assist');
- await animateCardFly(p.id, target.id, card);
+ await animateHumanCardMove(qZone, card, target.id, { fromCoords: qCoords, moveLabel: '交出' });
  target.hand.push(card);
  game.qiluYuanId = target.id;
  game.stats.assists++;
@@ -8152,13 +8494,22 @@ async function onConfirmClick() {
  }
  } else if (skill === 'guiren' && cardUids.length >= 1 && target) {
  p.guirenUsed = true;
- const cards = cardUids.map(uid => removeCardFromPlayer(p, uid, true)).filter(Boolean);
+ const movedEntries = cardUids.map(uid => {
+ const z = detectPlayerCardZone(p, uid) || 'hand';
+ const ref = getAllCards(p, false).find(x => x.uid === uid) || null;
+ const coords = getHumanZoneCoords(z, ref);
+ const c = removeCardFromPlayer(p, uid, true);
+ return c ? { zone: z, coords, card: c } : null;
+ }).filter(Boolean);
+ const cards = movedEntries.map(e => e.card);
  showSkillToast('浪人', '歸仁', '人心歸善，萬物復蘇！');
  recordPublicAction(p, target, 'help');
  animateTrajectory(p.id, target.id, 'assist');
  let hasRed = false, hasBlack = false;
+ await Promise.all(movedEntries.map((e, gi) =>
+ animateHumanCardMove(e.zone, e.card, target.id, { fromCoords: e.coords, moveLabel: '交出', staggerIdx: gi })
+ ));
  for (const c of cards) {
- await animateCardFly(p.id, target.id, c);
  target.hand.push(c);
  if (c.color === 'red') hasRed = true;
  if (c.color === 'black') hasBlack = true;
@@ -8204,17 +8555,27 @@ async function onConfirmClick() {
  }
  }
  } else if (skill === 'zhangba' && cardUids.length === 2 && target) {
+ const zbRef1 = p.hand.find(x => x.uid === cardUids[0]) || null;
+ const zbRef2 = p.hand.find(x => x.uid === cardUids[1]) || null;
+ const zbCoords1 = zbRef1 ? getHumanZoneCoords('hand', zbRef1) : getHumanZoneCoords('hand');
+ const zbCoords2 = zbRef2 ? getHumanZoneCoords('hand', zbRef2) : getHumanZoneCoords('hand');
  const c1 = removeCardFromPlayer(p, cardUids[0], true);
  const c2 = removeCardFromPlayer(p, cardUids[1], true);
  toDiscard(c1); toDiscard(c2);
+ if (c1) animateHumanCardMove('hand', c1, 'discard', { fromCoords: zbCoords1, moveLabel: '丈八棄', staggerIdx: 0 });
+ if (c2) animateHumanCardMove('hand', c2, 'discard', { fromCoords: zbCoords2, moveLabel: '丈八棄', staggerIdx: 1 });
  const vColor = (c1 && c2 && c1.color === c2.color) ? c1.color : 'none';
  addLog(`浪人發動【丈八蛇矛】，棄2牌當${vColor==='red'?'紅色':(vColor==='black'?'黑色':'無色')}【殺】對 ${target.name} 使用！`, true);
  await resolveSlash(p, target, makeVirtualCard('殺', null, vColor));
  } else if (!skill && cardUids.length === 1) {
  const previewCard = p.hand.find(x => x.uid === cardUids[0]);
+ const handCoords = previewCard ? getHumanZoneCoords('hand', previewCard) : null;
  const card = removeCardFromPlayer(p, cardUids[0], false, { isEquipUse: previewCard?.type === 'equip' });
  const wasLast = (p.hand.length === 0);
- if (card) await resolveCardUse(p, card, target, wasLast, targetObjs);
+ if (card) {
+ if (handCoords) card._fromCoords = handCoords;
+ await resolveCardUse(p, card, target, wasLast, targetObjs);
+ }
  }
 
  if (p.alive && !game.isOver && !game.aborted) {
@@ -8629,6 +8990,7 @@ async function aiUseGeneralSkills(p) {
  sub: '請對其打出1張【殺】，否則被棄置1張牌',
  confirmLabel: '打出【殺】反擊',
  cancelLabel: '讓其棄1牌',
+ skipDiscardAnim: true,
  filterFn: c => c.subType === 'slash'
  });
  if (sl) { retaliated = true; triggerLuoTongQinzheng(t, sl); await resolveSlash(t, p, sl, true); }
@@ -8643,7 +9005,7 @@ async function aiUseGeneralSkills(p) {
  }
  if (!retaliated && t.alive && getAllCards(t, false).length > 0) {
  const pick = pickSmartCardToStrip(p, t, false);
- if (pick) discardCard(t, pick.uid);
+ if (pick) discardCard(t, pick.uid, true, { moveLabel: '被棄' });
  addLog(`謀姜維【挑釁】棄置 ${t.name} 1張牌！`);
  }
  }
@@ -9171,8 +9533,8 @@ function buildEquipHtml(p) {
  return rows.map(([k, ic]) => {
  const c = p.equips[k];
  return c
- ? `<div class="truncate text-amber-200"><span class="text-amber-400">${ic}</span> ${getCardDisplayName(c)} <span class="${c.color === 'red' ? 'text-red-400' : 'text-stone-300'}">${c.suit}${c.rank}</span></div>`
- : `<div class="truncate text-stone-600">${ic} —</div>`;
+ ? `<div data-equip-slot="${k}" class="truncate text-amber-200"><span class="text-amber-400">${ic}</span> ${getCardDisplayName(c)} <span class="${c.color === 'red' ? 'text-red-400' : 'text-stone-300'}">${c.suit}${c.rank}</span></div>`
+ : `<div data-equip-slot="${k}" class="truncate text-stone-600">${ic} —</div>`;
  }).join('');
 }
 
@@ -9191,10 +9553,11 @@ function buildHpArmorHtml(p, dotSizeCls = 'text-[9px]') {
 function buildJudgeTilesHtml(p) {
  if (!p.alive || !p.judges || p.judges.length === 0) return '';
  return p.judges.map(j => {
- if (j.name === '樂不思蜀') return `<span class="judge-tile bg-pink-300 text-pink-950 border-2 border-pink-100" title="樂不思蜀">樂</span>`;
- if (j.name === '兵糧寸斷') return `<span class="judge-tile bg-sky-300 text-sky-950 border-2 border-sky-100" title="兵糧寸斷">兵</span>`;
- if (j.name === '閃電') return `<span class="judge-tile bg-yellow-300 text-yellow-950 border-2 border-yellow-100" title="閃電">電</span>`;
- return `<span class="judge-tile bg-purple-300 text-purple-950 border-2 border-purple-100" title="${j.name}">${j.name.slice(0,1)}</span>`;
+ const uidAttr = j.uid !== undefined ? `data-judge-uid="${j.uid}"` : '';
+ if (j.name === '樂不思蜀') return `<span ${uidAttr} class="judge-tile bg-pink-300 text-pink-950 border-2 border-pink-100" title="樂不思蜀">樂</span>`;
+ if (j.name === '兵糧寸斷') return `<span ${uidAttr} class="judge-tile bg-sky-300 text-sky-950 border-2 border-sky-100" title="兵糧寸斷">兵</span>`;
+ if (j.name === '閃電') return `<span ${uidAttr} class="judge-tile bg-yellow-300 text-yellow-950 border-2 border-yellow-100" title="閃電">電</span>`;
+ return `<span ${uidAttr} class="judge-tile bg-purple-300 text-purple-950 border-2 border-purple-100" title="${j.name}">${j.name.slice(0,1)}</span>`;
  }).join('');
 }
 
@@ -9543,7 +9906,7 @@ function renderPlayerDashboard() {
  const fujiTag = c.fuji ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-amber-500 text-black text-[8px] font-black z-[3]">符</span>` : '';
  const eqTag = isEquipped ? `<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-sky-600 text-white text-[8px] font-black shadow z-[3]">已裝備</span>` : '';
  return `
- <div onclick="onCardClick(${c.uid})" class="sgs-card ${sel ? 'selected' : ''} ${dimCls} ${respCls} ${isEquipped ? 'ring-1 ring-sky-400/80' : ''}">
+ <div data-uid="${c.uid}" onclick="onCardClick(${c.uid})" class="sgs-card ${sel ? 'selected' : ''} ${dimCls} ${respCls} ${isEquipped ? 'ring-1 ring-sky-400/80' : ''}">
  <div class="card-center-symbol">${vm.icon}</div>
  ${fujiTag}
  <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${c.suit}${c.rank}</div>

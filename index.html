@@ -2230,7 +2230,7 @@ function shuffle(arr) {
 let game = null;
 let sessionCounter = 0;
 const uiState = {
- mode: 'idle', // 'idle' | 'play' | 'discard' | 'respond' | 'busy'
+ mode: 'idle', // 'idle' | 'play' | 'discard' | 'respond' | 'skill_confirm' | 'busy'
  activeSkill: null,
  selectedCardUids: [],
  selectedTargetIds: [],
@@ -2238,7 +2238,9 @@ const uiState = {
  resolvePlayAction: null,
  resolveDiscard: null,
  respondConfig: null,
- resolveResponse: null
+ resolveResponse: null,
+ skillConfirmConfig: null,
+ resolveSkillConfirm: null
 };
 
 // 3. SVG Curved Target Trajectory Beam & Solid Arrowhead + Preview Arrow
@@ -2406,6 +2408,7 @@ function clearTableOverlays(clearLog = false) {
  if (actionBar) actionBar.classList.add('hidden');
  document.querySelectorAll('.flying-card, .flying-back, .float-text, .slash-fx, .skill-toast, .death-flash, #judge-popup').forEach(el => el.remove());
 
+ const oldSkillRes = uiState.resolveSkillConfirm;
  uiState.mode = 'idle';
  uiState.activeSkill = null;
  uiState.selectedCardUids = [];
@@ -2415,6 +2418,9 @@ function clearTableOverlays(clearLog = false) {
  uiState.resolveDiscard = null;
  uiState.respondConfig = null;
  uiState.resolveResponse = null;
+ uiState.skillConfirmConfig = null;
+ uiState.resolveSkillConfirm = null;
+ if (oldSkillRes) oldSkillRes(false);
 
  if (clearLog) {
  const logList = document.getElementById('log-list');
@@ -5016,6 +5022,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  const picked = await requestHumanCardResponse({
  title: `【飛揚】判定區有 ${judgeNames}`,
  sub: '可選擇 2 張牌（手牌或已裝備）棄置，以棄置判定區的一張牌；點取消則正常判定',
+ hint: '飛揚：可選2張牌（含已裝備）棄置判定區牌，或點取消',
  count: 2,
  includeEquips: true,
  filterFn: () => true
@@ -5308,15 +5315,10 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  let doKunfen = true;
  if (!p.kunfenLocked) {
  if (p.isHuman) {
- const ans = await showPrompt(
- '【困奮】（非鎖定技）',
- '是否發動【困奮】：失去1點體力，然後摸兩張牌？',
- [
- { label: '發動困奮（失1血摸2牌）', value: 'yes', style: 'gold' },
- { label: '跳過', value: 'no', style: 'dark' }
- ]
- );
- doKunfen = (ans === 'yes');
+ doKunfen = await requestHumanSkillConfirm({
+ hint: '困奮：是否發動【困奮】，失去1點體力並摸2張牌？'
+ });
+ if (game.aborted) return;
  } else {
  doKunfen = (p.hp >= 2);
  }
@@ -5932,11 +5934,10 @@ async function dealDamage(source, target, amount, card = null, elem = null, isCh
  if (target.alive && !game.isOver && source && source.alive && source.id !== target.id && getSkillGenId(target) === 'mou_xiahoushi' && !target.tieqiSealed && !target.qiaoshiUsedThisTurn && !opts.isXianfuMirror) {
  let doQiaoshi = false;
  if (source.isHuman) {
- const ans = await showPrompt('【樵拾】', `${target.name} 發動【樵拾】：是否令其回復 ${dealtHpDmg} 點體力，然後你摸 2 張牌？`, [
- { label: `令其回${dealtHpDmg}血並你摸2牌`, value: 'yes', style: 'gold' },
- { label: '否（放棄）', value: 'no', style: 'dark' }
- ]);
- doQiaoshi = (ans === 'yes');
+ doQiaoshi = await requestHumanSkillConfirm({
+ hint: `樵拾：是否令 ${target.name} 回復 ${dealtHpDmg} 血，並讓你摸2張牌？`
+ });
+ if (game.aborted) return dealtHpDmg;
  } else {
  doQiaoshi = aiIsAlly(source, target) || (target.hp >= 3 && dealtHpDmg === 1 && source.hand.length <= 1);
  }
@@ -6140,15 +6141,22 @@ async function resolveDying(target, killer) {
  return false;
  };
 
- const runHumanSelfSaveAttempt = async (isFinalChance = false) => {
+ const runHumanSelfSaveAttempt = async (stage = 'normal') => {
  while (target.hp <= 0 && hasAnySelfSave()) {
  const allowHeartEq = (isZetuFirstDying && !zetuHeartUsed);
- const heartHint = allowHeartEq ? '【桃】/【酒】/【紅桃牌(含已裝備)】' : '【桃】/【酒】';
+ const needCnt = Math.max(1, 1 - target.hp);
+ const cardTxt = allowHeartEq ? '桃/酒/紅桃牌' : '桃/酒';
+ const hint = stage === 'zetu_first'
+ ? `擇途（需${needCnt}桃）：選${cardTxt}確定自救（孤戾），點取消讓人救（歸仁）`
+ : (stage === 'zetu_final'
+ ? `擇途・無人相救（需${needCnt}桃）：選${cardTxt}確定自救，點取消放棄陣亡`
+ : `瀕死求桃（體力${target.hp}，需${needCnt}張）：請選${cardTxt}自救，或點取消`);
  const pickedCard = await requestHumanCardResponse({
- title: isFinalChance
- ? `無人相救！你處於瀕死（體力 ${target.hp}，需 ${1 - target.hp} 張）`
- : `你進入瀕死狀態（體力 ${target.hp}，需 ${1 - target.hp} 張）！`,
- sub: `請點選下方${heartHint}自救，或點取消放棄`,
+ title: stage === 'zetu_final'
+ ? `無人相救！你處於瀕死（體力 ${target.hp}，需 ${needCnt} 張）`
+ : `你進入瀕死狀態（體力 ${target.hp}，需 ${needCnt} 張）！`,
+ sub: `請點選下方自救牌，或點取消`,
+ hint,
  confirmLabel: '確定',
  cancelLabel: '取消',
  includeEquips: allowHeartEq,
@@ -6185,21 +6193,10 @@ async function resolveDying(target, killer) {
  };
 
  if (isZetuFirstDying && target.isHuman) {
- // 【擇途】首次瀕死專屬流程（讓人救博歸仁 / 自救獲孤戾）
+ // 【擇途】首次瀕死專屬流程（改用底部行動列：選牌確定自救獲孤戾／點取消讓人救博歸仁）
  if (hasAnySelfSave()) {
- const choice = await showPrompt(
- `【擇途】首次瀕死抉擇（體力 ${target.hp}）`,
- '請選擇先「自救」（觸發失敗→獲【孤戾】）或「讓人救」（由他人出【桃】救起→成功獲【歸仁】）。若無人相救，仍可再次選擇自救或放棄。',
- [
- { label: '讓人救（向他人求桃・博歸仁）', value: 'others', style: 'gold' },
- { label: '自救（用【桃】/【酒】/紅桃牌・獲孤戾）', value: 'self', style: 'cinnabar' }
- ]
- );
+ await runHumanSelfSaveAttempt('zetu_first');
  if (game.aborted) return;
- if (choice === 'self') {
- await runHumanSelfSaveAttempt(false);
- if (game.aborted) return;
- }
  } else {
  setCenterStatus(`⚠️ 你進入瀕死（體力 ${target.hp}），無自救牌，正等待隊友出【桃】...`);
  addLog(`⚠️ 浪人進入瀕死（體力 ${target.hp}），手牌與裝備均無自救牌，向場上求桃中...`, true);
@@ -6215,19 +6212,8 @@ async function resolveDying(target, killer) {
  }
  }
  if (target.hp <= 0 && hasAnySelfSave()) {
- const finalChoice = await showPrompt(
- `無人相救！（體力 ${target.hp}）`,
- '場上沒有其他角色對你出【桃】救援。請選擇「自救」或「放棄（陣亡）」：',
- [
- { label: '自救（用【桃】/【酒】/紅桃牌・獲孤戾）', value: 'self', style: 'gold' },
- { label: '放棄（陣亡）', value: 'giveup', style: 'dark' }
- ]
- );
+ await runHumanSelfSaveAttempt('zetu_final');
  if (game.aborted) return;
- if (finalChoice === 'self') {
- await runHumanSelfSaveAttempt(true);
- if (game.aborted) return;
- }
  }
  } else {
  // 一般瀕死流程（非【擇途】時，自己瀕死與其他角色求桃使用完全一致的順位與底部UI）
@@ -6237,7 +6223,7 @@ async function resolveDying(target, killer) {
  if (!p.alive) continue;
  if (p.id === target.id) {
  if (p.isHuman) {
- await runHumanSelfSaveAttempt(false);
+ await runHumanSelfSaveAttempt('normal');
  if (game.aborted) return;
  } else {
  while (target.hp <= 0) {
@@ -6431,16 +6417,11 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  // 朱雀羽扇：普通殺可改火殺
  if (!elem && user.equips.weapon && user.equips.weapon.name === '朱雀羽扇') {
  if (user.isHuman) {
- if (target.equips.armor?.name === '藤甲' || target.chained) {
- elem = 'fire';
- addLog(`浪人觸發【朱雀羽扇】，普通【殺】改為火焰傷害！`);
- } else {
- const yn = await showPrompt('【朱雀羽扇】', '是否將此普通【殺】改為火【殺】？', [
- { label: '改為火【殺】', value: 'yes', style: 'gold' },
- { label: '保持普通【殺】', value: 'no', style: 'dark' }
- ]);
- if (yn === 'yes') { elem = 'fire'; addLog(`浪人發動【朱雀羽扇】，此【殺】改為火【殺】！`); }
- }
+ const yn = await requestHumanSkillConfirm({
+ hint: '朱雀羽扇：是否發動【朱雀羽扇】，將此【殺】改為【火殺】？'
+ });
+ if (game.aborted) return 0;
+ if (yn) { elem = 'fire'; addLog(`浪人發動【朱雀羽扇】，此【殺】改為火【殺】！`); }
  } else if (!aiIsAlly(user, target)) {
  elem = 'fire';
  addLog(`${user.name} 發動【朱雀羽扇】，此【殺】改為火【殺】！`);
@@ -6569,18 +6550,32 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
 
  // 雌雄雙股劍：異性棄1牌或令使用者摸1牌
  if (user.equips.weapon && user.equips.weapon.name === '雌雄雙股劍' && user.gender !== target.gender && target.alive) {
+ let doCixiong = true;
+ if (user.isHuman) {
+ doCixiong = await requestHumanSkillConfirm({
+ hint: `雌雄雙股劍：是否對 ${target.name} 發動，令其棄1牌或你摸1牌？`
+ });
+ if (game.aborted) return 0;
+ }
+ if (doCixiong) {
  if (target.isHuman && target.hand.length > 0) {
- const ch = await showPrompt('【雌雄雙股劍】', `${user.name} 觸發雌雄雙股劍！選擇一項：`, [
- { label: '自己棄1張手牌', value: 'disc', style: 'cinnabar' },
- { label: `令 ${user.name} 摸1張牌`, value: 'draw', style: 'gold' }
- ]);
- if (ch === 'disc') { discardCard(target, target.hand[0].uid); addLog(`${target.name} 因雌雄雙股劍棄1張手牌`); }
- else { drawCards(user, 1, false, true); }
+ const discC = await requestHumanCardResponse({
+ hint: `雌雄雙股劍：選1張手牌確定棄置，或點取消令 ${user.name} 摸1牌`,
+ count: 1,
+ mandatory: false,
+ filterFn: () => true
+ });
+ if (game.aborted) return 0;
+ if (discC) { addLog(`${target.name} 因雌雄雙股劍棄置【${getCardDisplayName(discC)}】`); }
+ else { drawCards(user, 1, false, true); addLog(`${target.name} 選擇令 ${user.name} 摸1張牌`); }
+ } else if (target.isHuman) {
+ drawCards(user, 1, false, true);
  } else if (target.hand.length >= 2) {
  discardCard(target, target.hand[target.hand.length - 1].uid);
  addLog(`${target.name} 因雌雄雙股劍棄1張手牌`);
  } else {
  drawCards(user, 1, false, true);
+ }
  }
  }
 
@@ -6613,11 +6608,20 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  while (jinksPlayed < jinksNeeded) {
  let stepDodged = false;
  if (!ignoreArmor && target.equips.armor && target.equips.armor.name === '八卦陣') {
+ let useBagua = true;
+ if (target.isHuman) {
+ useBagua = await requestHumanSkillConfirm({
+ hint: `八卦陣：${user.name} 對你使用【${card.name}】，是否發動判定？`
+ });
+ if (game.aborted) return 0;
+ }
+ if (useBagua) {
  const jc = await drawJudgeCard(`${target.name}【八卦陣】`, j => j.color === 'red' ? {effective:true,text:'紅色・【八卦陣】生效（視為打出【閃】）'} : {effective:false,text:'黑色・【八卦陣】無效（判定未過）'}, target.isHuman, target);
  if (jc && jc.color === 'red') {
  speakCardVoice(target, { name: '閃', type: 'basic' });
  stepDodged = true;
  addLog(`${target.name}【八卦陣】判定紅色，視為打出一張【閃】！`);
+ }
  }
  }
  if (!stepDodged) {
@@ -6711,6 +6715,7 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  const picked = await requestHumanCardResponse({
  title: `【貫石斧】${target.name} 閃避了【${card.name}】`,
  sub: `可選擇 2 張牌（手牌或「已裝備」牌，不含貫石斧）強制造成 ${dmg} 點傷害`,
+ hint: `貫石斧：${target.name} 閃避了【${card.name}】，選2牌強命或點取消`,
  count: 2,
  includeEquips: true,
  filterFn: c => c.uid !== weaponUid
@@ -6741,6 +6746,7 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  const nextSl = await requestHumanCardResponse({
  title: `【青龍偃月刀】${target.name} 閃避了你的【殺】`,
  sub: '是否繼續打出一張【殺】追擊目標？',
+ hint: `青龍偃月刀：${target.name} 閃避了【殺】，選1張【殺】追擊或點取消`,
  confirmLabel: '追擊出【殺】',
  cancelLabel: '放棄追擊',
  filterFn: c => c.subType === 'slash'
@@ -6776,13 +6782,12 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
 
  // 寒冰劍：命中改為棄置目標至多2張牌（被閃抵消時不可觸發）
  let preventByHanbing = false;
- if (!dodged && dmg > 0 && user.equips.weapon && user.equips.weapon.name === '寒冰劍' && getAllCards(target, false).length > 0 && !aiIsAlly(user, target)) {
+ if (!dodged && dmg > 0 && user.equips.weapon && user.equips.weapon.name === '寒冰劍' && getAllCards(target, false).length > 0 && (user.isHuman || !aiIsAlly(user, target))) {
  if (user.isHuman) {
- const yn = await showPrompt('【寒冰劍】', `是否防止對 ${target.name} 的 ${dmg} 點傷害，改為棄置其至多2張牌？`, [
- { label: '發動寒冰劍（棄目標2牌）', value: 'yes', style: 'gold' },
- { label: '直接造成傷害', value: 'no', style: 'cinnabar' }
- ]);
- preventByHanbing = (yn === 'yes');
+ preventByHanbing = await requestHumanSkillConfirm({
+ hint: `寒冰劍：是否防止對 ${target.name} 的 ${dmg} 傷，改棄其至多2牌？`
+ });
+ if (game.aborted) return 0;
  } else if (dmg === 1 && target.equips.armor?.name === '白銀獅子' && target.hand.length >= 2) {
  preventByHanbing = true;
  }
@@ -6845,8 +6850,17 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  if (user.equips.weapon && user.equips.weapon.name === '麒麟弓' && target.alive) {
  const horse = target.equips.plus1 || target.equips.minus1;
  if (horse) {
+ let useQilin = true;
+ if (user.isHuman) {
+ useQilin = await requestHumanSkillConfirm({
+ hint: `麒麟弓：是否發動【麒麟弓】，棄置 ${target.name} 的【${getCardDisplayName(horse)}】？`
+ });
+ if (game.aborted) return dealtDmg;
+ }
+ if (useQilin) {
  discardCard(target, horse.uid);
- addLog(`${user.name} 觸發【麒麟弓】，棄置了 ${target.name} 的坐騎【${horse.name}】！`);
+ addLog(`${user.name} 觸發【麒麟弓】，棄置了 ${target.name} 的坐騎【${getCardDisplayName(horse)}】！`);
+ }
  }
  }
  }
@@ -6931,7 +6945,13 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  let extraTargets = [];
  if (wasLastHandCard && user.alive && !game.isOver && user.equips.weapon && user.equips.weapon.name === '方天畫戟' && !card.isVirtual && card.type === 'basic') {
  const range = getAttackRange(user);
+ if (user.isHuman) {
+ extraTargets = Array.isArray(multiTargets)
+ ? multiTargets.slice(1).filter(x => x && x.alive && x.id !== user.id && x.id !== target.id && getDistance(user, x) <= range).slice(0, 2)
+ : [];
+ } else {
  extraTargets = game.players.filter(x => x.alive && x.id !== user.id && x.id !== target.id && aiIsEnemy(user, x) && getDistance(user, x) <= range).slice(0, 2);
+ }
  }
  const isSingleTarget = (extraTargets.length === 0);
  toDiscard(card);
@@ -7651,6 +7671,7 @@ function getValidTargetsForHuman(p) {
 function getMaxTargetsForHuman(p) {
  if (uiState.mode === 'play' && !uiState.activeSkill && uiState.selectedCardUids.length === 1) {
  const c = p.hand.find(x => x.uid === uiState.selectedCardUids[0]);
+ if (c && c.subType === 'slash' && p.hand.length === 1 && !c.isVirtual && c.type === 'basic' && p.equips.weapon && p.equips.weapon.name === '方天畫戟') return 3;
  if (c && (c.name === '鐵索連環' || c.name === '借刀殺人' || c.name === '瞞天過海')) return 2;
  }
  return 1;
@@ -7676,6 +7697,29 @@ function requestHumanCardResponse(config) {
  uiState.resolveResponse = resolve;
  renderAll();
  });
+}
+
+function requestHumanSkillConfirm(config) {
+ return new Promise(resolve => {
+ uiState.mode = 'skill_confirm';
+ uiState.activeSkill = null;
+ uiState.selectedCardUids = [];
+ uiState.selectedTargetIds = [];
+ uiState.skillConfirmConfig = config || {};
+ uiState.resolveSkillConfirm = resolve;
+ renderAll();
+ });
+}
+
+function onSkillConfirmChoice(accepted) {
+ unlockCardVoiceAudio();
+ if (uiState.mode !== 'skill_confirm') return;
+ const res = uiState.resolveSkillConfirm;
+ uiState.mode = 'busy';
+ uiState.skillConfirmConfig = null;
+ uiState.resolveSkillConfirm = null;
+ renderAll();
+ if (res) res(!!accepted);
 }
 
 function onResponseConfirm() {
@@ -7726,7 +7770,9 @@ function onResponseIgnoreRound() {
 }
 
 function onUnifiedConfirm() {
- if (uiState.mode === 'respond') {
+ if (uiState.mode === 'skill_confirm') {
+ onSkillConfirmChoice(true);
+ } else if (uiState.mode === 'respond') {
  onResponseConfirm();
  } else {
  onConfirmClick();
@@ -7734,7 +7780,9 @@ function onUnifiedConfirm() {
 }
 
 function onUnifiedSecondary() {
- if (uiState.mode === 'respond') {
+ if (uiState.mode === 'skill_confirm') {
+ onSkillConfirmChoice(false);
+ } else if (uiState.mode === 'respond') {
  onResponseCancel();
  } else if (uiState.mode === 'discard') {
  onCancelClick();
@@ -7805,7 +7853,7 @@ function onSeatClick(seatId) {
  } else if (uiState.selectedTargetIds.length < maxT) {
  uiState.selectedTargetIds.push(seatId);
  } else {
- uiState.selectedTargetIds = [uiState.selectedTargetIds[1], seatId];
+ uiState.selectedTargetIds = [...uiState.selectedTargetIds.slice(1), seatId];
  }
  renderAll();
  return;
@@ -7962,23 +8010,16 @@ async function onConfirmClick() {
  p.guliUsed++;
  let useDiscard = false;
  if (p.hp === 1 && getAllCards(p, false).length >= 2) {
- const ans = await showPrompt('【孤戾】', '當前1血，可自選棄2張牌（手牌或裝備）代替失去1點體力：', [
- { label: '自選棄2張牌發動（安全）', value: 'discard', style: 'gold' },
- { label: '失去1點體力發動', value: 'hp', style: 'cinnabar' }
- ]);
- if (ans === 'discard') useDiscard = true;
- }
- if (useDiscard) {
  const picked = await requestHumanCardResponse({
- title: '【孤戾】請選擇 2 張牌棄置',
- sub: '可從手牌及標記「已裝備」的裝備牌中任選 2 張代替失血',
+ hint: '孤戾：當前1血，可選2張牌（含已裝備）代替失血，或點取消失1血',
  count: 2,
  includeEquips: true,
- mandatory: true,
+ mandatory: false,
  filterFn: () => true
  });
  if (game.aborted) return;
  if (picked && picked.length === 2) {
+ useDiscard = true;
  addLog(`浪人發動【孤戾】棄置【${getCardDisplayName(picked[0])}】、【${getCardDisplayName(picked[1])}】代替失去體力`, true);
  }
  }
@@ -9278,10 +9319,14 @@ function renderPlayerDashboard() {
  const yuanP = (game.qiluYuanId !== null && game.players[game.qiluYuanId] && game.players[game.qiluYuanId].alive) ? game.players[game.qiluYuanId] : null;
  let hint = '';
  const singleSelCard = (!uiState.activeSkill && uiState.selectedCardUids.length === 1) ? p.hand.find(x => x.uid === uiState.selectedCardUids[0]) : null;
- if (uiState.mode === 'respond' && uiState.respondConfig) {
+ if (uiState.mode === 'skill_confirm' && uiState.skillConfirmConfig) {
+ hint = uiState.skillConfirmConfig.hint || '請選擇是否發動技能';
+ } else if (uiState.mode === 'respond' && uiState.respondConfig) {
  const needCnt = uiState.respondConfig.count || 1;
  const cntHint = needCnt > 1 ? `（已選 ${uiState.selectedCardUids.length}/${needCnt} 張）` : '';
- hint = `${uiState.respondConfig.title || '請響應'}${cntHint} — ${uiState.respondConfig.sub || '請選擇卡牌'}`;
+ hint = uiState.respondConfig.hint
+ ? `${uiState.respondConfig.hint}${cntHint}`
+ : `${uiState.respondConfig.title || '請響應'}${cntHint} — ${uiState.respondConfig.sub || '請選擇卡牌'}`;
  } else if (uiState.mode === 'discard') {
  hint = `棄牌階段，請選擇 ${uiState.selectedCardUids.length}/${uiState.needDiscardCount} 張手牌`;
  } else if (uiState.activeSkill === 'qilu_yang') hint = '岐路·陽：請選1張牌（含已裝備）並點選1名武將結「緣」';
@@ -9289,6 +9334,7 @@ function renderPlayerDashboard() {
  else if (uiState.activeSkill === 'guiren') hint = '歸仁：請選1~2張牌（含已裝備）並點選1名武將';
  else if (uiState.activeSkill === 'guli') hint = '孤戾：請點選1名武將（體力大於你+1傷）';
  else if (uiState.activeSkill === 'zhangba') hint = '丈八蛇矛：請選2張手牌並點選攻擊範圍內目標當【殺】';
+ else if (singleSelCard && singleSelCard.subType === 'slash' && p.hand.length === 1 && !singleSelCard.isVirtual && singleSelCard.type === 'basic' && p.equips.weapon && p.equips.weapon.name === '方天畫戟') hint = `方天畫戟：最後手牌【殺】，可點選1~3名目標（已選 ${uiState.selectedTargetIds.length}/3）`;
  else if (singleSelCard && singleSelCard.name === '鐵索連環') hint = `鐵索連環：直接點確定重鑄摸1牌，或點選1~2名角色連環（已選 ${uiState.selectedTargetIds.length}/2）`;
  else if (singleSelCard && singleSelCard.name === '瞞天過海') hint = `瞞天過海：請點選 1~2 名區域有牌的其他角色交換 1 張牌（已選 ${uiState.selectedTargetIds.length}/2）`;
  else if (singleSelCard && singleSelCard.name === '借刀殺人') {
@@ -9345,7 +9391,7 @@ function renderPlayerDashboard() {
  const btnC = document.getElementById('btn-confirm');
  const btnS = document.getElementById('btn-secondary');
  const btnIgn = document.getElementById('btn-ignore-round');
- const showBar = (uiState.mode === 'play' || uiState.mode === 'discard' || uiState.mode === 'respond');
+ const showBar = (uiState.mode === 'play' || uiState.mode === 'discard' || uiState.mode === 'respond' || uiState.mode === 'skill_confirm');
  if (actionBar) actionBar.classList.toggle('hidden', !showBar);
  if (btnIgn) {
  const showIgn = (uiState.mode === 'respond' && uiState.respondConfig && !!uiState.respondConfig.allowIgnoreRound);
@@ -9354,7 +9400,13 @@ function renderPlayerDashboard() {
  }
 
  let canConfirm = false;
- if (uiState.mode === 'respond' && uiState.respondConfig) {
+ if (uiState.mode === 'skill_confirm' && uiState.skillConfirmConfig) {
+ btnC.textContent = uiState.skillConfirmConfig.confirmLabel || '確定';
+ canConfirm = true;
+ btnS.textContent = uiState.skillConfirmConfig.cancelLabel || '取消';
+ btnS.classList.remove('hidden');
+ btnS.disabled = false;
+ } else if (uiState.mode === 'respond' && uiState.respondConfig) {
  btnC.textContent = '確定';
  canConfirm = (uiState.selectedCardUids.length === (uiState.respondConfig.count || 1));
  btnS.textContent = '取消';

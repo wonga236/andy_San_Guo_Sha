@@ -2941,6 +2941,12 @@ const CARD_VISUAL_MAP = {
  '驊騮(+1)': { icon: '🐴', nameCls: 'text-stone-900' }
 };
 
+function getCardDisplayName(c) {
+ if (!c) return '';
+ if (c.subType === 'weapon' && c.range) return `${c.name}(${c.range})`;
+ return c.name;
+}
+
 function getCardVisualMeta(c) {
  if (!c) return { icon: '🃏', nameCls: 'text-stone-900' };
  if (CARD_VISUAL_MAP[c.name]) return CARD_VISUAL_MAP[c.name];
@@ -2964,7 +2970,7 @@ function renderCenterCards() {
  <div class="table-card" style="transform: rotate(${rot}deg); opacity:${op};">
  <div class="card-center-symbol" style="font-size:22px;">${getCardVisualMeta(c).icon}</div>
  <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${badge}</div>
- <div class="font-serif-tc font-black text-center text-[12px] leading-tight my-auto card-name-front ${getCardVisualMeta(c).nameCls}">${c.name}</div>
+ <div class="font-serif-tc font-black text-center ${getCardDisplayName(c).length >= 7 ? 'text-[10.5px]' : 'text-[12px]'} leading-tight my-auto card-name-front ${getCardVisualMeta(c).nameCls}">${getCardDisplayName(c)}</div>
  <div class="text-[8px] text-center bg-stone-900/85 text-amber-200 rounded px-0.5 truncate relative z-[2]">${item.casterName}</div>
  </div>
  `;
@@ -3006,7 +3012,7 @@ async function animateCardFly(fromId, toIdOrCenter, card, casterName = '', faceD
  el.innerHTML = `
  <div class="card-center-symbol" style="font-size:22px;">${vm.icon}</div>
  <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${badge}</div>
- <div class="font-serif-tc font-black text-center text-[12px] leading-tight my-auto card-name-front ${vm.nameCls}">${card.name}</div>
+ <div class="font-serif-tc font-black text-center ${getCardDisplayName(card).length >= 7 ? 'text-[10.5px]' : 'text-[12px]'} leading-tight my-auto card-name-front ${vm.nameCls}">${getCardDisplayName(card)}</div>
  <div class="text-[8px] text-center text-stone-500 relative z-[2]">${card.type === 'basic' ? '基本' : (card.type === 'scroll' ? '錦囊' : '裝備')}</div>
  `;
  }
@@ -3043,7 +3049,7 @@ async function animateEquipFly(userId, card) {
  el.innerHTML = `
  <div class="card-center-symbol" style="font-size:22px;">${vm.icon}</div>
  <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${badge}</div>
- <div class="font-serif-tc font-black text-center text-[12px] leading-tight my-auto card-name-front ${vm.nameCls}">${card.name}</div>
+ <div class="font-serif-tc font-black text-center ${getCardDisplayName(card).length >= 7 ? 'text-[10.5px]' : 'text-[12px]'} leading-tight my-auto card-name-front ${vm.nameCls}">${getCardDisplayName(card)}</div>
  <div class="text-[8px] text-center text-stone-500 relative z-[2]">裝備</div>
  `;
  el.style.transitionDuration = outMs + 'ms';
@@ -3588,7 +3594,7 @@ async function showJudgePopup(label, jc, verdict, isHumanJudge = false) {
  <div class="jcard" style="color:${col}">
  <div class="card-center-symbol" style="font-size:44px;">${getCardVisualMeta(jc).icon}</div>
  <div style="font-size:21px;text-align:left;line-height:1;position:relative;z-index:2;">${jc.suit}${jc.rank}</div>
- <div class="card-name-front ${getCardVisualMeta(jc).nameCls}" style="font-size:20px;text-align:center;">${jc.name}</div>
+ <div class="card-name-front ${getCardVisualMeta(jc).nameCls}" style="font-size:${getCardDisplayName(jc).length >= 7 ? '16px' : '20px'};text-align:center;line-height:1.15;">${getCardDisplayName(jc)}</div>
  <div style="font-size:21px;text-align:right;line-height:1;position:relative;z-index:2;">${jc.suit}</div>
  ${stampHtml}
  </div>
@@ -3613,7 +3619,7 @@ async function drawJudgeCard(label, verdictFn, isHumanJudge = false) {
  delete jc.fuji;
  toDiscard(jc);
  addCenterTableCard(jc, label);
- addLog(`${label}判定牌：【${jc.suit}${jc.rank} ${jc.name}】`);
+ addLog(`${label}判定牌：【${jc.suit}${jc.rank} ${getCardDisplayName(jc)}】`);
  await showJudgePopup(label, jc, verdictFn ? verdictFn(jc) : null, isHumanJudge);
  }
  return jc;
@@ -3916,7 +3922,7 @@ async function checkSifengOnUse(user, card) {
  mandatory: true,
  filterFn: () => true
  });
- if (picked) addLog(`浪人因【伺鋒】棄置了【${picked.name}】`);
+ if (picked) addLog(`浪人因【伺鋒】棄置了【${getCardDisplayName(picked)}】`);
  } else {
  user.hand.sort((a, b) => cardKeepScore(a, user) - cardKeepScore(b, user));
  const d = user.hand.shift();
@@ -4098,7 +4104,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  if (dropJudge) {
  discardCard(p, dropJudge.uid);
  showSkillToast(p.name, '飛揚', '飛揚跋扈，誰敢阻我！');
- addLog(`${p.name} 發動【飛揚】，棄置【${picked[0].name}】、【${picked[1].name}】，棄置判定區【${dropJudge.name}】！`, true);
+ addLog(`${p.name} 發動【飛揚】，棄置【${getCardDisplayName(picked[0])}】、【${getCardDisplayName(picked[1])}】，棄置判定區【${dropJudge.name}】！`, true);
  renderAll();
  await delay(320);
  }
@@ -4119,7 +4125,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  const d2 = discardCard(p, sorted[1].uid);
  discardCard(p, dropJudge.uid);
  showSkillToast(p.name, '飛揚', '飛揚跋扈，誰敢阻我！');
- addLog(`${p.name} 發動【飛揚】，棄置2張牌（${d1 ? d1.name : ''}、${d2 ? d2.name : ''}），棄置判定區【${dropJudge.name}】！`, true);
+ addLog(`${p.name} 發動【飛揚】，棄置2張牌（${d1 ? getCardDisplayName(d1) : ''}、${d2 ? getCardDisplayName(d2) : ''}），棄置判定區【${dropJudge.name}】！`, true);
  renderAll();
  await delay(320);
  }
@@ -4896,7 +4902,7 @@ async function resolveDying(target, killer) {
  if (isZetuFirstDying && pickedCard.name !== '桃' && pickedCard.name !== '酒') {
  zetuHeartUsed = true;
  showSkillToast(target.name, '擇途', '紅桃化桃，絕境求生！');
- addLog(`${target.name} 發動【擇途】，將【${pickedCard.suit}${pickedCard.rank} ${pickedCard.name}】當【桃】使用！`, true);
+ addLog(`${target.name} 發動【擇途】，將【${pickedCard.suit}${pickedCard.rank} ${getCardDisplayName(pickedCard)}】當【桃】使用！`, true);
  await applyDyingHeal(target, makeVirtualCard('桃', pickedCard));
  } else {
  await applyDyingHeal(target, pickedCard);
@@ -5271,7 +5277,7 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  const stolen = pickStrip ? removeCardFromPlayer(target, pickStrip.uid, true) : null;
  if (stolen) user.hand.push(stolen);
  if (stolen && (target.isHuman || !wasHand)) {
- resultSummary = `⚠ 未能識破！${user.name}「直取敵營」得手，奪走${targetLabel}的【${stolen.name}】！`;
+ resultSummary = `⚠ 未能識破！${user.name}「直取敵營」得手，奪走${targetLabel}的【${getCardDisplayName(stolen)}】！`;
  } else {
  resultSummary = `⚠ 未能識破！${user.name}「直取敵營」得手，奪走${targetLabel} 1 張牌！`;
  }
@@ -5431,7 +5437,7 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  });
  if (picked && picked.length === 2) {
  dodged = false;
- addLog(`${user.name} 發動【貫石斧】棄置【${picked[0].name}】、【${picked[1].name}】強制命中！`, true);
+ addLog(`${user.name} 發動【貫石斧】棄置【${getCardDisplayName(picked[0])}】、【${getCardDisplayName(picked[1])}】強制命中！`, true);
  }
  } else if (user.hand.length >= 3 && (dmg >= 2 || target.hp <= 2)) {
  validPaid.sort((a, b) => cardKeepScore(a, user) - cardKeepScore(b, user));
@@ -5590,8 +5596,8 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  checkLostWhiteSilverLion(user, old);
  toDiscard(old);
  }
- setCenterStatus(`${user.name} 裝備【${card.name}】`);
- addLog(`${user.name} 裝備了【${card.name}】`);
+ setCenterStatus(`${user.name} 裝備【${getCardDisplayName(card)}】`);
+ addLog(`${user.name} 裝備了【${getCardDisplayName(card)}】`);
  await animateEquipFly(user.id, card);
  user.equips[card.subType] = card;
  renderAll();
@@ -5712,7 +5718,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  el.innerHTML = `
  <div class="card-center-symbol">${vm.icon}</div>
  <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${c.suit}${c.rank}</div>
- <div class="font-serif-tc font-black text-center text-[13px] leading-tight my-auto card-name-front ${vm.nameCls}">${c.name}</div>
+ <div class="font-serif-tc font-black text-center ${getCardDisplayName(c).length >= 7 ? 'text-[11px]' : 'text-[13px]'} leading-tight my-auto card-name-front ${vm.nameCls}">${getCardDisplayName(c)}</div>
  <div class="text-[8px] text-center relative z-[2] ${isTaken ? 'bg-stone-900/90 text-amber-300 rounded px-0.5 truncate font-bold' : 'text-stone-500'}">${isTaken ? slot.takenBy : typeLbl}</div>
  `;
  if (!isTaken && clickableCb) {
@@ -5757,8 +5763,8 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  if (chosenSlot && !chosenSlot.takenBy) {
  chosenSlot.takenBy = t.name;
  t.hand.push(chosenSlot.card);
- addLog(`${t.name} 從五穀豐登獲得【${chosenSlot.card.name}】`);
- renderWuguBoard(`${t.name} 拿走了【${chosenSlot.card.name}】`);
+ addLog(`${t.name} 從五穀豐登獲得【${getCardDisplayName(chosenSlot.card)}】`);
+ renderWuguBoard(`${t.name} 拿走了【${getCardDisplayName(chosenSlot.card)}】`);
  renderAll();
  await delay(320);
  }
@@ -5780,8 +5786,8 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  }
  if (picked) {
  discardCard(target, picked.uid);
- spawnFloatText(target.id, `棄${picked.name}`, '#a855f7', '13px');
- addLog(`${user.name} 對 ${target.name} 使用【過河拆橋】，棄置【${picked.name}】`);
+ spawnFloatText(target.id, `棄${getCardDisplayName(picked)}`, '#a855f7', '13px');
+ addLog(`${user.name} 對 ${target.name} 使用【過河拆橋】，棄置【${getCardDisplayName(picked)}】`);
  }
  }
  } else if (card.name === '順手牽羊' && target) {
@@ -5803,7 +5809,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  if (wasFromHand && !user.isHuman && !target.isHuman) {
  addLog(`${user.name} 順走了 ${target.name} 一張暗置手牌`);
  } else {
- addLog(`${user.name} 順走了 ${target.name} 的【${picked.name}】`);
+ addLog(`${user.name} 順走了 ${target.name} 的【${getCardDisplayName(picked)}】`);
  }
  }
  }
@@ -5825,7 +5831,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  if (target.isHuman && target.hand.some(c => c.subType === 'slash')) {
  const sl = await requestHumanCardResponse({
  title: `${user.name} 對你使用【借刀殺人】`,
- sub: `請對 ${victim.name} 打出【殺】，否則武器【${target.equips.weapon.name}】將交給 ${user.name}`,
+ sub: `請對 ${victim.name} 打出【殺】，否則武器【${getCardDisplayName(target.equips.weapon)}】將交給 ${user.name}`,
  confirmLabel: '打出【殺】',
  cancelLabel: '交出武器',
  filterFn: c => c.subType === 'slash'
@@ -5847,7 +5853,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  markCardLost(target, 1);
  user.hand.push(w);
  await animateCardFly(target.id, user.id, w);
- addLog(`${target.name} 未出【殺】，將武器【${w.name}】交給 ${user.name}！`, true);
+ addLog(`${target.name} 未出【殺】，將武器【${getCardDisplayName(w)}】交給 ${user.name}！`, true);
  }
  }
  } else if (card.name === '火攻' && target && target.hand.length > 0) {
@@ -5869,15 +5875,15 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  }
  if (shown) {
  addCenterTableCard(shown, `${target.name}展示`);
- setCenterStatus(`🔥 ${target.name} 展示【${shown.suit}${shown.rank} ${shown.name}】`);
- addLog(`🔥 ${target.name} 展示手牌【${shown.suit}${shown.rank} ${shown.name}】！`);
+ setCenterStatus(`🔥 ${target.name} 展示【${shown.suit}${shown.rank} ${getCardDisplayName(shown)}】`);
+ addLog(`🔥 ${target.name} 展示手牌【${shown.suit}${shown.rank} ${getCardDisplayName(shown)}】！`);
  renderAll();
  await delay(380);
  if (user.isHuman) {
  const sameSuitCards = user.hand.filter(c => c.suit === shown.suit);
  if (sameSuitCards.length > 0) {
  const pay = await requestHumanCardResponse({
- title: `【火攻】${target.name} 展示了 ${shown.suit}${shown.rank}【${shown.name}】`,
+ title: `【火攻】${target.name} 展示了 ${shown.suit}${shown.rank}【${getCardDisplayName(shown)}】`,
  sub: `請點選下方高亮的 ${shown.suit} 花色手牌棄置，造成1點火焰傷害`,
  confirmLabel: '棄置觸發火傷',
  cancelLabel: '放棄',
@@ -5886,7 +5892,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  if (pay) {
  await animateCardFly(user.id, 'center', pay, user.name);
  setCenterStatus(`🔥 ${user.name} 棄置 ${pay.suit} 牌，火攻命中！`);
- addLog(`🔥 ${user.name} 棄置同花色手牌【${pay.suit}${pay.rank} ${pay.name}】，對 ${target.name} 造成1點火焰傷害！`, true);
+ addLog(`🔥 ${user.name} 棄置同花色手牌【${pay.suit}${pay.rank} ${getCardDisplayName(pay)}】，對 ${target.name} 造成1點火焰傷害！`, true);
  await dealDamage(user, target, 1, card, 'fire');
  } else {
  setCenterStatus(`${user.name} 放棄棄牌，火攻未造成傷害`);
@@ -5904,7 +5910,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  discardCard(user, pay.uid);
  await animateCardFly(user.id, 'center', pay, user.name);
  setCenterStatus(`🔥 ${user.name} 棄置 ${pay.suit} 牌，火攻命中！`);
- addLog(`🔥 ${user.name} 棄置【${pay.suit}${pay.rank} ${pay.name}】，【火攻】命中 ${target.name}！`, true);
+ addLog(`🔥 ${user.name} 棄置【${pay.suit}${pay.rank} ${getCardDisplayName(pay)}】，【火攻】命中 ${target.name}！`, true);
  await dealDamage(user, target, 1, card, 'fire');
  } else {
  setCenterStatus(`${user.name} 無 ${shown.suit} 花色牌，火攻失敗`);
@@ -6571,7 +6577,7 @@ async function onConfirmClick() {
  });
  if (game.aborted) return;
  if (picked && picked.length === 2) {
- addLog(`浪人發動【孤戾】棄置【${picked[0].name}】、【${picked[1].name}】代替失去體力`, true);
+ addLog(`浪人發動【孤戾】棄置【${getCardDisplayName(picked[0])}】、【${getCardDisplayName(picked[1])}】代替失去體力`, true);
  }
  }
  showSkillToast('浪人', '孤戾', '孤身入魔，血債血償！');
@@ -7069,7 +7075,7 @@ async function aiUseGeneralSkills(p) {
  a.hand.push(c);
  animateTrajectory(p.id, a.id, 'assist');
  await animateCardFly(p.id, a.id, c);
- addLog(`勢于吉將【${c.name}】作為「符濟」牌交給 ${a.name}！`, true);
+ addLog(`勢于吉將【${getCardDisplayName(c)}】作為「符濟」牌交給 ${a.name}！`, true);
  }
  const minHand = Math.min(...game.players.filter(x => x.alive).map(x => x.hand.length));
  if (p.hand.length <= minHand) {
@@ -7222,7 +7228,7 @@ function showCardPickerModal(title, desc, sections) {
  el.innerHTML = `
  <div class="card-center-symbol">${vm.icon}</div>
  <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${c.suit}${c.rank}</div>
- <div class="font-serif-tc font-black text-center text-[13px] leading-tight my-auto card-name-front ${vm.nameCls}">${c.name}</div>
+ <div class="font-serif-tc font-black text-center ${getCardDisplayName(c).length >= 7 ? 'text-[11px]' : 'text-[13px]'} leading-tight my-auto card-name-front ${vm.nameCls}">${getCardDisplayName(c)}</div>
  <div class="text-[8px] text-center text-stone-500 relative z-[2]">${typeLbl}</div>
  `;
  }
@@ -7277,7 +7283,7 @@ function inspectPlayer(id) {
  <span class="font-serif-tc font-bold text-base text-amber-200">${p.name}</span>
  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${r.cls}">${r.text}</span>
  `;
- const eqs = Object.values(p.equips).filter(Boolean).map(e => e.subType === 'weapon' ? `${e.name}(攻距${e.range})` : e.name).join('、') || '無';
+ const eqs = Object.values(p.equips).filter(Boolean).map(e => getCardDisplayName(e)).join('、') || '無';
  const jds = p.judges.map(j => j.name).join('、') || '無';
  const tags = [];
  if (game.qiluYuanId === p.id && p.alive) tags.push('☯「緣」（善緣共鳴）');
@@ -7416,7 +7422,7 @@ function buildEquipHtml(p) {
  return rows.map(([k, ic]) => {
  const c = p.equips[k];
  return c
- ? `<div class="truncate text-amber-200"><span class="text-amber-400">${ic}</span> ${c.name} <span class="${c.color === 'red' ? 'text-red-400' : 'text-stone-300'}">${c.suit}${c.rank}</span></div>`
+ ? `<div class="truncate text-amber-200"><span class="text-amber-400">${ic}</span> ${getCardDisplayName(c)} <span class="${c.color === 'red' ? 'text-red-400' : 'text-stone-300'}">${c.suit}${c.rank}</span></div>`
  : `<div class="truncate text-stone-600">${ic} —</div>`;
  }).join('');
 }
@@ -7774,7 +7780,7 @@ function renderPlayerDashboard() {
  <div class="card-center-symbol">${vm.icon}</div>
  ${fujiTag}
  <div class="text-[10px] font-bold leading-none relative z-[2] ${sc}">${c.suit}${c.rank}</div>
- <div class="font-serif-tc font-black text-center text-[13px] leading-tight my-auto card-name-front ${vm.nameCls}">${c.name}</div>
+ <div class="font-serif-tc font-black text-center ${getCardDisplayName(c).length >= 7 ? 'text-[11px]' : 'text-[13px]'} leading-tight my-auto card-name-front ${vm.nameCls}">${getCardDisplayName(c)}</div>
  <div class="text-[8px] text-center text-stone-500 relative z-[2]">${c.type === 'basic' ? '基本' : (c.type === 'scroll' ? '錦囊' : '裝備')}</div>
  ${eqTag}
  </div>

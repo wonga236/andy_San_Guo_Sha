@@ -1418,10 +1418,11 @@
  <footer id="player-dashboard" class="shrink-0 bg-gradient-to-t from-[#090b0e] via-[#13181d] to-[#192124]/95 border-t border-amber-500/45 px-2 pt-1.5 pb-1.5 z-30 flex flex-col gap-1 relative">
  <!-- Floating Center Action Bar (確定 + 結束出牌/取消 + 本輪忽略 + 橘紅提示條) -->
  <div id="center-action-bar" class="hidden absolute left-1/2 -translate-x-1/2 -top-[62px] sm:-top-[66px] z-40 w-[96%] max-w-[420px] flex flex-col items-center gap-1.5 pointer-events-none">
- <div class="flex items-center justify-center gap-2 pointer-events-auto">
+ <div class="flex items-center justify-center gap-2 pointer-events-auto flex-wrap">
  <button id="btn-confirm" onclick="onUnifiedConfirm()" disabled class="sgs-confirm-btn">確定</button>
  <button id="btn-secondary" onclick="onUnifiedSecondary()" disabled class="sgs-secondary-btn">結束出牌</button>
  <button id="btn-ignore-round" onclick="onResponseIgnoreRound()" class="hidden sgs-secondary-btn !border-stone-400/70 !text-stone-200">本輪忽略</button>
+ <div id="skill-choice-buttons" class="hidden flex flex-wrap items-center justify-center gap-1.5"></div>
  </div>
  <div class="sgs-hint-track">
  <div class="sgs-hint-fill"></div>
@@ -2539,7 +2540,9 @@ const uiState = {
  respondConfig: null,
  resolveResponse: null,
  skillConfirmConfig: null,
- resolveSkillConfirm: null
+ resolveSkillConfirm: null,
+ skillChoiceConfig: null,
+ resolveSkillChoice: null
 };
 
 // 3. SVG Curved Target Trajectory Beam & Solid Arrowhead + Preview Arrow
@@ -2721,9 +2724,13 @@ function clearTableOverlays(clearLog = false) {
  uiState.resolveDiscard = null;
  uiState.respondConfig = null;
  uiState.resolveResponse = null;
+ const oldChoiceRes = uiState.resolveSkillChoice;
  uiState.skillConfirmConfig = null;
  uiState.resolveSkillConfirm = null;
+ uiState.skillChoiceConfig = null;
+ uiState.resolveSkillChoice = null;
  if (oldSkillRes) oldSkillRes(false);
+ if (oldChoiceRes) oldChoiceRes(null);
 
  if (clearLog) {
  const logList = document.getElementById('log-list');
@@ -5619,12 +5626,15 @@ async function tryWenYangQuedi(user, target) {
  let choice = null;
  if (user.isHuman) {
  const btns = [];
- if (hasHand) btns.push({ label: `1. 獲得 ${target.name} 1 張手牌`, value: 'steal', style: 'gold' });
- if (spareBasics.length > 0) btns.push({ label: '2. 棄 1 張基本牌，此牌傷害 +1', value: 'dmg', style: 'cinnabar' });
- if (hasHand && spareBasics.length > 0 && user.maxHp >= 2) btns.push({ label: '背水：兩項皆執行（體力上限 -1）', value: 'beishui', style: 'cinnabar' });
- btns.push({ label: '不發動', value: 'skip', style: 'dark' });
- choice = await showPrompt('【卻敵】', `對 ${target.name} 使用殺/決鬥，是否發動【卻敵】？`, btns);
- if (choice === 'skip' || game.aborted) return 0;
+ if (hasHand) btns.push({ label: '獲1張手牌', value: 'steal', title: `獲得 ${target.name} 1 張手牌` });
+ if (spareBasics.length > 0) btns.push({ label: '棄基本+1傷', value: 'dmg', title: '棄 1 張基本牌，此牌傷害 +1' });
+ if (hasHand && spareBasics.length > 0 && user.maxHp >= 2) btns.push({ label: '背水(-1上限)', value: 'beishui', title: '背水：兩項皆執行（體力上限 -1）' });
+ btns.push({ label: '不發動', value: 'skip' });
+ choice = await requestHumanSkillChoice({
+ hint: `【卻敵】對 ${target.name} 使用殺／決鬥，請選擇發動項：`,
+ choices: btns
+ });
+ if (!choice || choice === 'skip' || game.aborted) return 0;
  } else {
  if (hasHand && spareBasics.length > 0 && user.maxHp >= 3 && (target.hp <= 2 || user.maxHp >= 4)) choice = 'beishui';
  else if (spareBasics.length > 0 && (target.hp <= 2 || !hasHand)) choice = 'dmg';
@@ -6582,15 +6592,14 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  addLog(`界于禁發動【節鉞】，交給 ${jyTarget.name} 一張【${getCardDisplayName(gift)}】！`, true);
  let jyChoice = 'draw3';
  if (jyTarget.isHuman) {
- jyChoice = await showPrompt(
- '【節鉞】抉擇',
- `${p.name} 發動【節鉞】交給你一張【${getCardDisplayName(gift)}】，請選擇一項：`,
- [
- { label: '只保留1張手牌與1張裝備牌，棄置其餘所有牌', value: 'keep1', style: 'cinnabar' },
- { label: `令 ${p.name} 摸 3 張牌`, value: 'draw3', style: 'gold' }
+ jyChoice = await requestHumanSkillChoice({
+ hint: `【節鉞】${p.name} 交給你【${getCardDisplayName(gift)}】，請選擇一項：`,
+ choices: [
+ { label: '留1手1裝棄其餘', value: 'keep1', title: '只保留1張手牌與1張裝備牌，棄置其餘所有牌' },
+ { label: `令${p.name}摸3牌`, value: 'draw3', title: `令 ${p.name} 摸 3 張牌` }
  ]
- );
- if (game.aborted) return;
+ });
+ if (!jyChoice || game.aborted) return;
  } else {
  if (aiIsAlly(jyTarget, p)) jyChoice = 'draw3';
  else {
@@ -7348,7 +7357,7 @@ async function resolveDying(target, killer) {
  const needCnt = Math.max(1, 1 - target.hp);
  const cardTxt = allowHeartEq ? '桃/酒/紅桃牌' : '桃/酒';
  const hint = stage === 'zetu_first'
- ? `擇途（需${needCnt}桃）：選${cardTxt}確定自救（孤戾），點取消讓人救（歸仁）`
+ ? `擇途（需${needCnt}桃）：選${cardTxt}確定自救（孤戾），點全場求救讓人救（歸仁）`
  : (stage === 'zetu_final'
  ? `擇途・無人相救（需${needCnt}桃）：選${cardTxt}確定自救，點取消放棄陣亡`
  : `瀕死求桃（體力${target.hp}，需${needCnt}張）：請選${cardTxt}自救，或點取消`);
@@ -7356,10 +7365,11 @@ async function resolveDying(target, killer) {
  title: stage === 'zetu_final'
  ? `無人相救！你處於瀕死（體力 ${target.hp}，需 ${needCnt} 張）`
  : `你進入瀕死狀態（體力 ${target.hp}，需 ${needCnt} 張）！`,
- sub: `請點選下方自救牌，或點取消`,
+ sub: stage === 'zetu_first' ? `請點選下方自救牌，或點全場求救` : `請點選下方自救牌，或點取消`,
  hint,
  confirmLabel: '確定',
- cancelLabel: '取消',
+ cancelLabel: stage === 'zetu_first' ? '全場求救' : '取消',
+ cancelBtnStyle: stage === 'zetu_first' ? 'confirm' : 'secondary',
  includeEquips: allowHeartEq,
  skipDiscardAnim: true,
  filterFn: canSelfSaveCard
@@ -7594,21 +7604,20 @@ async function resolveDying(target, killer) {
  let ddzChoice = 'draw';
  if (mate.isHuman) {
  const canHeal = mate.hp < mate.maxHp;
- ddzChoice = await showPrompt(
- '【鬥地主】隊友陣亡支援',
- `隊友 ${target.name} 陣亡！請選擇回復 1 點體力或摸 2 張牌：`,
- [
+ ddzChoice = await requestHumanSkillChoice({
+ hint: `隊友 ${target.name} 陣亡！請選擇回復 1 點體力或摸 2 張牌：`,
+ choices: [
  {
- label: canHeal ? `❤️ 回復 1 點體力（${mate.hp}/${mate.maxHp} → ${mate.hp + 1}/${mate.maxHp}）` : `❤️ 回復 1 點體力（體力已滿 ${mate.hp}/${mate.maxHp}）`,
+ label: canHeal ? '回復1體力' : '回復1體力(已滿)',
  value: 'heal',
- style: canHeal ? 'cinnabar' : 'dark',
- disabled: !canHeal
+ disabled: !canHeal,
+ title: canHeal ? `回復 1 點體力（${mate.hp}/${mate.maxHp} → ${mate.hp + 1}/${mate.maxHp}）` : `體力已滿（${mate.hp}/${mate.maxHp}）`
  },
- { label: '🃏 摸 2 張牌', value: 'draw', style: 'gold' },
- { label: '放棄（不發動）', value: 'skip', style: 'dark' }
+ { label: '摸2張牌', value: 'draw' },
+ { label: '不發動', value: 'skip' }
  ]
- );
- if (game.aborted || game.isOver) return;
+ });
+ if (!ddzChoice || game.aborted || game.isOver) return;
  } else {
  ddzChoice = chooseDdzFarmerAiBonus(mate);
  }
@@ -9037,6 +9046,32 @@ function onSkillConfirmChoice(accepted) {
  uiState.resolveSkillConfirm = null;
  renderAll();
  if (res) res(!!accepted);
+}
+
+function requestHumanSkillChoice(config) {
+ return new Promise(resolve => {
+ uiState.mode = 'skill_choice';
+ uiState.activeSkill = null;
+ uiState.selectedCardUids = [];
+ uiState.selectedTargetIds = [];
+ uiState.skillChoiceConfig = config || {};
+ uiState.resolveSkillChoice = resolve;
+ renderAll();
+ });
+}
+
+function onSkillChoicePick(idx) {
+ unlockCardVoiceAudio();
+ if (uiState.mode !== 'skill_choice' || !uiState.skillChoiceConfig) return;
+ const list = uiState.skillChoiceConfig.choices || [];
+ const picked = list[idx];
+ if (!picked || picked.disabled) return;
+ const res = uiState.resolveSkillChoice;
+ uiState.mode = 'busy';
+ uiState.skillChoiceConfig = null;
+ uiState.resolveSkillChoice = null;
+ renderAll();
+ if (res) res(picked.value);
 }
 
 function onResponseConfirm() {
@@ -10817,7 +10852,9 @@ function renderPlayerDashboard() {
  const yuanP = (game.qiluYuanId !== null && game.players[game.qiluYuanId] && game.players[game.qiluYuanId].alive) ? game.players[game.qiluYuanId] : null;
  let hint = '';
  const singleSelCard = (!uiState.activeSkill && uiState.selectedCardUids.length === 1) ? p.hand.find(x => x.uid === uiState.selectedCardUids[0]) : null;
- if (uiState.mode === 'skill_confirm' && uiState.skillConfirmConfig) {
+ if (uiState.mode === 'skill_choice' && uiState.skillChoiceConfig) {
+ hint = uiState.skillChoiceConfig.hint || '請選擇一項';
+ } else if (uiState.mode === 'skill_confirm' && uiState.skillConfirmConfig) {
  hint = uiState.skillConfirmConfig.hint || '請選擇是否發動技能';
  } else if (uiState.mode === 'respond' && uiState.respondConfig) {
  const needCnt = uiState.respondConfig.count || 1;
@@ -10889,34 +10926,54 @@ function renderPlayerDashboard() {
  const btnC = document.getElementById('btn-confirm');
  const btnS = document.getElementById('btn-secondary');
  const btnIgn = document.getElementById('btn-ignore-round');
- const showBar = (uiState.mode === 'play' || uiState.mode === 'discard' || uiState.mode === 'respond' || uiState.mode === 'skill_confirm');
+ const choiceBox = document.getElementById('skill-choice-buttons');
+ const isChoiceMode = (uiState.mode === 'skill_choice' && uiState.skillChoiceConfig);
+ const showBar = (uiState.mode === 'play' || uiState.mode === 'discard' || uiState.mode === 'respond' || uiState.mode === 'skill_confirm' || isChoiceMode);
  if (actionBar) actionBar.classList.toggle('hidden', !showBar);
+ if (choiceBox) {
+ if (isChoiceMode) {
+ const choices = uiState.skillChoiceConfig.choices || [];
+ choiceBox.innerHTML = choices.map((c, idx) =>
+ `<button type="button" onclick="onSkillChoicePick(${idx})" ${c.disabled ? 'disabled' : ''} title="${(c.title || '').replace(/"/g, '&quot;')}" class="sgs-confirm-btn !px-2.5 !py-1 !text-[11px] sm:!text-xs !tracking-normal !min-w-[68px]">${c.label}</button>`
+ ).join('');
+ choiceBox.classList.remove('hidden');
+ } else {
+ choiceBox.innerHTML = '';
+ choiceBox.classList.add('hidden');
+ }
+ }
+ if (btnC) btnC.classList.toggle('hidden', !!isChoiceMode);
  if (btnIgn) {
- const showIgn = (uiState.mode === 'respond' && uiState.respondConfig && !!uiState.respondConfig.allowIgnoreRound);
+ const showIgn = (!isChoiceMode && uiState.mode === 'respond' && uiState.respondConfig && !!uiState.respondConfig.allowIgnoreRound);
  btnIgn.classList.toggle('hidden', !showIgn);
  btnIgn.disabled = !showIgn;
  }
 
  let canConfirm = false;
- if (uiState.mode === 'skill_confirm' && uiState.skillConfirmConfig) {
+ if (isChoiceMode) {
+ btnS.className = 'sgs-secondary-btn hidden';
+ btnS.disabled = true;
+ } else if (uiState.mode === 'skill_confirm' && uiState.skillConfirmConfig) {
  btnC.textContent = uiState.skillConfirmConfig.confirmLabel || '確定';
  canConfirm = true;
+ btnS.className = 'sgs-secondary-btn';
  btnS.textContent = uiState.skillConfirmConfig.cancelLabel || '取消';
- btnS.classList.remove('hidden');
  btnS.disabled = false;
  } else if (uiState.mode === 'respond' && uiState.respondConfig) {
- btnC.textContent = '確定';
+ btnC.textContent = uiState.respondConfig.confirmLabel || '確定';
  canConfirm = (uiState.selectedCardUids.length === (uiState.respondConfig.count || 1));
- btnS.textContent = '取消';
- btnS.classList.toggle('hidden', !!uiState.respondConfig.mandatory);
+ const useConfirmStyle = (uiState.respondConfig.cancelBtnStyle === 'confirm');
+ btnS.className = (useConfirmStyle ? 'sgs-confirm-btn' : 'sgs-secondary-btn') + (uiState.respondConfig.mandatory ? ' hidden' : '');
+ btnS.textContent = uiState.respondConfig.cancelLabel || '取消';
  btnS.disabled = false;
  } else if (uiState.mode === 'discard') {
  btnC.textContent = '確定';
  canConfirm = (uiState.selectedCardUids.length === uiState.needDiscardCount);
+ btnS.className = 'sgs-secondary-btn';
  btnS.textContent = '取消';
- btnS.classList.remove('hidden');
  btnS.disabled = (uiState.selectedCardUids.length === 0);
  } else if (uiState.mode === 'play') {
+ btnS.className = 'sgs-secondary-btn';
  btnC.textContent = '確定';
  if (uiState.activeSkill === 'qilu_yang') canConfirm = (uiState.selectedCardUids.length === 1 && uiState.selectedTargetIds.length === 1);
  else if (uiState.activeSkill === 'qilu_yin' || uiState.activeSkill === 'guli') canConfirm = (uiState.selectedTargetIds.length === 1);

@@ -223,16 +223,28 @@
  .sgs-role-orb { width: 22px; height: 22px; font-size: 11px; }
  }
  .sgs-zhuanhuan-orb {
- width: 17px;
- height: 17px;
- border-radius: 9999px;
  display: inline-flex;
  align-items: center;
  justify-content: center;
- background: rgba(9, 12, 16, 0.85);
- border: 1px solid rgba(226, 232, 240, 0.75);
+ padding: 1px 5px;
+ border-radius: 5px;
+ font-family: 'Noto Serif TC', serif;
+ font-size: 9px;
+ font-weight: 900;
+ line-height: 1.15;
+ letter-spacing: 0.04em;
  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
  flex-shrink: 0;
+ }
+ .sgs-zhuanhuan-orb[data-zhuanhuan-state="yang"] {
+ background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+ color: #0f172a;
+ border: 1px solid rgba(15, 23, 42, 0.8);
+ }
+ .sgs-zhuanhuan-orb[data-zhuanhuan-state="yin"] {
+ background: linear-gradient(180deg, #1e293b 0%, #090c10 100%);
+ color: #f8fafc;
+ border: 1px solid rgba(226, 232, 240, 0.7);
  }
  .sgs-seat-numeral {
  position: absolute;
@@ -1439,9 +1451,9 @@
  <div id="p-hp-bar" class="sgs-left-vitals"></div>
  </div>
  <div class="sgs-frame-main">
- <div class="flex items-start justify-end gap-0.5">
- <span id="p-zhuanhuan-badge" class="hidden"></span>
+ <div class="flex flex-col items-end gap-0.5">
  <span id="p-role-badge" class="sgs-role-orb role-rebel">反</span>
+ <span id="p-zhuanhuan-badge" class="hidden"></span>
  </div>
  <div class="flex flex-col items-end gap-0.5 my-auto">
  <div id="p-mission-tag" class="text-[8.5px] text-amber-300 truncate bg-black/55 px-1 rounded">擇途未定</div>
@@ -10388,19 +10400,18 @@ function buildZhuanhuanOrbHtml(p) {
  const gid = getSkillGenId(p);
  if (gid !== 'wenxinke' || p.wenxinState !== 'pending') return '';
  const isYang = (p.qiluState !== 'yin');
- const title = `轉換技【岐路】目前狀態：${isYang ? '陽（白亮）' : '陰（黑亮）'}`;
- const leftFill = isYang ? '#f8fafc' : '#1e293b';
- const rightFill = isYang ? '#0f172a' : '#f8fafc';
- const topDot = isYang ? '#0f172a' : '#f8fafc';
- const botDot = isYang ? '#f8fafc' : '#0f172a';
- return `<span class="sgs-zhuanhuan-orb" data-zhuanhuan-state="${isYang ? 'yang' : 'yin'}" title="${title}">
- <svg viewBox="0 0 20 20" class="w-[13px] h-[13px]" aria-hidden="true">
- <circle cx="10" cy="10" r="9" fill="${rightFill}" stroke="#e2e8f0" stroke-width="1" />
- <path d="M 10 1 A 9 9 0 0 0 10 19 A 4.5 4.5 0 0 1 10 10 A 4.5 4.5 0 0 0 10 1 Z" fill="${leftFill}" />
- <circle cx="10" cy="5.5" r="1.45" fill="${topDot}" />
- <circle cx="10" cy="14.5" r="1.45" fill="${botDot}" />
- </svg>
- </span>`;
+ const title = `轉換技【岐路】目前狀態：${isYang ? '陽（白底黑字）' : '陰（黑底白字）'}`;
+ return `<span class="sgs-zhuanhuan-orb" data-zhuanhuan-state="${isYang ? 'yang' : 'yin'}" title="${title}">岐路</span>`;
+}
+
+function getHpTierStyle(hp, maxHp) {
+ if (hp <= 1 || hp * 3 < maxHp) {
+ return { tier: 'red', fill: '#ef4444', stroke: '#fecaca', textCls: 'text-red-400' };
+ }
+ if (hp * 3 > maxHp * 2) {
+ return { tier: 'green', fill: '#22c55e', stroke: '#bbf7d0', textCls: 'text-emerald-300' };
+ }
+ return { tier: 'yellow', fill: '#eab308', stroke: '#fef08a', textCls: 'text-yellow-300' };
 }
 
 function buildVerticalHpHtml(p) {
@@ -10414,16 +10425,18 @@ function buildVerticalHpHtml(p) {
  <span>${p.armor}</span>
  </div>`;
  }
+ const hpStyle = getHpTierStyle(p.hp, p.maxHp);
  const compact = (p.maxHp > 4) || (p.maxHp === 4 && p.armor > 0);
- const gemSvg = (alive) => `<svg viewBox="0 0 14 14" class="w-[10px] h-[10px] shrink-0" aria-hidden="true">
+ const gemSvg = (alive) => `<svg viewBox="0 0 14 14" class="w-[10px] h-[10px] shrink-0" data-hp-tier="${alive ? hpStyle.tier : 'empty'}" aria-hidden="true">
  <path d="M7 1.2 C9.8 1.2 12 3.3 12 6 C12 9.2 9.3 12.2 6.8 12.8 C5 12.3 3.7 10.9 3.7 9.4 C3.7 8.1 4.8 7.4 5.7 6.8 C4.1 6.7 2.8 5.6 2.8 4.1 C2.8 2.4 4.7 1.2 7 1.2 Z"
- fill="${alive ? '#22c55e' : '#334155'}" stroke="${alive ? '#bbf7d0' : '#475569'}" stroke-width="1"/>
+ fill="${alive ? hpStyle.fill : '#334155'}" stroke="${alive ? hpStyle.stroke : '#475569'}" stroke-width="1"/>
  </svg>`;
  if (!compact) {
- for (let h = 0; h < p.maxHp; h++) html += gemSvg(h < p.hp);
+ const emptyCount = Math.max(0, p.maxHp - Math.max(0, p.hp));
+ for (let h = 0; h < p.maxHp; h++) html += gemSvg(h >= emptyCount);
  } else {
  html += gemSvg(p.hp > 0);
- html += `<span class="text-[8.5px] font-black leading-none text-emerald-300 tracking-tighter" style="text-shadow:0 1px 2px #000">${p.hp}/${p.maxHp}</span>`;
+ html += `<span class="text-[8.5px] font-black leading-none ${hpStyle.textCls} tracking-tighter" style="text-shadow:0 1px 2px #000">${p.hp}/${p.maxHp}</span>`;
  }
  return html;
 }
@@ -10573,10 +10586,12 @@ function renderNpcSeats() {
  <div class="sgs-left-vitals">${buildVerticalHpHtml(p)}</div>
  </div>
  <div class="sgs-frame-main">
- <div class="flex items-start justify-end gap-0.5">
+ <div class="flex items-start justify-between gap-0.5">
  <span class="text-[8px] px-1 rounded leading-tight ${targeting ? 'bg-amber-500 text-black font-bold' : 'bg-black/45 text-stone-300'}">距${dist}</span>
- ${zhuanhuanOrb}
+ <div class="flex flex-col items-end gap-0.5">
  <span class="sgs-role-orb ${r.cls}" title="${r.text}">${roleShort}</span>
+ ${zhuanhuanOrb}
+ </div>
  </div>
  ${(specialBadges || markers) ? `<div class="flex items-center justify-end gap-0.5 flex-wrap my-0.5">${specialBadges}${markers}</div>` : ''}
  ${p.alive ? `<div class="npc-eq-list text-[8.5px] leading-tight bg-black/35 rounded px-0.5 py-0.5 mt-auto">${buildEquipHtml(p)}</div>` : ''}

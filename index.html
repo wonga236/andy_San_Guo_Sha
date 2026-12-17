@@ -89,35 +89,164 @@
  }
  .cap-tab-idle:hover { color: #f3e5c0; }
 
- /* Seat Card Styling */
+ /* Seat Card Styling — Sanguosha Mobile General Frame */
  .seat-card {
  position: absolute;
- width: clamp(82px, 22.5vw, 98px);
- min-height: 82px;
- border-radius: 10px;
- background: linear-gradient(165deg, rgba(26, 30, 36, 0.96) 0%, rgba(14, 17, 22, 0.98) 100%);
- border: 1.5px solid rgba(212, 175, 55, 0.4);
- box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+ width: clamp(92px, 24vw, 108px);
+ min-height: 98px;
+ border-radius: 9px;
+ background: linear-gradient(165deg, rgba(24, 28, 35, 0.96) 0%, rgba(11, 14, 19, 0.98) 100%);
+ border: 1.5px solid rgba(212, 175, 55, 0.55);
+ box-shadow: 0 4px 14px rgba(0, 0, 0, 0.8), inset 0 0 10px rgba(0, 0, 0, 0.55);
  transition: transform 0.18s ease, box-shadow 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
  z-index: 15;
- padding: 3px 5px;
+ padding: 0;
  display: flex;
- flex-direction: column;
- justify-content: space-between;
+ flex-direction: row;
+ overflow: visible;
  }
  @media (min-width: 640px) {
  .seat-card {
- width: clamp(106px, 15vw, 126px);
- min-height: 92px;
- padding: 5px 7px;
+ width: clamp(114px, 16vw, 134px);
+ min-height: 112px;
  }
  }
  @media (min-width: 1024px) {
  .seat-card {
- width: clamp(124px, 12.5vw, 146px);
- min-height: 104px;
- padding: 6px 8px;
+ width: clamp(132px, 13.5vw, 154px);
+ min-height: 124px;
  }
+ }
+
+ .sgs-frame-left {
+ width: 21px;
+ shrink: 0;
+ flex-shrink: 0;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: space-between;
+ padding: 3px 1px 4px;
+ background: linear-gradient(180deg, rgba(8, 11, 16, 0.92) 0%, rgba(15, 19, 26, 0.86) 100%);
+ border-right: 1px solid rgba(212, 175, 55, 0.35);
+ border-top-left-radius: 7px;
+ border-bottom-left-radius: 7px;
+ position: relative;
+ z-index: 3;
+ }
+ @media (min-width: 640px) {
+ .sgs-frame-left { width: 24px; padding: 4px 2px 5px; }
+ }
+ .sgs-fac-seal {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ width: 16px;
+ height: 15px;
+ border-radius: 3px;
+ font-family: 'Noto Serif TC', serif;
+ font-size: 9px;
+ font-weight: 900;
+ line-height: 1;
+ box-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+ }
+ .sgs-vname {
+ writing-mode: vertical-rl;
+ text-orientation: upright;
+ font-family: 'Noto Serif TC', serif;
+ font-weight: 900;
+ font-size: 10px;
+ line-height: 1.05;
+ letter-spacing: 0.5px;
+ color: #f8f1dc;
+ text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.95);
+ max-height: 54px;
+ overflow: hidden;
+ }
+ @media (min-width: 640px) {
+ .sgs-vname { font-size: 11px; max-height: 62px; }
+ }
+ .sgs-left-vitals {
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ gap: 1.5px;
+ }
+ .sgs-armor-shield {
+ position: relative;
+ width: 15px;
+ height: 16px;
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ }
+ .sgs-armor-shield span {
+ position: relative;
+ z-index: 1;
+ font-size: 8.5px;
+ font-weight: 900;
+ color: #fffbeb;
+ text-shadow: 0 1px 1px #000;
+ line-height: 1;
+ }
+ .sgs-frame-main {
+ flex: 1;
+ min-width: 0;
+ display: flex;
+ flex-direction: column;
+ justify-content: space-between;
+ padding: 3px 4px 12px 4px;
+ position: relative;
+ z-index: 2;
+ border-top-right-radius: 7px;
+ border-bottom-right-radius: 7px;
+ }
+ @media (min-width: 640px) {
+ .sgs-frame-main { padding: 4px 5px 13px 5px; }
+ }
+ .sgs-role-orb {
+ width: 20px;
+ height: 20px;
+ border-radius: 9999px;
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ font-family: 'Noto Serif TC', serif;
+ font-size: 10px;
+ font-weight: 900;
+ line-height: 1;
+ border: 1.5px solid rgba(255, 255, 255, 0.85);
+ box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+ flex-shrink: 0;
+ }
+ @media (min-width: 640px) {
+ .sgs-role-orb { width: 22px; height: 22px; font-size: 11px; }
+ }
+ .sgs-zhuanhuan-orb {
+ width: 17px;
+ height: 17px;
+ border-radius: 9999px;
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ background: rgba(9, 12, 16, 0.85);
+ border: 1px solid rgba(226, 232, 240, 0.75);
+ box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+ flex-shrink: 0;
+ }
+ .sgs-seat-numeral {
+ position: absolute;
+ bottom: 0px;
+ left: 50%;
+ transform: translateX(-50%);
+ font-family: 'Noto Serif TC', serif;
+ font-size: 11px;
+ font-weight: 900;
+ line-height: 1;
+ color: #fef3c7;
+ text-shadow: -1px -1px 0 #14110a, 1px -1px 0 #14110a, -1px 1px 0 #14110a, 1px 1px 0 #14110a, 0 1px 3px #000;
+ pointer-events: none;
+ z-index: 4;
  }
 
  /* Special Skill Seal Badges (使命技 / 覺醒技 / 限定技) */
@@ -459,20 +588,26 @@
  #center-action-bar { top: -50px !important; }
  .sgs-confirm-btn { padding: 4px 16px; font-size: 12px; min-width: 88px; }
  .sgs-secondary-btn { padding: 4px 10px; font-size: 11px; min-width: 72px; }
- .seat-card { width: clamp(98px, 14.5vw, 124px); min-height: 68px; padding: 2px 5px; }
+ .seat-card { width: clamp(104px, 15.5vw, 132px); min-height: 82px; padding: 0; }
+ .seat-card .sgs-frame-left { width: 19px; padding: 2px 1px 3px; }
+ .seat-card .sgs-vname { font-size: 9px; max-height: 40px; }
+ .seat-card .sgs-frame-main { padding: 2px 3px 10px 3px; }
  .seat-card .npc-eq-list,
  #p-eq-mini {
  display: grid;
  grid-template-columns: repeat(2, minmax(0, 1fr));
  gap: 0 3px;
- font-size: 8px;
- line-height: 1.15;
+ font-size: 7.5px;
+ line-height: 1.1;
  }
  .judge-tile { width: 20px; height: 20px; font-size: 11px; }
  .sgs-card { width: 52px; height: 70px; }
  #p-hand { min-height: 76px !important; padding-top: 10px !important; margin-top: -8px !important; }
  #p-skill-col { min-height: 70px !important; gap: 3px !important; }
- #seat-0 { width: clamp(104px, 15vw, 128px); min-height: 72px !important; padding: 3px 5px !important; }
+ #seat-0 { width: clamp(108px, 16vw, 134px); min-height: 86px !important; padding: 0 !important; }
+ #seat-0 .sgs-frame-left { width: 20px; padding: 2px 1px 3px; }
+ #seat-0 .sgs-vname { font-size: 9.5px; max-height: 40px; }
+ #seat-0 .sgs-frame-main { padding: 2px 3px 10px 3px; }
  #center-play-zone { top: 58% !important; }
  .table-card { width: 46px; height: 64px; }
  }
@@ -1290,32 +1425,33 @@
  </div>
 
  <!-- Right: Player General Portrait Frame (Seat 0 Anchor for Animations!) -->
- <div id="seat-0" onclick="onSeatClick(0)" class="w-[88px] sm:w-[108px] lg:w-[124px] min-h-[94px] shrink-0 rounded-xl bg-gradient-to-b from-[#232730] to-[#111419] border-2 border-amber-500/60 p-1.5 flex flex-col justify-between relative cursor-pointer shadow-lg">
- <div class="absolute inset-0 rounded-[10px] overflow-hidden pointer-events-none z-[1]">
- <img id="p-portrait-img" alt="浪人形象" class="w-full h-full object-cover object-top opacity-85 transition-all duration-500" />
- <div class="absolute inset-0 bg-gradient-to-t from-[#090c10]/92 via-[#0d1117]/45 to-[#090c10]/78"></div>
+ <div id="seat-0" onclick="onSeatClick(0)" class="w-[98px] sm:w-[118px] lg:w-[136px] min-h-[106px] sm:min-h-[118px] shrink-0 rounded-[9px] bg-[#0e1218] border-2 border-amber-500/60 p-0 flex flex-row relative cursor-pointer shadow-lg overflow-visible">
+ <div class="absolute inset-0 rounded-[8px] overflow-hidden pointer-events-none z-[1]">
+ <img id="p-portrait-img" alt="浪人形象" class="w-full h-full object-cover object-top opacity-90 transition-all duration-500" />
+ <div class="absolute inset-0 bg-gradient-to-t from-[#07090d]/90 via-transparent to-[#07090d]/60"></div>
  </div>
  <div id="p-chain-overlay"></div>
- <div class="flex items-center justify-between gap-0.5 relative z-[2]">
- <div class="flex items-center gap-1 min-w-0">
- <span id="p-seat-order" class="seat-order-badge" title="行動順序">1</span>
- <span id="p-role-badge" class="px-1 py-0.2 rounded text-[9px] font-bold">反賊</span>
+ <div class="sgs-frame-left">
+ <div class="flex flex-col items-center gap-0.5">
+ <span class="sgs-fac-seal fac-qun">群</span>
+ <div class="sgs-vname">浪人</div>
  </div>
- <div class="flex items-center gap-0.5 flex-wrap justify-end">
- <span id="p-status-badges" class="flex items-center gap-0.5"></span>
- <span class="px-1 rounded text-[9px] font-bold fac-qun">群</span>
+ <div id="p-hp-bar" class="sgs-left-vitals"></div>
  </div>
+ <div class="sgs-frame-main">
+ <div class="flex items-start justify-end gap-0.5">
+ <span id="p-zhuanhuan-badge" class="hidden"></span>
+ <span id="p-role-badge" class="sgs-role-orb role-rebel">反</span>
  </div>
- <div class="text-center relative z-[2]">
- <div class="font-serif-tc font-black text-sm text-amber-200 leading-tight">浪人</div>
- <div id="p-mission-tag" class="text-[9px] text-stone-400 truncate">擇途未定</div>
- <div id="p-special-skill-badges" class="hidden flex items-center justify-center gap-0.5 flex-wrap mt-0.5"></div>
+ <div class="flex flex-col items-end gap-0.5 my-auto">
+ <div id="p-mission-tag" class="text-[8.5px] text-amber-300 truncate bg-black/55 px-1 rounded">擇途未定</div>
+ <div id="p-special-skill-badges" class="hidden flex items-center justify-end gap-0.5 flex-wrap"></div>
+ <div id="p-status-badges" class="flex items-center justify-end gap-0.5 flex-wrap"></div>
  </div>
- <div id="p-eq-mini" class="text-[9px] leading-tight text-amber-200/90 relative z-[2]"></div>
- <div class="flex items-center justify-between gap-1 text-[10px] relative z-[2]">
- <div id="p-hp-bar" class="flex items-center gap-0.5 flex-wrap"></div>
+ <div id="p-eq-mini" class="text-[8.5px] leading-tight text-amber-200/95 bg-black/45 rounded px-0.5"></div>
  <span id="p-hand-cnt" class="hidden"></span>
  </div>
+ <span id="p-seat-order" class="sgs-seat-numeral" title="行動順序">一</span>
  <div id="p-phase-badge" class="hidden absolute -top-2.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full bg-amber-400 text-black text-[8px] font-black whitespace-nowrap shadow z-20"></div>
  <div id="p-dead-overlay" class="dead-stamp hidden"><span>陣亡</span></div>
  </div>
@@ -10235,6 +10371,63 @@ function buildHpArmorHtml(p, dotSizeCls = 'text-[9px]') {
  return html;
 }
 
+function toChineseSeatNumeral(n) {
+ const map = ['一', '二', '三', '四', '五', '六', '七', '八'];
+ return map[n - 1] || String(n);
+}
+
+function getRoleShortChar(p) {
+ const r = getRoleDisplay(p);
+ if (!r || !r.text) return '?';
+ if (r.text === '未知') return '?';
+ return r.text.slice(0, 1);
+}
+
+function buildZhuanhuanOrbHtml(p) {
+ if (!p || !p.alive) return '';
+ const gid = getSkillGenId(p);
+ if (gid !== 'wenxinke' || p.wenxinState !== 'pending') return '';
+ const isYang = (p.qiluState !== 'yin');
+ const title = `轉換技【岐路】目前狀態：${isYang ? '陽（白亮）' : '陰（黑亮）'}`;
+ const leftFill = isYang ? '#f8fafc' : '#1e293b';
+ const rightFill = isYang ? '#0f172a' : '#f8fafc';
+ const topDot = isYang ? '#0f172a' : '#f8fafc';
+ const botDot = isYang ? '#f8fafc' : '#0f172a';
+ return `<span class="sgs-zhuanhuan-orb" data-zhuanhuan-state="${isYang ? 'yang' : 'yin'}" title="${title}">
+ <svg viewBox="0 0 20 20" class="w-[13px] h-[13px]" aria-hidden="true">
+ <circle cx="10" cy="10" r="9" fill="${rightFill}" stroke="#e2e8f0" stroke-width="1" />
+ <path d="M 10 1 A 9 9 0 0 0 10 19 A 4.5 4.5 0 0 1 10 10 A 4.5 4.5 0 0 0 10 1 Z" fill="${leftFill}" />
+ <circle cx="10" cy="5.5" r="1.45" fill="${topDot}" />
+ <circle cx="10" cy="14.5" r="1.45" fill="${botDot}" />
+ </svg>
+ </span>`;
+}
+
+function buildVerticalHpHtml(p) {
+ let html = '';
+ if (p.armor > 0) {
+ html += `<div class="sgs-armor-shield" title="護甲 ${p.armor}">
+ <svg viewBox="0 0 20 22" class="absolute inset-0 w-full h-full" aria-hidden="true">
+ <path d="M10 1 L18 4.2 V10.5 C18 15.6 14.5 19.3 10 21 C5.5 19.3 2 15.6 2 10.5 V4.2 Z" fill="url(#armGrad-${p.id})" stroke="#fef08a" stroke-width="1.3"/>
+ <defs><linearGradient id="armGrad-${p.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#eab308"/><stop offset="100%" stop-color="#854d0e"/></linearGradient></defs>
+ </svg>
+ <span>${p.armor}</span>
+ </div>`;
+ }
+ const compact = (p.maxHp > 4) || (p.maxHp === 4 && p.armor > 0);
+ const gemSvg = (alive) => `<svg viewBox="0 0 14 14" class="w-[10px] h-[10px] shrink-0" aria-hidden="true">
+ <path d="M7 1.2 C9.8 1.2 12 3.3 12 6 C12 9.2 9.3 12.2 6.8 12.8 C5 12.3 3.7 10.9 3.7 9.4 C3.7 8.1 4.8 7.4 5.7 6.8 C4.1 6.7 2.8 5.6 2.8 4.1 C2.8 2.4 4.7 1.2 7 1.2 Z"
+ fill="${alive ? '#22c55e' : '#334155'}" stroke="${alive ? '#bbf7d0' : '#475569'}" stroke-width="1"/>
+ </svg>`;
+ if (!compact) {
+ for (let h = 0; h < p.maxHp; h++) html += gemSvg(h < p.hp);
+ } else {
+ html += gemSvg(p.hp > 0);
+ html += `<span class="text-[8.5px] font-black leading-none text-emerald-300 tracking-tighter" style="text-shadow:0 1px 2px #000">${p.hp}/${p.maxHp}</span>`;
+ }
+ return html;
+}
+
 function buildJudgeTilesHtml(p) {
  if (!p.alive || !p.judges || p.judges.length === 0) return '';
  return p.judges.map(j => {
@@ -10363,28 +10556,35 @@ function renderNpcSeats() {
  const isTopSeat = (game.mode === 'jun8' && [3, 4, 5].includes(p.id)) || (game.mode === 'rank2v2' && p.id === 2);
  const eqCount = Object.values(p.equips).filter(Boolean).length;
 
+ const roleShort = getRoleShortChar(p);
+ const zhuanhuanOrb = buildZhuanhuanOrbHtml(p);
+ const seatNumZh = toChineseSeatNumeral(seatNum);
+
  html += `
  <div id="seat-${p.id}" onclick="onSeatClick(${p.id})" style="${posStyle}"
  class="seat-card ${!p.alive ? 'seat-dead' : ''} ${p.alive && p.chained ? 'seat-chained' : ''} ${isTurn ? 'seat-active' : ''} ${isTargetable ? 'seat-targetable' : ''} ${isSelected ? 'seat-selected' : ''} ${isDimmed ? 'seat-dimmed' : ''}">
  ${judgeTiles ? `<div class="${judgeOutCls}">${judgeTiles}</div>` : ''}
  ${buildChainOverlayHtml(p)}
- <div class="flex items-center justify-between gap-0.5 relative z-[2]">
- <div class="flex items-center gap-1 min-w-0">
- <span class="seat-order-badge" title="行動順序">${seatNum}</span>
- <span class="px-1 rounded text-[8px] font-bold ${r.cls}">${r.text}</span>
+ <div class="sgs-frame-left">
+ <div class="flex flex-col items-center gap-0.5">
+ <span class="sgs-fac-seal fac-${p.faction}">${getFactionLabel(p.faction)}</span>
+ <div class="sgs-vname">${p.name}</div>
  </div>
- <span class="text-[8px] px-1 rounded ${targeting ? 'bg-amber-500 text-black font-bold' : 'text-stone-400'}">距${dist}</span>
+ <div class="sgs-left-vitals">${buildVerticalHpHtml(p)}</div>
  </div>
- <div class="flex items-center gap-1 mt-0.5 relative z-[2]">
- <span class="px-1 rounded text-[9px] font-bold shrink-0 fac-${p.faction}">${getFactionLabel(p.faction)}</span>
- <span class="font-serif-tc font-bold text-[11px] sm:text-xs text-amber-100 truncate">${p.name}</span>
+ <div class="sgs-frame-main">
+ <div class="flex items-start justify-end gap-0.5">
+ <span class="text-[8px] px-1 rounded leading-tight ${targeting ? 'bg-amber-500 text-black font-bold' : 'bg-black/45 text-stone-300'}">距${dist}</span>
+ ${zhuanhuanOrb}
+ <span class="sgs-role-orb ${r.cls}" title="${r.text}">${roleShort}</span>
  </div>
- ${(specialBadges || markers) ? `<div class="flex items-center gap-0.5 flex-wrap my-0.5 relative z-[2]">${specialBadges}${markers}</div>` : ''}
- ${p.alive ? `<div class="npc-eq-list text-[9px] leading-tight border-t border-stone-800/80 pt-0.5 relative z-[2]">${buildEquipHtml(p)}</div>` : ''}
- <div class="flex items-center justify-between text-[9px] leading-none pt-0.5 border-t border-stone-800/80 relative z-[2]">
- ${buildHpArmorHtml(p, 'text-[8px] sm:text-[9px]')}
- <span class="text-amber-200/90 font-bold shrink-0">🃏${p.hand.length}${eqCount ? '·⚔' + eqCount : ''}</span>
+ ${(specialBadges || markers) ? `<div class="flex items-center justify-end gap-0.5 flex-wrap my-0.5">${specialBadges}${markers}</div>` : ''}
+ ${p.alive ? `<div class="npc-eq-list text-[8.5px] leading-tight bg-black/35 rounded px-0.5 py-0.5 mt-auto">${buildEquipHtml(p)}</div>` : ''}
+ <div class="flex items-center justify-end text-[8.5px] leading-none pt-0.5">
+ <span class="text-amber-200/95 font-bold shrink-0 bg-black/50 px-1 rounded">🃏${p.hand.length}${eqCount ? '·⚔' + eqCount : ''}</span>
  </div>
+ </div>
+ <span class="sgs-seat-numeral" title="行動順序 ${seatNum}">${seatNumZh}</span>
  ${isTurn && p.phaseText ? `<div class="absolute ${isTopSeat && judgeTiles ? '-top-2.5' : '-bottom-2.5'} left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full bg-amber-400 text-black text-[8px] font-black whitespace-nowrap shadow z-20">${p.phaseText}</div>` : ''}
  ${!p.alive ? `<div class="dead-stamp"><span>${r.text}陣亡</span></div>` : ''}
  </div>
@@ -10396,11 +10596,22 @@ function renderNpcSeats() {
 function renderPlayerDashboard() {
  const p = game.players[0];
  const r = getRoleDisplay(p);
+ const seatNum0 = ((p.id - game.firstTurnIdx + game.players.length) % game.players.length) + 1;
  const pSeatEl = document.getElementById('p-seat-order');
- if (pSeatEl) pSeatEl.textContent = ((p.id - game.firstTurnIdx + game.players.length) % game.players.length) + 1;
+ if (pSeatEl) pSeatEl.textContent = toChineseSeatNumeral(seatNum0);
  const roleEl = document.getElementById('p-role-badge');
- roleEl.textContent = r.text;
- roleEl.className = `px-1 py-0.2 rounded text-[9px] font-bold ${r.cls}`;
+ if (roleEl) {
+ roleEl.textContent = getRoleShortChar(p);
+ roleEl.title = r.text;
+ roleEl.className = `sgs-role-orb ${r.cls}`;
+ }
+
+ const zhEl = document.getElementById('p-zhuanhuan-badge');
+ if (zhEl) {
+ const zhHtml = buildZhuanhuanOrbHtml(p);
+ zhEl.innerHTML = zhHtml;
+ zhEl.classList.toggle('hidden', !zhHtml);
+ }
 
  const stEl = document.getElementById('p-status-badges');
  if (stEl) stEl.innerHTML = buildStatusMarkersHtml(p);
@@ -10467,7 +10678,7 @@ function renderPlayerDashboard() {
  seat0.classList.add('border-red-500');
  }
 
- document.getElementById('p-hp-bar').innerHTML = buildHpArmorHtml(p, 'text-[10px]');
+ document.getElementById('p-hp-bar').innerHTML = buildVerticalHpHtml(p);
  const handRatioEl = document.getElementById('p-hand-ratio');
  if (handRatioEl) handRatioEl.textContent = `🃏 ${p.hand.length}/${Math.max(0, p.hp)}`;
 

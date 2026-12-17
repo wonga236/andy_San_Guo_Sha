@@ -3706,6 +3706,13 @@ function bgMirrorHealXianfu(gObj, target, amt) {
  }
 }
 
+function chooseDdzFarmerAiBonus(mate) {
+ if (!mate || !mate.alive) return 'skip';
+ if (mate.hp >= mate.maxHp) return 'draw';
+ if (mate.hp <= 1 || (mate.hp <= 2 && mate.hand.length >= 2) || (mate.hp <= mate.maxHp - 2 && mate.hand.length >= 1)) return 'heal';
+ return 'draw';
+}
+
 function bgDying(gObj, target, killer) {
  if (!target.alive) return;
  if (getSkillGenId(target) === 'shen_zhaoyun') bgDraw(gObj, target, 1);
@@ -3762,10 +3769,11 @@ function bgDying(gObj, target, killer) {
  target.hand = [];
  target.equips = { weapon: null, armor: null, plus1: null, minus1: null };
  target.judges = [];
+ if (evaluateVictoryState(gObj).win !== null) return;
  for (const cp of gObj.players) {
  if (cp.alive && getSkillGenId(cp) === 'mou_caopi' && !cp.zhuisiDone && !cp.tieqiSealed) cp.songCount = Math.min(9, cp.songCount + 2);
  }
- if (killer && killer.alive) {
+ if (killer && killer.alive && killer.id !== target.id) {
  if (getSkillGenId(killer) === 'wen_yang') {
  changeMaxHp(killer, 1);
  bgDraw(gObj, killer, 2);
@@ -3776,9 +3784,19 @@ function bgDying(gObj, target, killer) {
  for (const c of getAllCards(killer, false)) if (!c.isVirtual && !c.ephemeral) gObj.discardPile.push(c);
  killer.hand = [];
  killer.equips = { weapon: null, armor: null, plus1: null, minus1: null };
- } else if (gObj.mode === 'doudizhu' && target.role === 'farmer') {
- const mate = gObj.players.find(x => x.alive && x.role === 'farmer');
- if (mate) { mate.hp = Math.min(mate.maxHp, mate.hp + 1); bgDraw(gObj, mate, 2); }
+ }
+ }
+ if (gObj.mode === 'doudizhu' && target.role === 'farmer') {
+ const mate = gObj.players.find(x => x.alive && x.id !== target.id && x.role === 'farmer');
+ if (mate) {
+ const choice = chooseDdzFarmerAiBonus(mate);
+ if (choice === 'heal' && mate.hp < mate.maxHp) {
+ const bHp = mate.hp;
+ mate.hp = Math.min(mate.maxHp, mate.hp + 1);
+ bgMirrorHealXianfu(gObj, mate, Math.max(0, mate.hp - bHp));
+ } else if (choice === 'draw') {
+ bgDraw(gObj, mate, 2);
+ }
  }
  }
  }
@@ -7332,6 +7350,9 @@ async function resolveDying(target, killer) {
  triggerRoninSkillSpeech(target.wenxinState === 'success' ? 'death_success' : 'death_default', { allowOnGameOver: true });
  }
  showDeathFlash(target.name, getRoleDisplay(target).text);
+ if (killer && killer.alive && killer.id !== target.id && killer.isHuman) game.stats.kills++;
+ renderAll();
+ if (checkVictory()) { await delay(420); return; }
 
  // 謀曹丕【行殤】：角色死亡獲得2枚「頌」
  for (const cp of game.players) {
@@ -7340,8 +7361,7 @@ async function resolveDying(target, killer) {
  }
  }
 
- if (killer && killer.alive) {
- if (killer.isHuman) game.stats.kills++;
+ if (killer && killer.alive && killer.id !== target.id) {
  if (getSkillGenId(killer) === 'shi_weiyan' && killer.zhongaoState === 'pending' && !killer.tieqiSealed) {
  killer.zhongaoState = 'success';
  showSkillToast(killer.name, '忠傲·成功', '此番斬將得勝，只是連捷之始！');
@@ -7356,7 +7376,7 @@ async function resolveDying(target, killer) {
  }
  if (game.mode === 'jun8' && target.role === 'rebel') {
  drawCards(killer, 3, false, true);
- addLog(`${killer.name} 擊殺反賊摸3張牌！`);
+ addLog(`${killer.name} 擊殺反賊，摸 3 張牌！`, true);
  } else if (game.mode === 'jun8' && target.role === 'loyal' && killer.role === 'lord') {
  const allLordDrop = getAllCards(killer, false).map(c => ({
  card: c,
@@ -7372,13 +7392,46 @@ async function resolveDying(target, killer) {
  });
  }
  addLog(`主公誤殺忠臣，棄置所有牌！`);
- } else if (game.mode === 'doudizhu' && target.role === 'farmer') {
- const mate = game.players.find(x => x.alive && x.role === 'farmer');
- if (mate) { await healHp(mate, 1); drawCards(mate, 2, false, true); }
  }
  }
+
+ if (game.mode === 'doudizhu' && target.role === 'farmer' && !game.isOver && !game.aborted) {
+ const mate = game.players.find(x => x.alive && x.id !== target.id && x.role === 'farmer');
+ if (mate) {
+ let ddzChoice = 'draw';
+ if (mate.isHuman) {
+ const canHeal = mate.hp < mate.maxHp;
+ ddzChoice = await showPrompt(
+ '【鬥地主】隊友陣亡支援',
+ `隊友 ${target.name} 陣亡！請選擇回復 1 點體力或摸 2 張牌：`,
+ [
+ {
+ label: canHeal ? `❤️ 回復 1 點體力（${mate.hp}/${mate.maxHp} → ${mate.hp + 1}/${mate.maxHp}）` : `❤️ 回復 1 點體力（體力已滿 ${mate.hp}/${mate.maxHp}）`,
+ value: 'heal',
+ style: canHeal ? 'cinnabar' : 'dark',
+ disabled: !canHeal
+ },
+ { label: '🃏 摸 2 張牌', value: 'draw', style: 'gold' },
+ { label: '放棄（不發動）', value: 'skip', style: 'dark' }
+ ]
+ );
+ if (game.aborted || game.isOver) return;
+ } else {
+ ddzChoice = chooseDdzFarmerAiBonus(mate);
+ }
+ if (ddzChoice === 'heal' && mate.hp < mate.maxHp) {
+ await healHp(mate, 1);
+ addLog(`🌾 農民隊友 ${target.name} 陣亡，${mate.name} 選擇回復 1 點體力！`, true);
+ } else if (ddzChoice === 'draw') {
+ drawCards(mate, 2, false, true);
+ addLog(`🌾 農民隊友 ${target.name} 陣亡，${mate.name} 選擇摸 2 張牌！`, true);
+ } else {
+ addLog(`🌾 農民隊友 ${target.name} 陣亡，${mate.name} 選擇放棄支援效果。`);
+ }
+ }
+ }
+
  renderAll();
- checkVictory();
  await delay(420);
  }
 }
@@ -9776,14 +9829,14 @@ function checkVictory() {
 
  if (game.mode === 'doudizhu') {
  const ll = game.players.find(p => p.role === 'landlord');
- if (!ll.alive) { win = (human.role === 'farmer'); reason = '地主陣亡，農民獲勝！'; }
+ if (!ll || !ll.alive) { win = (human.role === 'farmer'); reason = '地主陣亡，農民獲勝！'; }
  else if (!alive.some(p => p.role === 'farmer')) { win = (human.role === 'landlord'); reason = '農民全滅，地主獲勝！'; }
  } else if (game.mode === 'rank2v2') {
  if (!alive.some(p => p.role === 'blue')) { win = (human.role === 'red'); reason = '藍隊全滅，紅隊獲勝！'; }
  else if (!alive.some(p => p.role === 'red')) { win = (human.role === 'blue'); reason = '紅隊全滅，藍隊獲勝！'; }
  } else {
  const lord = game.players.find(p => p.role === 'lord');
- if (!lord.alive) {
+ if (!lord || !lord.alive) {
  if (alive.length === 1 && alive[0].role === 'spy') { win = (human.role === 'spy'); reason = '內奸獨活，內奸獲勝！'; }
  else { win = (human.role === 'rebel'); reason = '主公陣亡，反賊獲勝！'; }
  } else if (!alive.some(p => p.role === 'rebel' || p.role === 'spy')) {
@@ -9820,6 +9873,11 @@ function checkVictory() {
 function showPrompt(title, desc, buttons, options = {}) {
  return new Promise(resolve => {
  const m = document.getElementById('prompt-modal');
+ const panel = m ? m.firstElementChild : null;
+ if (panel && panel.classList) {
+ panel.classList.remove('max-w-lg');
+ panel.classList.add('max-w-sm');
+ }
  document.getElementById('prompt-title').textContent = title;
  document.getElementById('prompt-desc').textContent = desc;
  const box = document.getElementById('prompt-buttons');
@@ -9830,8 +9888,12 @@ function showPrompt(title, desc, buttons, options = {}) {
  const btn = document.createElement('button');
  btn.className = 'w-full py-2.5 rounded-xl text-xs ' + (b.style === 'gold' ? 'gold-btn' : (b.style === 'cinnabar' ? 'cinnabar-btn' : 'dark-btn'));
  btn.textContent = b.label;
+ if (b.disabled) {
+ btn.disabled = true;
+ if (btn.classList) btn.classList.add('opacity-45', 'cursor-not-allowed');
+ }
  btn.onclick = () => {
- if (resolved || Date.now() - openedAt < 220) return;
+ if (b.disabled || resolved || Date.now() - openedAt < 220) return;
  resolved = true;
  if (!options.keepOpen) m.classList.add('hidden');
  resolve(b.value);

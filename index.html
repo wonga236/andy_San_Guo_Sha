@@ -120,6 +120,41 @@
  }
  }
 
+ /* Special Skill Seal Badges (使命技 / 覺醒技 / 限定技) */
+ .skill-seal-badge {
+ display: inline-flex;
+ align-items: center;
+ justify-content: center;
+ padding: 0px 4px;
+ border-radius: 4px;
+ font-size: 8.5px;
+ line-height: 1.35;
+ font-weight: 800;
+ letter-spacing: 0.03em;
+ white-space: nowrap;
+ flex-shrink: 0;
+ }
+ .skill-seal-mission-success {
+ background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+ color: #ffffff;
+ border: 1px solid rgba(252, 165, 165, 0.85);
+ box-shadow: 0 1px 3px rgba(153, 27, 27, 0.65);
+ text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+ }
+ .skill-seal-gold {
+ background: linear-gradient(180deg, #eab308 0%, #b47b09 100%);
+ color: #ffffff;
+ border: 1px solid rgba(254, 240, 138, 0.9);
+ box-shadow: 0 1px 3px rgba(180, 123, 9, 0.65);
+ text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+ }
+ .skill-seal-gray {
+ background: linear-gradient(180deg, #6b7280 0%, #4b5563 100%);
+ color: #e5e7eb;
+ border: 1px solid rgba(156, 163, 175, 0.65);
+ box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+ }
+
  .hidden { display: none !important; }
  .seat-dead { filter: grayscale(1) brightness(0.55); border-color: #7f1d1d !important; }
  .seat-chained {
@@ -1274,6 +1309,7 @@
  <div class="text-center relative z-[2]">
  <div class="font-serif-tc font-black text-sm text-amber-200 leading-tight">浪人</div>
  <div id="p-mission-tag" class="text-[9px] text-stone-400 truncate">擇途未定</div>
+ <div id="p-special-skill-badges" class="hidden flex items-center justify-center gap-0.5 flex-wrap mt-0.5"></div>
  </div>
  <div id="p-eq-mini" class="text-[9px] leading-tight text-amber-200/90 relative z-[2]"></div>
  <div class="flex items-center justify-between gap-1 text-[10px] relative z-[2]">
@@ -7081,6 +7117,7 @@ async function resolveDying(target, killer) {
  target.zhongaoState = 'failed';
  showSkillToast(target.name, '忠傲·失敗', '失【壯誓】獲【困奮】！');
  addLog('🔥 勢魏延進入瀕死，【忠傲】使命失敗：失去【壯誓】獲得【困奮】！', true);
+ renderAll();
  }
 
  let lastHealer = null;
@@ -9735,6 +9772,7 @@ async function aiUseGeneralSkills(p) {
  p.zhenfengUsed = true; p.zhenfengXMode = 'alive';
  showSkillToast(p.name, '振鋒', '大義在胸，伺機而勝！');
  addLog('勢太史慈【振鋒】將【戰烈】計數改為存活角色數！');
+ renderAll();
  }
  if (enemies.length > 0 && p.hp >= 2) {
  // 挑補牌少且可能缺殺的敵人酣戰
@@ -10024,6 +10062,7 @@ function inspectPlayer(id) {
  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold fac-${p.faction}">${getFactionLabel(p.faction)}</span>
  <span class="font-serif-tc font-bold text-base text-amber-200">${p.name}</span>
  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${r.cls}">${r.text}</span>
+ ${buildSpecialSkillBadgesHtml(p)}
  `;
  const eqs = Object.values(p.equips).filter(Boolean).map(e => getCardDisplayName(e)).join('、') || '無';
  const jds = p.judges.map(j => j.name).join('、') || '無';
@@ -10240,6 +10279,34 @@ function getNpcJudgeOutsidePosClass(mode, seatId) {
  return 'absolute -bottom-7 sm:-bottom-8 left-1/2 -translate-x-1/2 flex flex-row gap-1 z-30 pointer-events-none';
 }
 
+function buildSpecialSkillBadgesHtml(p) {
+ if (!p || !p.alive) return '';
+ const gid = getSkillGenId(p);
+ let h = '';
+ const mk = (cls, stateKey, name, title) =>
+ `<span class="skill-seal-badge ${cls}" data-skill-badge="${stateKey}" data-skill-name="${name}" title="${title}">${name}</span>`;
+ if (gid === 'wenxinke') {
+ if (p.wenxinState === 'success') h += mk('skill-seal-mission-success', 'mission-success', '擇途', '使命技【擇途】成功');
+ else if (p.wenxinState === 'failed') h += mk('skill-seal-gray', 'mission-failed', '擇途', '使命技【擇途】失敗');
+ } else if (gid === 'shi_weiyan') {
+ if (p.zhongaoState === 'success') h += mk('skill-seal-mission-success', 'mission-success', '忠傲', '使命技【忠傲】成功');
+ else if (p.zhongaoState === 'failed') h += mk('skill-seal-gray', 'mission-failed', '忠傲', '使命技【忠傲】失敗');
+ } else if (gid === 'mou_lumeng') {
+ if (p.dujiangAwakened) h += mk('skill-seal-gold', 'awaken-success', '渡江', '覺醒技【渡江】已覺醒');
+ } else if (gid === 'mou_jiangwei') {
+ if (p.zhijiAwakened) h += mk('skill-seal-gold', 'awaken-success', '志繼', '覺醒技【志繼】已覺醒');
+ } else if (gid === 'shi_taishici') {
+ h += p.zhenfengUsed
+ ? mk('skill-seal-gray', 'limited-used', '振鋒', '限定技【振鋒】已使用')
+ : mk('skill-seal-gold', 'limited-ready', '振鋒', '限定技【振鋒】未使用');
+ } else if (gid === 'shi_dongzhao') {
+ h += p.yingjiaUsed
+ ? mk('skill-seal-gray', 'limited-used', '迎駕', '限定技【迎駕】已使用')
+ : mk('skill-seal-gold', 'limited-ready', '迎駕', '限定技【迎駕】未使用');
+ }
+ return h;
+}
+
 function buildStatusMarkersHtml(p) {
  if (!p.alive) return '';
  const gid = getSkillGenId(p);
@@ -10289,6 +10356,7 @@ function renderNpcSeats() {
  const dist = getDistance(human, p);
  const seatNum = ((p.id - game.firstTurnIdx + game.players.length) % game.players.length) + 1;
 
+ const specialBadges = buildSpecialSkillBadgesHtml(p);
  const markers = buildStatusMarkersHtml(p);
  const judgeTiles = buildJudgeTilesHtml(p);
  const judgeOutCls = getNpcJudgeOutsidePosClass(game.mode, p.id);
@@ -10311,7 +10379,7 @@ function renderNpcSeats() {
  <span class="px-1 rounded text-[9px] font-bold shrink-0 fac-${p.faction}">${getFactionLabel(p.faction)}</span>
  <span class="font-serif-tc font-bold text-[11px] sm:text-xs text-amber-100 truncate">${p.name}</span>
  </div>
- ${markers ? `<div class="flex items-center gap-0.5 flex-wrap my-0.5 relative z-[2]">${markers}</div>` : ''}
+ ${(specialBadges || markers) ? `<div class="flex items-center gap-0.5 flex-wrap my-0.5 relative z-[2]">${specialBadges}${markers}</div>` : ''}
  ${p.alive ? `<div class="npc-eq-list text-[9px] leading-tight border-t border-stone-800/80 pt-0.5 relative z-[2]">${buildEquipHtml(p)}</div>` : ''}
  <div class="flex items-center justify-between text-[9px] leading-none pt-0.5 border-t border-stone-800/80 relative z-[2]">
  ${buildHpArmorHtml(p, 'text-[8px] sm:text-[9px]')}
@@ -10336,6 +10404,13 @@ function renderPlayerDashboard() {
 
  const stEl = document.getElementById('p-status-badges');
  if (stEl) stEl.innerHTML = buildStatusMarkersHtml(p);
+
+ const spEl = document.getElementById('p-special-skill-badges');
+ if (spEl) {
+ const spHtml = buildSpecialSkillBadgesHtml(p);
+ spEl.innerHTML = spHtml;
+ spEl.classList.toggle('hidden', !spHtml);
+ }
 
  const judgeOutEl = document.getElementById('p-judge-outside');
  if (judgeOutEl) judgeOutEl.innerHTML = buildJudgeTilesHtml(p);

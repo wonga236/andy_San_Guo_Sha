@@ -11036,8 +11036,11 @@ function renderPlayerDashboard() {
  if (choiceBox) {
  if (isChoiceMode) {
  const choices = uiState.skillChoiceConfig.choices || [];
+ const btnCls = choices.length <= 2
+ ? 'sgs-confirm-btn'
+ : 'sgs-confirm-btn !px-3 !py-1.5 !text-xs !tracking-normal !min-w-[78px]';
  choiceBox.innerHTML = choices.map((c, idx) =>
- `<button type="button" onclick="onSkillChoicePick(${idx})" ${c.disabled ? 'disabled' : ''} title="${(c.title || '').replace(/"/g, '&quot;')}" class="sgs-confirm-btn !px-2.5 !py-1 !text-[11px] sm:!text-xs !tracking-normal !min-w-[68px]">${c.label}</button>`
+ `<button type="button" onclick="onSkillChoicePick(${idx})" ${c.disabled ? 'disabled' : ''} title="${(c.title || '').replace(/"/g, '&quot;')}" class="${btnCls}">${c.label}</button>`
  ).join('');
  choiceBox.classList.remove('hidden');
  } else {

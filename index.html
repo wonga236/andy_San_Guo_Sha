@@ -1106,11 +1106,11 @@
  <!-- Skill Summary -->
  <div class="bg-black/45 rounded-xl p-2.5 text-[11px] text-stone-300 space-y-1.5 border border-stone-800 leading-snug">
  <div class="text-amber-300 font-bold text-xs">【浪人】群・4體力（點擊牌桌武將可查詳情）</div>
- <div><b class="text-amber-400">岐路</b>(轉換)：出牌階段限1次。陽交1牌(紅回1血/黑摸2)結「緣」；陰失1血打1傷(護「緣」則摸1牌)。</div>
+ <div><b class="text-amber-400">岐路</b>(轉換)：出牌階段限1次。陽交1牌結「緣」(紅你回1血/黑你摸1牌)；陰失1血打1傷(護「緣」摸1牌；攻「緣」各棄1牌)。</div>
  <div><b class="text-amber-400">困奮</b>(鎖定)：結束階段失1血摸2牌（擇途成功後改為可選發動）。</div>
  <div><b class="text-amber-400">擇途</b>(使命)：首次瀕死可將1張紅桃牌當【桃】，脫離後獲1護甲；他救（由他人出【桃】救起）→失岐路獲<span class="text-emerald-400 font-bold">歸仁</span>；自救（自己用【桃】/【酒】/紅桃牌救起）→失岐路獲<span class="text-red-400 font-bold">孤戾</span>並摸2牌。</div>
- <div class="pt-1 border-t border-stone-800/90"><b class="text-emerald-400">歸仁</b>(成功衍生)：出牌階段限1次，交給他人1～2張牌（含紅其回1血／含黑其摸2牌）；交出2張時你自己摸1牌並回1血。</div>
- <div><b class="text-red-400">孤戾</b>(失敗衍生)：出牌階段限2次，失1血對他人打1傷（其體力＞你則傷害+1；你1血且手牌≥2時可改棄2牌免失血），擊殺回1血摸2牌。</div>
+ <div class="pt-1 border-t border-stone-800/90"><b class="text-emerald-400">歸仁</b>(成功衍生)：出牌階段限1次，交給他人1～2張牌；若一次交出2張：含紅你回1血，含黑你摸2牌。</div>
+ <div><b class="text-red-400">孤戾</b>(失敗衍生)：出牌階段限2次，失1血對他人打1傷並棄其1牌或摸1牌（擊殺回1血摸2牌；1血時可棄2+X張手牌代失血）。</div>
  </div>
  </div>
 
@@ -1219,11 +1219,11 @@
 
  <!-- Tab: 技能 -->
  <div id="cap-panel-skills" class="hidden p-3 flex-1 overflow-y-auto space-y-2 text-[11px] text-stone-200 leading-snug">
- <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【岐路】</b>轉換技，出牌階段限1次。陽：交給其他角色1張牌（紅回1血／黑摸2牌）結「緣」（場上限1枚）；陰：失1血對其他角色打1傷，若場上另有「緣」角色則移去其「緣」並摸1牌。</div>
+ <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【岐路】</b>轉換技，出牌階段限1次。陽：交給其他角色1張牌結「緣」（場上限1枚），紅牌你回1血、黑牌你摸1牌；陰：失1血對其他角色打1傷，若場上另有「緣」角色則移去「緣」並摸1牌；若攻擊「緣」角色則移去「緣」且目標與你各棄1牌。</div>
  <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【困奮】</b>鎖定技，結束階段失去1點體力並摸2張牌（擇途成功後改為非鎖定技，可自由選發）。</div>
  <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【擇途】</b>使命技：首次瀕死可將1張紅桃牌當【桃】使用，脫離首次瀕死獲1點護甲。成功・他救（由其他角色對你出【桃】救起）：失【岐路】獲【歸仁】，【困奮】改為非鎖定技；失敗・自救（由你自己用【桃】/【酒】或紅桃牌救起）：失【岐路】獲【孤戾】並摸2張牌。</div>
- <div class="bg-emerald-950/35 rounded-lg p-2 border border-emerald-500/40"><b class="text-emerald-300">【歸仁】</b>（使命成功獲得）出牌階段限1次，將1～2張牌交給一名其他角色：含紅牌其回1血，含黑牌其摸2牌；若一次交出2張牌，你額外摸1張牌並回復1點體力。</div>
- <div class="bg-red-950/35 rounded-lg p-2 border border-red-500/40"><b class="text-red-300">【孤戾】</b>（使命失敗獲得）出牌階段限2次，失去1點體力對一名其他角色造成1點傷害（若其體力大於你則此傷害+1）；若你體力剩1且手牌≥2張，可改為棄2張手牌免失體力。以此法擊殺角色，你回1血並摸2張牌。</div>
+ <div class="bg-emerald-950/35 rounded-lg p-2 border border-emerald-500/40"><b class="text-emerald-300">【歸仁】</b>（使命成功獲得）出牌階段限1次，將1～2張牌交給一名其他角色；若一次交出2張牌：含紅牌你回1血，含黑牌你摸2牌。</div>
+ <div class="bg-red-950/35 rounded-lg p-2 border border-red-500/40"><b class="text-red-300">【孤戾】</b>（使命失敗獲得）出牌階段限2次，失去1點體力對一名其他角色造成1點傷害並棄對方1張牌或摸1張牌；若以此法殺死角色，你回1血並摸2張牌。若你體力為1，可改為棄置2+X張手牌代替失去體力（X為本技能發動次數）。</div>
  </div>
 
  <!-- Tab: 簡介 -->
@@ -2342,11 +2342,11 @@ const WENXINKE_GENERAL = {
  id: 'wenxinke', name: '浪人', faction: 'qun', maxHp: 4, gender: 'M', accent: '#d97706',
  bio: '自小遭人欺凌，卻始終憑一己之力熬過重重難關。成年後曾想藉自己的職業報復世間；幸得貴人施恩相助，遂放下原本的職業改行為師，守護並幫助與自己昔日身世相同的孩童。而在另一個平行世界，未曾遇見貴人的他孤絕掙扎，終走向報復社會之途。',
  skills: [
- { name: '岐路', desc: '轉換技，出牌階段限一次。陽：交給一名其他角色1張牌（紅牌其回1血，黑牌其摸2牌），令其獲得「緣」標記（場上限1枚）。陰：失去1點體力，對一名其他角色造成1點傷害；若場上有另一名存活角色擁有「緣」，移去其「緣」並令你摸1張牌（若目標即為「緣」角色則僅移去「緣」）。' },
+ { name: '岐路', desc: '轉換技，出牌階段限一次。陽：交給一名其他角色1張牌並令其獲得「緣」標記（場上限1枚），紅牌你回1血、黑牌你摸1牌。陰：失去1點體力，對一名其他角色造成1點傷害；若場上有另一名存活角色擁有「緣」，移去「緣」並摸1牌；若攻擊「緣」角色，移去「緣」且目標與你各棄1張牌。' },
  { name: '困奮', desc: '鎖定技，結束階段失去1點體力，然後摸兩張牌。（擇途成功後改為非鎖定技）' },
  { name: '擇途', desc: '使命技。當你首次進入瀕死狀態時，可將一張紅桃牌當【桃】使用；你脫離此瀕死狀態後獲得1點護甲。成功・他救（由其他角色對你出【桃】救起）：失【岐路】獲【歸仁】，【困奮】改為非鎖定技；失敗・自救（由你自己用【桃】/【酒】或紅桃牌救起）：失【岐路】獲【孤戾】並摸2張牌。' },
- { name: '歸仁', desc: '（使命成功獲得）出牌階段限一次，將至多2張牌交給其他角色：含紅其回1血，含黑其摸2牌；若交出2張，你摸1牌並回1血。' },
- { name: '孤戾', desc: '（使命失敗獲得）出牌階段限兩次，失去1點體力，對一名其他角色造成1點傷害（若其體力大於你，此傷害+1）。以此法殺死角色，你回1血並摸2牌。若你體力為1且手牌不少於2張，可改為棄2張手牌代替失去體力。' }
+ { name: '歸仁', desc: '（使命成功獲得）出牌階段限一次，將1～2張牌交給一名其他角色；若一次交出2張牌：含紅牌你回復1點體力，含黑牌你摸2張牌。' },
+ { name: '孤戾', desc: '（使命失敗獲得）出牌階段限兩次，失去1點體力，對一名其他角色造成1點傷害並棄對方1張牌或摸1張牌。以此法殺死角色，你回1血並摸2牌。若你體力為1，可改為棄置2+X張手牌代替失去體力（X為本技能發動次數）。' }
  ]
 };
 
@@ -9327,11 +9327,11 @@ async function onConfirmClick() {
  game.qiluYuanId = target.id;
  game.stats.assists++;
  if (card.color === 'red') {
- await healHp(target, 1);
- addLog(`浪人【岐路·陽】贈紅牌給 ${target.name}，其回復1點體力並結下「緣」！`, true);
+ await healHp(p, 1);
+ addLog(`浪人【岐路·陽】贈紅牌給 ${target.name} 結下「緣」，自己回復1點體力！`, true);
  } else {
- drawCards(target, 2, true, true);
- addLog(`浪人【岐路·陽】贈黑牌給 ${target.name}，其摸2張牌並結下「緣」！`, true);
+ drawCards(p, 1, true, true);
+ addLog(`浪人【岐路·陽】贈黑牌給 ${target.name} 結下「緣」，自己摸1張牌！`, true);
  }
  setTimeout(() => spawnFloatText(target.id, '☯結緣', '#fbbf24', '13px'), 240);
  } else if (skill === 'qilu_yin' && target) {
@@ -9353,7 +9353,37 @@ async function onConfirmClick() {
  setTimeout(() => spawnFloatText(p.id, '善緣+1牌', '#34d399', '13px'), 240);
  addLog(`☯【岐路·善緣】護佑 ${yuanHolder.name} 斬敵，移去「緣」並摸1張牌！`, true);
  } else if (yuanHolder && yuanHolder.id === target.id) {
- addLog(`浪人對 ${target.name} 拔刀，移去了其「緣」標記（無善緣加成）。`);
+ addLog(`浪人攻擊「緣」角色 ${target.name}，移去「緣」且雙方各棄1張牌！`, true);
+ if (target.alive && getAllCards(target, false).length > 0) {
+ const tCards = getAllCards(target, false).sort((a, b) => cardKeepScore(a, target) - cardKeepScore(b, target));
+ const tDrop = tCards[0];
+ if (tDrop) {
+ discardCard(target, tDrop.uid, true, { moveLabel: '棄置' });
+ addLog(`${target.name} 棄置了【${getCardDisplayName(tDrop)}】`);
+ }
+ }
+ if (p.alive && getAllCards(p, false).length > 0 && !game.isOver) {
+ const pAll = getAllCards(p, false);
+ if (pAll.length === 1) {
+ const z0 = detectPlayerCardZone(p, pAll[0].uid) || 'hand';
+ const c0 = getHumanZoneCoords(z0, pAll[0]);
+ discardCard(p, pAll[0].uid, true);
+ await animateHumanCardMove(z0, pAll[0], 'discard', { fromCoords: c0, moveLabel: '棄置' });
+ addLog(`浪人棄置了【${getCardDisplayName(pAll[0])}】`);
+ } else {
+ const pDrop = await requestHumanCardResponse({
+ title: '岐路·陰',
+ hint: '攻擊「緣」角色：請棄置 1 張牌（含已裝備）',
+ count: 1,
+ includeEquips: true,
+ mandatory: true,
+ discardLabel: '棄置',
+ filterFn: () => true
+ });
+ if (game.aborted) return;
+ if (pDrop) addLog(`浪人棄置了【${getCardDisplayName(pDrop)}】`);
+ }
+ }
  }
  }
  }
@@ -9381,28 +9411,30 @@ async function onConfirmClick() {
  if (c.color === 'black') hasBlack = true;
  }
  game.stats.assists++;
- if (hasRed) await healHp(target, 1);
- if (hasBlack) drawCards(target, 2, true, true);
  if (cards.length === 2) {
- drawCards(p, 1, true, true);
- await healHp(p, 1);
+ if (hasRed) await healHp(p, 1);
+ if (hasBlack) drawCards(p, 2, true, true);
+ addLog(`浪人發動【歸仁】一次交出2張牌給 ${target.name}${hasRed ? '（含紅回1血）' : ''}${hasBlack ? '（含黑摸2牌）' : ''}！`, true);
+ } else {
+ addLog(`浪人發動【歸仁】將1張牌交給 ${target.name}！`, true);
  }
- addLog(`浪人發動【歸仁】輔助 ${target.name}！`, true);
  } else if (skill === 'guli' && target) {
+ const guliX = p.guliUsed;
  p.guliUsed++;
+ const needDisc = 2 + guliX;
  let useDiscard = false;
- if (p.hp === 1 && getAllCards(p, false).length >= 2) {
+ if (p.hp === 1 && p.hand.length >= needDisc) {
  const picked = await requestHumanCardResponse({
- hint: '孤戾：當前1血，可選2張牌（含已裝備）代替失血，或點取消失1血',
- count: 2,
- includeEquips: true,
+ hint: `孤戾：當前1血，可選 ${needDisc} 張手牌代替失血，或點取消失1血`,
+ count: needDisc,
+ includeEquips: false,
  mandatory: false,
  filterFn: () => true
  });
  if (game.aborted) return;
- if (picked && picked.length === 2) {
+ if (picked && picked.length === needDisc) {
  useDiscard = true;
- addLog(`浪人發動【孤戾】棄置【${getCardDisplayName(picked[0])}】、【${getCardDisplayName(picked[1])}】代替失去體力`, true);
+ addLog(`浪人發動【孤戾】棄置 ${needDisc} 張手牌代替失去體力`, true);
  }
  }
  const glLine = triggerRoninSkillSpeech('guli');
@@ -9413,8 +9445,32 @@ async function onConfirmClick() {
  await loseHp(p, 1);
  }
  if (p.alive && target.alive && !game.isOver) {
- const dmg = (target.hp > p.hp) ? 2 : 1;
- await dealDamage(p, target, dmg);
+ await dealDamage(p, target, 1);
+ if (p.alive && !game.isOver) {
+ if (target.alive && getAllCards(target, false).length > 0) {
+ const guliOpt = await requestHumanSkillChoice({
+ hint: `孤戾：請選擇棄置 ${target.name} 1張牌，或自己摸1張牌`,
+ choices: [
+ { label: '棄對方1張牌', value: 'discard_target' },
+ { label: '自己摸1張牌', value: 'draw_self' }
+ ]
+ });
+ if (game.aborted) return;
+ if (guliOpt === 'discard_target') {
+ const pickedTgt = await pickTargetCard(p, target, false, '棄置');
+ if (pickedTgt) {
+ discardCard(target, pickedTgt.uid, true, { moveLabel: '被棄' });
+ addLog(`浪人【孤戾】棄置了 ${target.name} 的【${getCardDisplayName(pickedTgt)}】！`, true);
+ }
+ } else {
+ drawCards(p, 1, true, true);
+ addLog('浪人【孤戾】摸了1張牌！', true);
+ }
+ } else {
+ drawCards(p, 1, true, true);
+ addLog('浪人【孤戾】摸了1張牌！', true);
+ }
+ }
  if (p.alive && !target.alive && !game.isOver) {
  await healHp(p, 1);
  drawCards(p, 2, true, true);
@@ -10879,10 +10935,10 @@ function renderPlayerDashboard() {
  : `${uiState.respondConfig.title || '請響應'}${cntHint} — ${uiState.respondConfig.sub || '請選擇卡牌'}`;
  } else if (uiState.mode === 'discard') {
  hint = `棄牌階段，請選擇 ${uiState.selectedCardUids.length}/${uiState.needDiscardCount} 張手牌`;
- } else if (uiState.activeSkill === 'qilu_yang') hint = '岐路·陽：請選1張牌（含已裝備）並點選1名武將結「緣」';
- else if (uiState.activeSkill === 'qilu_yin') hint = yuanP ? `岐路·陰：點選非「緣」目標可觸發善緣（護${yuanP.name}，你摸1牌）` : '岐路·陰：請點選1名武將（失1血打1傷）';
- else if (uiState.activeSkill === 'guiren') hint = '歸仁：請選1~2張牌（含已裝備）並點選1名武將';
- else if (uiState.activeSkill === 'guli') hint = '孤戾：請點選1名武將（體力大於你+1傷）';
+ } else if (uiState.activeSkill === 'qilu_yang') hint = '岐路·陽：請選1張牌交給1名武將結「緣」（紅回1血／黑摸1牌）';
+ else if (uiState.activeSkill === 'qilu_yin') hint = yuanP ? `岐路·陰：攻非「緣」目標摸1牌；攻「緣」目標(${yuanP.name})雙方各棄1牌` : '岐路·陰：請點選1名武將（失1血打1傷）';
+ else if (uiState.activeSkill === 'guiren') hint = '歸仁：選1~2張牌交給1名武將（交2張時含紅回1血／含黑摸2牌）';
+ else if (uiState.activeSkill === 'guli') hint = '孤戾：請點選1名武將（失1血打1傷，棄其1牌或摸1牌）';
  else if (uiState.activeSkill === 'zhangba') hint = '丈八蛇矛：請選2張手牌並點選攻擊範圍內目標當【殺】';
  else if (singleSelCard && singleSelCard.subType === 'slash' && p.hand.length === 1 && !singleSelCard.isVirtual && singleSelCard.type === 'basic' && p.equips.weapon && p.equips.weapon.name === '方天畫戟') hint = `方天畫戟：最後手牌【殺】，可點選1~3名目標（已選 ${uiState.selectedTargetIds.length}/3）`;
  else if (singleSelCard && singleSelCard.name === '鐵索連環') hint = `鐵索連環：直接點確定重鑄摸1牌，或點選1~2名角色連環（已選 ${uiState.selectedTargetIds.length}/2）`;

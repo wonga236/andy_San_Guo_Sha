@@ -1110,7 +1110,7 @@
  <div><b class="text-amber-400">困奮</b>(鎖定)：結束階段失1血摸2牌（擇途成功後改為可選發動）。</div>
  <div><b class="text-amber-400">擇途</b>(使命)：首次瀕死可將1張紅桃牌當【桃】，脫離後獲1護甲；他救（由他人出【桃】救起）→失岐路獲<span class="text-emerald-400 font-bold">歸仁</span>；自救（自己用【桃】/【酒】/紅桃牌救起）→失岐路獲<span class="text-red-400 font-bold">孤戾</span>並摸2牌。</div>
  <div class="pt-1 border-t border-stone-800/90"><b class="text-emerald-400">歸仁</b>(成功衍生)：出牌階段限1次，交給他人1～2張牌；若一次交出2張：含紅你回1血，含黑你摸2牌。</div>
- <div><b class="text-red-400">孤戾</b>(失敗衍生)：出牌階段限2次，失1血對他人打1傷並棄其1牌或摸1牌（擊殺回1血摸2牌；1血時可棄2+X張手牌代失血）。</div>
+ <div><b class="text-red-400">孤戾</b>(失敗衍生)：出牌階段限2次，失1血對他人打1傷並選棄其1牌或摸1牌（背水：因技能瀕死時全執行；擊殺回1血摸2牌；1血時可棄2+X張手牌代失血）。</div>
  </div>
  </div>
 
@@ -1223,7 +1223,7 @@
  <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【困奮】</b>鎖定技，結束階段失去1點體力並摸2張牌（擇途成功後改為非鎖定技，可自由選發）。</div>
  <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【擇途】</b>使命技：首次瀕死可將1張紅桃牌當【桃】使用，脫離首次瀕死獲1點護甲。成功・他救（由其他角色對你出【桃】救起）：失【岐路】獲【歸仁】，【困奮】改為非鎖定技；失敗・自救（由你自己用【桃】/【酒】或紅桃牌救起）：失【岐路】獲【孤戾】並摸2張牌。</div>
  <div class="bg-emerald-950/35 rounded-lg p-2 border border-emerald-500/40"><b class="text-emerald-300">【歸仁】</b>（使命成功獲得）出牌階段限1次，將1～2張牌交給一名其他角色；若一次交出2張牌：含紅牌你回1血，含黑牌你摸2牌。</div>
- <div class="bg-red-950/35 rounded-lg p-2 border border-red-500/40"><b class="text-red-300">【孤戾】</b>（使命失敗獲得）出牌階段限2次，失去1點體力對一名其他角色造成1點傷害並棄對方1張牌或摸1張牌；若以此法殺死角色，你回1血並摸2張牌。若你體力為1，可改為棄置2+X張手牌代替失去體力（X為本技能發動次數）。</div>
+ <div class="bg-red-950/35 rounded-lg p-2 border border-red-500/40"><b class="text-red-300">【孤戾】</b>（使命失敗獲得）出牌階段限2次，失去1點體力對一名其他角色造成1點傷害並選擇一項：1.棄對方1張牌；2.摸1張牌（背水：當因技能進入瀕死時發動）。若以此法殺死角色，你回1血並摸2張牌。若你體力為1，可改為棄置2+X張手牌代替失去體力（X為本技能發動次數）。</div>
  </div>
 
  <!-- Tab: 簡介 -->
@@ -2346,7 +2346,7 @@ const WENXINKE_GENERAL = {
  { name: '困奮', desc: '鎖定技，結束階段失去1點體力，然後摸兩張牌。（擇途成功後改為非鎖定技）' },
  { name: '擇途', desc: '使命技。當你首次進入瀕死狀態時，可將一張紅桃牌當【桃】使用；你脫離此瀕死狀態後獲得1點護甲。成功・他救（由其他角色對你出【桃】救起）：失【岐路】獲【歸仁】，【困奮】改為非鎖定技；失敗・自救（由你自己用【桃】/【酒】或紅桃牌救起）：失【岐路】獲【孤戾】並摸2張牌。' },
  { name: '歸仁', desc: '（使命成功獲得）出牌階段限一次，將1～2張牌交給一名其他角色；若一次交出2張牌：含紅牌你回復1點體力，含黑牌你摸2張牌。' },
- { name: '孤戾', desc: '（使命失敗獲得）出牌階段限兩次，失去1點體力，對一名其他角色造成1點傷害並棄對方1張牌或摸1張牌。以此法殺死角色，你回1血並摸2牌。若你體力為1，可改為棄置2+X張手牌代替失去體力（X為本技能發動次數）。' }
+ { name: '孤戾', desc: '（使命失敗獲得）出牌階段限兩次，失去1點體力，對一名其他角色造成1點傷害並選擇一項：1.棄對方1張牌；2.摸1張牌。背水：當因技能進入瀕死時發動。若以此法殺死角色，你回1血並摸2張牌。若你體力為1，可改為棄置2+X張手牌代替失去體力（X為本技能發動次數）。' }
  ]
 };
 
@@ -9423,12 +9423,26 @@ async function onConfirmClick() {
  p.guliUsed++;
  const needDisc = 2 + guliX;
  let useDiscard = false;
- if (p.hp === 1 && p.hand.length >= needDisc) {
+ if (p.hp === 1) {
+ const guliCost = await requestHumanSkillChoice({
+ hint: `孤戾：當前1血，請選擇失去1點體力，或失去 ${needDisc} 張手牌`,
+ choices: [
+ { label: '失去1點體力', value: 'lose_hp' },
+ {
+ label: `失去${needDisc}張牌`,
+ value: 'discard_hand',
+ disabled: p.hand.length < needDisc,
+ title: p.hand.length < needDisc ? `手牌不足 ${needDisc} 張` : `棄置 ${needDisc} 張手牌代替失去體力`
+ }
+ ]
+ });
+ if (!guliCost || game.aborted) return;
+ if (guliCost === 'discard_hand' && p.hand.length >= needDisc) {
  const picked = await requestHumanCardResponse({
- hint: `孤戾：當前1血，可選 ${needDisc} 張手牌代替失血，或點取消失1血`,
+ hint: `孤戾：請選擇 ${needDisc} 張手牌棄置以代替失去體力`,
  count: needDisc,
  includeEquips: false,
- mandatory: false,
+ mandatory: true,
  filterFn: () => true
  });
  if (game.aborted) return;
@@ -9437,17 +9451,34 @@ async function onConfirmClick() {
  addLog(`浪人發動【孤戾】棄置 ${needDisc} 張手牌代替失去體力`, true);
  }
  }
+ }
  const glLine = triggerRoninSkillSpeech('guli');
  showSkillToast('浪人', '孤戾', glLine ? glLine.text : '孤戾化修羅，血債今日償！');
  recordPublicAction(p, target, 'attack');
  animateTrajectory(p.id, target.id, 'attack');
+ const hpBeforeCost = p.hp;
+ let triggeredBeishui = false;
  if (!useDiscard) {
  await loseHp(p, 1);
+ if (p.alive && !game.isOver && hpBeforeCost <= 1) {
+ triggeredBeishui = true;
+ addLog('🔥 浪人因【孤戾】失去體力進入瀕死並脫離，觸發【孤戾·背水】（兩項皆執行）！', true);
+ }
  }
  if (p.alive && target.alive && !game.isOver) {
  await dealDamage(p, target, 1);
  if (p.alive && !game.isOver) {
+ if (triggeredBeishui) {
  if (target.alive && getAllCards(target, false).length > 0) {
+ const pickedUid = await pickTargetCardForHuman('【孤戾·背水】選擇棄置牌', target, '棄置');
+ if (pickedUid) {
+ const pickedTgt = discardCard(target, pickedUid, true, { moveLabel: '被棄' });
+ if (pickedTgt) addLog(`浪人【孤戾·背水】棄置了 ${target.name} 的【${getCardDisplayName(pickedTgt)}】！`, true);
+ }
+ }
+ drawCards(p, 1, true, true);
+ addLog('浪人【孤戾·背水】摸了1張牌！', true);
+ } else if (target.alive && getAllCards(target, false).length > 0) {
  const guliOpt = await requestHumanSkillChoice({
  hint: `孤戾：請選擇棄置 ${target.name} 1張牌，或自己摸1張牌`,
  choices: [
@@ -9457,10 +9488,10 @@ async function onConfirmClick() {
  });
  if (game.aborted) return;
  if (guliOpt === 'discard_target') {
- const pickedTgt = await pickTargetCard(p, target, false, '棄置');
- if (pickedTgt) {
- discardCard(target, pickedTgt.uid, true, { moveLabel: '被棄' });
- addLog(`浪人【孤戾】棄置了 ${target.name} 的【${getCardDisplayName(pickedTgt)}】！`, true);
+ const pickedUid = await pickTargetCardForHuman('【孤戾】選擇棄置牌', target, '棄置');
+ if (pickedUid) {
+ const pickedTgt = discardCard(target, pickedUid, true, { moveLabel: '被棄' });
+ if (pickedTgt) addLog(`浪人【孤戾】棄置了 ${target.name} 的【${getCardDisplayName(pickedTgt)}】！`, true);
  }
  } else {
  drawCards(p, 1, true, true);

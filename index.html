@@ -5073,7 +5073,7 @@ async function startGame() {
  chained: false, turnedOver: false, phaseText: '',
  slashUsed: 0, extraSlashThisTurn: 0, wineActive: false, wineUsed: false,
  // 浪人 states
- qiluState: 'yang', qiluUsed: false, wenxinState: 'pending', kunfenLocked: true, guirenUsed: false, guliUsed: 0, dyingCount: 0,
+ qiluState: 'yang', qiluUsed: false, wenxinState: 'pending', kunfenLocked: true, guirenUsed: false, guliUsed: 0, guliTotalUsed: 0, dyingCount: 0,
  // 謀系列 / 勢系列 states (initialized on all players for 追思 safety)
  tieqiSealed: false, beishuiVuln: false,
  liegongSuits: [],
@@ -9419,8 +9419,9 @@ async function onConfirmClick() {
  addLog(`浪人發動【歸仁】將1張牌交給 ${target.name}！`, true);
  }
  } else if (skill === 'guli' && target) {
- const guliX = p.guliUsed;
+ const guliX = p.guliTotalUsed || 0;
  p.guliUsed++;
+ p.guliTotalUsed = guliX + 1;
  const needDisc = 2 + guliX;
  let useDiscard = false;
  if (p.hp === 1) {

@@ -7286,7 +7286,8 @@ async function resolveDying(target, killer) {
  renderAll();
  }
 
- let lastHealer = null;
+ let anyHealer = false;
+ let otherHealed = false;
  // 【擇途】僅在浪人「首次」進入瀕死且尚未觸發過使命（且未被鐵騎封非鎖定技）時發動！二次起與一般武將完全無異
  const isZetuFirstDying = (target.general.id === 'wenxinke' && target.dyingCount === 1 && target.wenxinState === 'pending' && !target.tieqiSealed);
  let zetuHeartUsed = false;
@@ -7309,7 +7310,8 @@ async function resolveDying(target, killer) {
  const beforeHp = target.hp;
  target.hp = Math.min(target.maxHp, target.hp + healAmt);
  const actualHeal = Math.max(0, target.hp - beforeHp);
- lastHealer = healer;
+ anyHealer = true;
+ if (healer.id !== target.id) otherHealed = true;
  triggerSeatAnim(target.id, 'anim-heal');
  spawnFloatText(target.id, `+${healAmt}`, '#34d399', '20px');
  addLog(`${healer.name} 使用【${card.name}】救起 ${target.name}（+${healAmt}）！`, true);
@@ -7501,9 +7503,9 @@ async function resolveDying(target, killer) {
  spawnFloatText(target.id, '+1🛡護甲', '#38bdf8', '16px');
  addLog(`🛡 ${target.name}【擇途】首次瀕死脫離，獲得1點護甲（目前 ${target.armor} 點）！`, true);
  }
- if (isZetuFirstDying && lastHealer) {
+ if (isZetuFirstDying && anyHealer) {
  game.qiluYuanId = null;
- if (lastHealer.id !== target.id) {
+ if (otherHealed) {
  target.wenxinState = 'success';
  target.kunfenLocked = false;
  game.stats.missionResult = '成功（歸仁・正道）';

@@ -2550,7 +2550,7 @@ function updatePreviewArrow() {
  const layer = document.getElementById('fx-preview-layer');
  if (!layer) return;
  layer.innerHTML = '';
- if (!game || uiState.mode !== 'play' || uiState.selectedTargetIds.length === 0) return;
+ if (!game || uiState.mode !== 'play') return;
  const drawDashed = (fromId, toId, strokeColor = '#f5d97e', markerUrl = 'url(#arrowhead-preview)') => {
  if (fromId === toId) return;
  const p1 = getSeatCenter(fromId);
@@ -2571,6 +2571,19 @@ function updatePreviewArrow() {
  const human = game.players[0];
  const selCard = (!uiState.activeSkill && uiState.selectedCardUids.length === 1)
  ? human.hand.find(x => x.uid === uiState.selectedCardUids[0]) : null;
+ if (uiState.selectedTargetIds.length === 0) {
+ if (selCard && ['南蠻入侵', '萬箭齊發', '桃園結義', '五穀豐登'].includes(selCard.name)) {
+ const isAtkAoe = (selCard.name === '南蠻入侵' || selCard.name === '萬箭齊發');
+ const col = isAtkAoe ? '#ef4444' : '#10b981';
+ const mk = isAtkAoe ? 'url(#arrowhead-attack)' : 'url(#arrowhead-assist)';
+ for (const pl of game.players) {
+ if (pl.alive && pl.id !== 0 && !isBlockedByWeimu(pl, selCard)) {
+ drawDashed(0, pl.id, col, mk);
+ }
+ }
+ }
+ return;
+ }
  if (selCard && selCard.name === '借刀殺人') {
  drawDashed(0, uiState.selectedTargetIds[0]);
  if (uiState.selectedTargetIds.length >= 2) {
@@ -5302,7 +5315,7 @@ function hasJudge(p, name) {
 }
 
 function isCardNoHandLimit(p, c) {
- return !!(c && c.noHandLimit && getSkillGenId(p) === 'shi_dongzhao');
+ return !!(c && (c.noHandLimit || c.name === '瞞天過海'));
 }
 
 function checkLostWhiteSilverLion(player, oldArmor) {
@@ -8400,6 +8413,10 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  } else if (card.name === '五穀豐登') {
  setCenterStatus(`${user.name} 使用【五穀豐登】`);
  addLog(`${user.name} 使用【五穀豐登】！`, true);
+ for (let off = 1; off < game.players.length; off++) {
+ const wt = game.players[(user.id + off) % game.players.length];
+ if (wt.alive && !isBlockedByWeimu(wt, card)) animateTrajectory(user.id, wt.id, 'assist');
+ }
  const aliveList = [];
  for (let off = 0; off < game.players.length; off++) {
  const t = game.players[(user.id + off) % game.players.length];
@@ -8694,10 +8711,13 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  : game.players.filter(x => x.alive && x.id !== user.id && !isBlockedByWeimu(x, card) && getAllCards(x, true).length > 0)
  .sort((a, b) => (aiIsAlly(user, a) && a.judges.length > 0 ? 0 : 1) - (aiIsAlly(user, b) && b.judges.length > 0 ? 0 : 1) || (aiIsEnemy(user, a) ? 0 : 1) - (aiIsEnemy(user, b) ? 0 : 1))
  .slice(0, 2);
+ const effectiveTargets = [];
+ // 階段一：先依次獲得各目標區域裡的一張牌
  for (const t of targets) {
  if (!t.alive || game.isOver || game.aborted) continue;
  if (await checkWuxie('瞞天過海', t, false, user)) continue;
  recordLuxunQianxun(t);
+ effectiveTargets.push(t);
  if (user.isHuman) {
  const pickedUid = await pickTargetCardForHuman('【瞞天過海】選擇獲得牌', t, '獲得');
  if (pickedUid !== null) {
@@ -8706,9 +8726,28 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  const take = removeCardFromPlayer(t, pickedUid, true);
  if (take) user.hand.push(take);
  }
- if (user.hand.length > 0 && t.alive) {
+ } else {
+ const allyJudgeStrip = (aiIsAlly(user, t) && t.judges.length > 0);
+ recordPublicAction(user, t, allyJudgeStrip ? 'help' : 'disrupt');
+ const pool = allyJudgeStrip ? t.judges : getAllCards(t, true);
+ if (pool.length > 0) {
+ const pickMt = allyJudgeStrip ? pool[0] : (pickSmartCardToStrip(user, t, true) || pool[0]);
+ const mtZone = detectPlayerCardZone(t, pickMt.uid) || 'hand';
+ const mtCoords = t.isHuman ? getHumanZoneCoords(mtZone, pickMt) : null;
+ const take = removeCardFromPlayer(t, pickMt.uid, true);
+ if (take) {
+ user.hand.push(take);
+ if (t.isHuman) await animateHumanCardMove(mtZone, take, user.id, { fromCoords: mtCoords, moveLabel: '被換' });
+ }
+ }
+ }
+ }
+ // 階段二：再依次交給對方一張牌
+ for (const t of effectiveTargets) {
+ if (!user.alive || !t.alive || user.hand.length === 0 || game.isOver || game.aborted) continue;
+ if (user.isHuman) {
  const give = await requestHumanCardResponse({
- title: `【瞞天過海】請返還 1 張手牌給 ${t.name}`,
+ title: `【瞞天過海】請交給 ${t.name} 1 張手牌`,
  sub: '請點選下方 1 張手牌交給目標',
  mandatory: true,
  keepCard: true,
@@ -8718,44 +8757,30 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  const giveCoords = getHumanZoneCoords('hand', give);
  const moved = removeCardFromPlayer(user, give.uid, true);
  if (moved) {
- delete moved.noHandLimit;
  t.hand.push(moved);
  await animateHumanCardMove('hand', moved, t.id, { fromCoords: giveCoords, moveLabel: '交出' });
  }
  }
- }
  } else {
- const allyJudgeStrip = (aiIsAlly(user, t) && t.judges.length > 0);
- recordPublicAction(user, t, allyJudgeStrip ? 'help' : 'disrupt');
- const pool = allyJudgeStrip ? t.judges : getAllCards(t, true);
- if (pool.length > 0) {
- const pickMt = pool[0];
- const mtZone = detectPlayerCardZone(t, pickMt.uid) || 'hand';
- const mtCoords = t.isHuman ? getHumanZoneCoords(mtZone, pickMt) : null;
- const take = removeCardFromPlayer(t, pickMt.uid, true);
- if (take) {
- user.hand.push(take);
- if (t.isHuman) await animateHumanCardMove(mtZone, take, user.id, { fromCoords: mtCoords, moveLabel: '被換' });
- }
- }
- if (user.hand.length > 0 && t.alive) {
  const nonMantian = user.hand.filter(c => c.name !== '瞞天過海');
  const givePool = nonMantian.length > 0 ? nonMantian : user.hand;
  givePool.sort((a, b) => cardKeepScore(a, user) - cardKeepScore(b, user));
  const give = removeCardFromPlayer(user, givePool[0].uid, true);
  if (give) {
- if (give.name === '瞞天過海') delete give.noHandLimit;
  t.hand.push(give);
  }
  }
- }
- addLog(`${user.name} 對 ${t.name} 使用【瞞天過海】，換取1張牌！`);
+ addLog(`${user.name} 對 ${t.name} 使用【瞞天過海】，先取後交 1 張牌！`);
  }
  } else if (card.name === '決鬥' && target) {
  await runDuel(user, target, card, { fromCardUse: true });
  } else if (card.name === '南蠻入侵' || card.name === '萬箭齊發') {
  const isNanman = (card.name === '南蠻入侵');
  setCenterStatus(`${user.name} 使用【${card.name}】！`);
+ for (let off = 1; off < game.players.length; off++) {
+ const at = game.players[(user.id + off) % game.players.length];
+ if (at.alive && !isBlockedByWeimu(at, card)) animateTrajectory(user.id, at.id, 'attack');
+ }
  const atkAoeCtx = { ignoreHuman: false };
  for (let off = 1; off < game.players.length; off++) {
  const t = game.players[(user.id + off) % game.players.length];
@@ -8778,7 +8803,6 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  continue;
  }
  recordLuxunQianxun(t);
- animateTrajectory(user.id, t.id, 'attack');
  let ok = false;
  if (t.isHuman) {
  const hasResp = t.hand.some(x => isNanman ? x.subType === 'slash' : x.name === '閃');
@@ -8844,6 +8868,10 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  }
  } else if (card.name === '桃園結義') {
  setCenterStatus(`${user.name} 使用【桃園結義】`);
+ for (let off = 1; off < game.players.length; off++) {
+ const tt = game.players[(user.id + off) % game.players.length];
+ if (tt.alive && !isBlockedByWeimu(tt, card)) animateTrajectory(user.id, tt.id, 'assist');
+ }
  const taoyuanAoeCtx = { ignoreHuman: false };
  for (let off = 0; off < game.players.length; off++) {
  const t = game.players[(user.id + off) % game.players.length];
@@ -8854,7 +8882,6 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  recordLuxunQianxun(t);
  if (t.id !== user.id) {
  recordPublicAction(user, t, 'help', 0.4);
- animateTrajectory(user.id, t.id, 'assist');
  }
  await healHp(t, 1);
  }
@@ -11047,7 +11074,7 @@ function renderPlayerDashboard() {
  else if (uiState.activeSkill === 'zhangba') hint = '丈八蛇矛：請選2張手牌並點選攻擊範圍內目標當【殺】';
  else if (singleSelCard && singleSelCard.subType === 'slash' && p.hand.length === 1 && !singleSelCard.isVirtual && singleSelCard.type === 'basic' && p.equips.weapon && p.equips.weapon.name === '方天畫戟') hint = `方天畫戟：最後手牌【殺】，可點選1~3名目標（已選 ${uiState.selectedTargetIds.length}/3）`;
  else if (singleSelCard && singleSelCard.name === '鐵索連環') hint = `鐵索連環：直接點確定重鑄摸1牌，或點選1~2名角色連環（已選 ${uiState.selectedTargetIds.length}/2）`;
- else if (singleSelCard && singleSelCard.name === '瞞天過海') hint = `瞞天過海：請點選 1~2 名區域有牌的其他角色交換 1 張牌（已選 ${uiState.selectedTargetIds.length}/2）`;
+ else if (singleSelCard && singleSelCard.name === '瞞天過海') hint = `瞞天過海：請點選 1~2 名區域有牌的其他角色（先依次獲得1牌，再依次交出1牌）（已選 ${uiState.selectedTargetIds.length}/2）`;
  else if (singleSelCard && singleSelCard.name === '借刀殺人') {
  if (uiState.selectedTargetIds.length === 0) hint = '借刀殺人：請先點選 1 名裝備武器的武將（出刀者）';
  else if (uiState.selectedTargetIds.length === 1) hint = `借刀殺人：已選 ${game.players[uiState.selectedTargetIds[0]].name}，請再點選其攻擊範圍內的被殺目標`;

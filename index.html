@@ -2349,6 +2349,108 @@ const NPC_GENERALS = [
  skills: [
  { name: '節鉞', desc: '結束階段交1手牌給1名他人，令其選「僅留1手1裝並棄餘牌」或「令你摸3牌」。' }
  ]
+ },
+ {
+ id: 'xing_xuhuang', name: '星徐晃', faction: 'qun', maxHp: 4, gender: 'M', initArmor: 0, accent: '#475569',
+ quote: '治軍嚴整，糧餉先足，方克勁敵！',
+ skills: [
+ { name: '治嚴', desc: '出牌各限1次：1.手牌摸至體力上限（本階段禁對他人用牌）；2.將(手牌數－體力值)張手牌交給1名他人。' }
+ ]
+ },
+ {
+ id: 'mou_caocao', name: '謀曹操', faction: 'wei', maxHp: 4, gender: 'M', initArmor: 0, accent: '#1e3a8a',
+ quote: '寧教我負天下人，休教天下人負我！',
+ skills: [
+ { name: '奸雄', desc: '開局獲至多2枚「治世」。受傷害後獲造成傷害的牌並摸(2－治世)張牌，可移1枚「治世」。' },
+ { name: '清正', desc: '出牌開始可棄(3－治世)種花色全手牌，看並棄1敵1種花色全手牌；若其棄牌較少則造1傷，後「治世」＜2可+1。' },
+ { name: '護駕', desc: '主公技（每輪限1次）：受傷害時可將此傷轉移給1名魏勢力其他角色。' }
+ ]
+ },
+ {
+ id: 'shi_luyusheng', name: '勢陸郁生', faction: 'wu', maxHp: 3, gender: 'F', initArmor: 0, accent: '#10b981',
+ quote: '妾力雖微，然足挑大義、護蒼生。',
+ skills: [
+ { name: '潤微', desc: '出牌限1次：亮牌堆頂至多5牌令1人獲其中1色全牌（失去等量牌可再發動1次且不重複指定；階段末棄以此法獲的手牌）。' },
+ { name: '霜懷', desc: '每回合限1次：距離1內他人受傷時選防傷或令其從棄牌堆獲【桃】；同上次目標各摸1牌，異則你失1血。' }
+ ]
+ },
+ {
+ id: 'mou_xiaoqiao', name: '謀小喬', faction: 'wu', maxHp: 3, gender: 'F', initArmor: 0, accent: '#059669',
+ quote: '緩歌慢舞，君自傾心。',
+ skills: [
+ { name: '天香', desc: '準備階段清場上「天香」並摸等量牌（排位+2）。出牌限3次交1紅手牌給無標記他人標「天香」；受傷移標記：♥轉1傷給他／♦其交你2牌。' },
+ { name: '紅顏', desc: '鎖定技：你的♠牌均視為♥；判定牌為♥時可改為任意花色。' }
+ ]
+ },
+ {
+ id: 'zhou_chu', name: '周處', faction: 'wu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#0d9488',
+ quote: '改勵自砥，誓除三害！',
+ skills: [
+ { name: '鄉害', desc: '鎖定技：他角色手牌上限-1；你手牌中裝備牌只能當【酒】。' },
+ { name: '除害', desc: '使命技（出牌限1次）：摸1牌拼點（點數+4－裝備數）；贏看手牌獲各類牌且傷後裝空欄裝備。成功（≥3裝）：回滿血獲【彰名】失【鄉害】；失敗（輸且點≤6）。' },
+ { name: '彰名', desc: '（成功）鎖定技：♣牌不可響應；每回合限1次造傷後其隨機棄1手牌，你獲除該類外各類牌各1張（本回合不計上限）。' }
+ ]
+ },
+ {
+ id: 'shi_zhonghui', name: '勢鍾會', faction: 'wei', maxHp: 4, gender: 'M', initArmor: 0, accent: '#4338ca',
+ quote: '勢成轉石，誰能當之！',
+ skills: [
+ { name: '肆恣', desc: '蓄力技(4/4)：出牌限1次耗X點持續X回合：全場【殺】傷+1，回合末你摸2牌且出殺者失1血（X＞體力時無人出殺當前回合者失1血）。' },
+ { name: '挾志', desc: '鎖定技：體力變化後獲等量蓄力點；溢出則手牌上限與出【殺】次數永久+1。' },
+ { name: '迂難', desc: '覺醒技：令瀕死且本輪已有陣亡時變為群勢力並獲/升級【克昌】。' },
+ { name: '克昌', desc: '主公技・鎖定技：一級群殺無限距；二級再加你【殺】不可響應。' }
+ ]
+ },
+ {
+ id: 'jie_quanzong', name: '界全琮', faction: 'wu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#16a34a',
+ quote: '謙恭禮讓，以邀美名！',
+ skills: [
+ { name: '邀名', desc: '初始2次（上限4）：出牌或受傷後選「棄手牌≥你他人1牌」或「令手牌≤你1人摸1牌」；與上次選項不同則次數+1並清記錄；每受1傷次數+1。' }
+ ]
+ },
+ {
+ id: 'yang_biao', name: '楊彪', faction: 'qun', maxHp: 3, gender: 'M', initArmor: 0, accent: '#78716c',
+ quote: '德彰海內，匡漢扶危！',
+ skills: [
+ { name: '昭漢', desc: '鎖定技：前4個準備階段+1血上限並回1血；後3個準備階段-1血上限。' },
+ { name: '讓節', desc: '每受1點傷後摸1牌並選「移動場上1牌」或「從牌堆/棄牌堆獲1張指定類牌」。' },
+ { name: '義爭', desc: '出牌限1次：與體力≤你角色拼點，贏跳過其下個摸牌階段，沒贏你-1血上限。' }
+ ]
+ },
+ {
+ id: 'shen_taishici', name: '神太史慈', faction: 'shen', maxHp: 4, gender: 'M', initArmor: 0, accent: '#0891b2',
+ quote: '矢貫重圍，蕩魔立功！',
+ skills: [
+ { name: '篤烈', desc: '鎖定技：成體力＞你角色【殺】目標時判定，♥則取消之。' },
+ { name: '破圍', desc: '使命技：開局他人獲「圍」且你回合開始順移（受傷去圍）；有圍者回合開始可棄1手牌打1傷或體力≤你拿1手牌。成功（無圍）獲【神著】；失敗（瀕死）回1血清圍棄全裝。' },
+ { name: '神著', desc: '（成功）鎖定技：非轉化/虛擬【殺】結算後選「摸1牌且本回合+1殺」或「摸3牌且本回合禁出殺」。' }
+ ]
+ },
+ {
+ id: 'mou_huangyueying', name: '謀黃月英', faction: 'shu', maxHp: 3, gender: 'F', initArmor: 0, accent: '#b91c1c',
+ quote: '奇謀並才，機巧萬千！',
+ skills: [
+ { name: '理賢', desc: '受傷後（集齊並才3牌名後準備/結束階段亦可）將1牌當【無中生有】或已解鎖錦囊使用。' },
+ { name: '並才', desc: '每回合首張基本牌被用時可重鑄1牌，同為傷/非傷牌額外結算1次；重鑄錦囊依次為【理賢】解鎖順手／過拆／鐵索。' }
+ ]
+ },
+ {
+ id: 'xing_dongzhuo', name: '星董卓', faction: 'qun', maxHp: 4, gender: 'M', initArmor: 0, accent: '#991b1b',
+ quote: '逆賊造亂，此吾等建功之時！',
+ skills: [
+ { name: '雄進', desc: '每輪各限1次：己出牌開始摸1～3牌（已損血）棄牌棄全非基本；他出牌開始令其摸1～3牌棄牌棄全基本。' },
+ { name: '鎮邊', desc: '鎖定技：手牌上限＝體力上限；非因使用進棄牌堆記4色且上限＜8時清除並+1血上限。' },
+ { name: '暴襲', desc: '每輪各限1次：一次≥2基本牌進棄牌堆可-1上限將1手牌當【決鬥】；一次≥2非基本牌可-1上限當不計次【殺】。' }
+ ]
+ },
+ {
+ id: 'cao_rui', name: '曹睿', faction: 'wei', maxHp: 3, gender: 'M', initArmor: 0, accent: '#1d4ed8',
+ quote: '恢拓洪業，明鑒四海！',
+ skills: [
+ { name: '恢拓', desc: '每受1次傷害後令1人判定：♥回1血，黑摸等量傷害數牌。' },
+ { name: '明鑒', desc: '出牌限1次：將全手牌交給1名他人，其下回合手牌上限+1、出【殺】上限+1。' },
+ { name: '興衰', desc: '主公技・限定技：瀕死時令其他魏角色可選於結算後失1血令你回1血。' }
+ ]
  }
 ];
 
@@ -4120,7 +4222,14 @@ function bgDamage(gObj, src, tgt, amt, elem = null, isChain = false, ignoreArmor
  tgt.hp -= dmg;
  if (src && gObj.players[gObj.turnIdx]?.id === src.id) src.turnDamageDealt = (src.turnDamageDealt || 0) + dmg;
  if (src && src.id !== tgt.id && !opts.isXianfuMirror && !opts.isAoe) recordPublicAction(src, tgt, 'attack', 0.5, gObj);
+ if (tgt.weiMark) tgt.weiMark = false;
  if (tgt.hp <= 0) bgDying(gObj, tgt, src);
+ if (tgt.alive && getSkillGenId(tgt) === 'mou_caocao') bgDraw(gObj, tgt, Math.max(0, 2 - (tgt.zhishiCount || 0)));
+ if (tgt.alive && getSkillGenId(tgt) === 'yang_biao') bgDraw(gObj, tgt, dmg);
+ if (tgt.alive && getSkillGenId(tgt) === 'cao_rui') {
+ const jc = bgPopDeck(gObj);
+ if (jc) { gObj.discardPile.push(jc); if (jc.color === 'red') tgt.hp = Math.min(tgt.maxHp, tgt.hp + 1); else bgDraw(gObj, tgt, dmg); }
+ }
  if (tgt.alive && src && src.alive && src.id !== tgt.id && getSkillGenId(tgt) === 'mou_xiahoushi' && !tgt.qiaoshiUsedThisTurn && !opts.isXianfuMirror && aiIsAlly(src, tgt, gObj)) {
  tgt.qiaoshiUsedThisTurn = true;
  const bHp = tgt.hp;
@@ -4232,6 +4341,22 @@ function bgStepOneTurn(gObj) {
  p.yanyuCount++; p.yanyuDiscarded++;
  bgDiscard(gObj, p, sl.uid); bgDraw(gObj, p, 1);
  }
+ }
+ if (gid === 'xing_xuhuang' && !p.zhiyanDrawUsed && p.hand.length < p.maxHp) {
+ p.zhiyanDrawUsed = true;
+ bgDraw(gObj, p, p.maxHp - p.hand.length);
+ }
+ if (gid === 'yang_biao') {
+ if (p.zhaohanCount < 4) { p.zhaohanCount++; changeMaxHp(p, 1); p.hp = Math.min(p.maxHp, p.hp + 1); }
+ else if (p.zhaohanCount < 7) { p.zhaohanCount++; changeMaxHp(p, -1); }
+ }
+ if (gid === 'jie_quanzong' && (p.yaomingLeft || 0) > 0) {
+ p.yaomingLeft--;
+ bgDraw(gObj, p, 1);
+ }
+ if (gid === 'cao_rui' && p.hand.length >= 1 && p.hand.length <= 2) {
+ const ally = gObj.players.find(a => a.alive && a.id !== p.id && aiIsAlly(p, a, gObj));
+ if (ally) { while (p.hand.length > 0) ally.hand.push(p.hand.shift()); ally.extraSlashThisTurn++; }
  }
 
  let guard = 14;
@@ -5198,7 +5323,21 @@ async function startGame() {
  qinzhengCount: 0,
  quediUsed: 0, quediLimit: 1, zhuifengUsed: 0, zhuifengDisabled: false,
  yanyuCount: 0, yanyuDiscarded: 0, qiaoshiUsedThisTurn: false,
- turnDamageDealt: 0, shensuLastTargetId: null
+ turnDamageDealt: 0, shensuLastTargetId: null,
+ // 新增12武將 states
+ zhiyanDrawUsed: false, zhiyanGiveUsed: false, zhiyanBanOthers: false,
+ zhishiCount: 0, hujiaUsedRound: false,
+ runweiUsedCount: 0, runweiLostCount: 0, runweiTargets: [], runweiTempUids: [], shuanghuaiUsedTurn: false, shuanghuaiLastId: null,
+ tianxiangMark: null, tianxiangUsedCount: 0,
+ chuhaiState: 'pending', chuhaiUsedTurn: false, chuhaiWonTargetId: null, zhangmingUsedTurn: false,
+ siziCharge: 4, siziMax: 4, siziActiveTurns: 0, siziExtraNoKill: false, siziUsedTurn: false, yunanAwakened: false, kechangLevel: 0, permMaxHandBonus: 0, permSlashBonus: 0,
+ yaomingLeft: 2, yaomingLastOpt: null,
+ zhaohanCount: 0, yizhengUsedTurn: false, yizhengSkipDraw: false,
+ poweiState: 'pending', weiMark: false, poweiInRangeOfIds: [], shenzhuBanSlash: false,
+ lixianUnlocked: [], lixianPrepareDone: false, lixianEndDone: false,
+ xiongjinSelfUsedRound: false, xiongjinOtherUsedRound: false, xiongjinDropNonBasic: false, xiongjinDropBasic: false,
+ zhenbianSuits: [], baoxiBasicUsedRound: false, baoxiNonBasicUsedRound: false,
+ mingjianUsedTurn: false, mingjianNextBonus: 0, xingshuaiUsed: false
  });
  }
 
@@ -5253,6 +5392,16 @@ async function startGame() {
  p.xianfuTargetId = xf.id;
  addLog(`🤝 戲志才發動【先輔】，開局選定 ${xf.name} 作為先輔對象！`);
  }
+ }
+ if (getSkillGenId(p) === 'mou_caocao') {
+ p.zhishiCount = 2;
+ addLog(`👑 ${p.name} 發動【奸雄】，開局獲得 2 枚「治世」標記！`);
+ }
+ if (getSkillGenId(p) === 'shen_taishici') {
+ for (const o of players) {
+ if (o.id !== p.id) o.weiMark = true;
+ }
+ addLog(`🏹 ${p.name} 發動【破圍】，所有其他角色獲得「圍」標記！`);
  }
  }
 
@@ -5332,6 +5481,136 @@ function isCardNoHandLimit(p, c) {
  return !!(c && (c.noHandLimit || c.name === '瞞天過海'));
 }
 
+function getEffectiveSuit(p, card) {
+ if (!card) return '';
+ if (p && getSkillGenId(p) === 'mou_xiaoqiao' && !p.tieqiSealed && card.suit === '♠') return '♥';
+ return card.suit || '';
+}
+
+function getEffectiveColor(p, card) {
+ const s = getEffectiveSuit(p, card);
+ if (s === '♥' || s === '♦') return 'red';
+ if (s === '♠' || s === '♣') return 'black';
+ return card ? (card.color || 'none') : 'none';
+}
+
+function isZhouChuXiangHaiEquip(p, card) {
+ return !!(p && card && card.type === 'equip' && getSkillGenId(p) === 'zhou_chu' && p.chuhaiState !== 'success' && !p.tieqiSealed);
+}
+
+function checkZhouChuChuhaiSuccess(p) {
+ if (!p || !p.alive || getSkillGenId(p) !== 'zhou_chu' || p.chuhaiState !== 'pending') return false;
+ const eqCnt = ['weapon', 'armor', 'plus1', 'minus1'].filter(k => !!p.equips[k]).length;
+ if (eqCnt >= 3) {
+  p.chuhaiState = 'success';
+  p.hp = p.maxHp;
+  showSkillToast(p.name, '除害·成功', '改勵自砥，聲名遠揚！');
+  addLog(`🌟 周處裝備達 ${eqCnt} 件，【除害】使命成功！體力回滿，失去【鄉害】，獲得【彰名】！`, true);
+  return true;
+ }
+ return false;
+}
+
+function triggerZhongHuiXiezhi(p, delta) {
+ if (!p || !p.alive || !delta || getSkillGenId(p) !== 'shi_zhonghui' || p.tieqiSealed) return;
+ const gain = Math.abs(delta);
+ const next = (p.siziCharge || 0) + gain;
+ const maxC = p.siziMax || 4;
+ if (next > maxC) {
+  p.siziCharge = maxC;
+  p.permMaxHandBonus = (p.permMaxHandBonus || 0) + 1;
+  p.permSlashBonus = (p.permSlashBonus || 0) + 1;
+  showSkillToast(p.name, '挾志', '挾勢立威，志在千里！');
+  addLog(`⚡ 勢鍾會【挾志】蓄力溢出，手牌上限與出【殺】次數永久+1！`, true);
+ } else {
+  p.siziCharge = next;
+  addLog(`勢鍾會【挾志】獲得 ${gain} 點蓄力（目前 ${p.siziCharge}/${maxC}）`);
+ }
+}
+
+function triggerZhongHuiYunan(killer) {
+ if (!killer || !killer.alive || getSkillGenId(killer) !== 'shi_zhonghui' || killer.tieqiSealed) return;
+ if (!game || !game.roundHadDeath) return;
+ if (!killer.yunanAwakened) {
+  killer.yunanAwakened = true;
+  killer.faction = 'qun';
+  killer.kechangLevel = Math.max(1, (killer.kechangLevel || 0) + 1);
+  showSkillToast(killer.name, '迂難·覺醒', '勢成轉石，自立為王！');
+  addLog(`🌟 勢鍾會覺醒【迂難】，勢力變更為「群」，獲得【克昌】（${killer.kechangLevel}級）！`, true);
+ } else if ((killer.kechangLevel || 0) < 2) {
+  killer.kechangLevel = 2;
+  addLog(`🌟 勢鍾會【克昌】升級至 2 級：你出的【殺】不可被響應！`, true);
+ }
+}
+
+function runPindian(attacker, defender) {
+ if (!attacker || !defender || attacker.hand.length === 0 || defender.hand.length === 0) return null;
+ const aPool = [...attacker.hand].sort((a, b) => (b.rankVal || 7) - (a.rankVal || 7));
+ const dPool = [...defender.hand].sort((a, b) => (b.rankVal || 7) - (a.rankVal || 7));
+ const aCard = aPool[0];
+ const dCard = dPool[Math.min(dPool.length - 1, dPool.length > 2 ? 1 : 0)];
+ removeCardFromPlayer(attacker, aCard.uid, true);
+ removeCardFromPlayer(defender, dCard.uid, true);
+ toDiscard(aCard);
+ toDiscard(dCard);
+ let aVal = aCard.rankVal || 7;
+ const dVal = dCard.rankVal || 7;
+ if (getSkillGenId(attacker) === 'zhou_chu') {
+  const eqCnt = ['weapon', 'armor', 'plus1', 'minus1'].filter(k => !!attacker.equips[k]).length;
+  aVal += Math.max(0, 4 - eqCnt);
+ }
+ return { win: aVal > dVal, aCard, dCard, aVal, dVal };
+}
+
+async function onCardsEnteredDiscardPile(cards, isUse = false) {
+ if (!cards || cards.length === 0 || !game || game.isOver) return;
+ for (const dz of game.players) {
+  if (!dz.alive || getSkillGenId(dz) !== 'xing_dongzhuo') continue;
+  if (!isUse && !dz.tieqiSealed) {
+   for (const c of cards) {
+    if (c && c.suit && !dz.zhenbianSuits.includes(c.suit)) {
+     dz.zhenbianSuits.push(c.suit);
+    }
+   }
+   if (dz.zhenbianSuits.length >= 4 && dz.maxHp < 8) {
+    dz.zhenbianSuits = [];
+    changeMaxHp(dz, 1);
+    showSkillToast(dz.name, '鎮邊', '某功甚大，當有此賞！');
+    addLog(`🏛 星董卓【鎮邊】集齊四色，體力上限+1（${dz.maxHp}）！`, true);
+   }
+  }
+  if (!dz.tieqiSealed && cards.length >= 2 && dz.maxHp > 1 && dz.hand.length >= 1) {
+   const basicCnt = cards.filter(c => c.type === 'basic').length;
+   const nonBasicCnt = cards.filter(c => c.type !== 'basic').length;
+   const enemies = getSortedEnemies(dz);
+   if (basicCnt >= 2 && !dz.baoxiBasicUsedRound && enemies.length > 0 && dz.hand.length >= 2) {
+    dz.baoxiBasicUsedRound = true;
+    changeMaxHp(dz, -1);
+    dz.hand.sort((a, b) => cardKeepScore(a, dz) - cardKeepScore(b, dz));
+    const pay = removeCardFromPlayer(dz, dz.hand[0].uid, true);
+    if (pay) toDiscard(pay);
+    const tgt = enemies.find(e => !isBlockedByWeimu(e, makeVirtualCard('決鬥', pay))) || enemies[0];
+    showSkillToast(dz.name, '暴襲', '大好軍功，豈能放過！');
+    addLog(`💢 星董卓發動【暴襲】減1上限，將手牌當【決鬥】對 ${tgt.name} 使用！`, true);
+    await resolveCardUse(dz, makeVirtualCard('決鬥', pay), tgt);
+   }
+   if (dz.alive && !game.isOver && nonBasicCnt >= 2 && !dz.baoxiNonBasicUsedRound && dz.maxHp > 1 && dz.hand.length >= 1) {
+    dz.baoxiNonBasicUsedRound = true;
+    changeMaxHp(dz, -1);
+    dz.hand.sort((a, b) => cardKeepScore(a, dz) - cardKeepScore(b, dz));
+    const pay = removeCardFromPlayer(dz, dz.hand[0].uid, true);
+    if (pay) toDiscard(pay);
+    const tgt = enemies.find(e => getDistance(dz, e) <= getAttackRange(dz)) || enemies[0];
+    if (tgt) {
+     showSkillToast(dz.name, '暴襲', '遍地血海，盡歸吾手！');
+     addLog(`💢 星董卓發動【暴襲】減1上限，將手牌當不計次數【殺】攻向 ${tgt.name}！`, true);
+     await resolveSlash(dz, tgt, makeVirtualCard('殺', pay), true);
+    }
+   }
+  }
+ }
+}
+
 function checkLostWhiteSilverLion(player, oldArmor) {
  if (oldArmor && oldArmor.name === '白銀獅子' && player.alive && player.hp < player.maxHp) {
  player.hp = Math.min(player.maxHp, player.hp + 1);
@@ -5344,6 +5623,9 @@ function checkLostWhiteSilverLion(player, oldArmor) {
 function markCardLost(player, count = 1, lostCard = null, isEquipUse = false) {
  if (!player || count <= 0) return;
  player.lostCardsThisTurn = (player.lostCardsThisTurn || 0) + count;
+ if (getSkillGenId(player) === 'shi_luyusheng' && player.phaseText === '出牌') {
+  player.runweiLostCount = (player.runweiLostCount || 0) + count;
+ }
  if (!isEquipUse) {
  player.shangjianLostThisTurn = (player.shangjianLostThisTurn || 0) + count;
  }
@@ -5460,6 +5742,15 @@ async function drawJudgeCard(label, verdictFn, isHumanJudge = false, owner = nul
  const jc = popOneCardFromDeck();
  if (jc) {
  delete jc.fuji;
+ if (owner && owner.alive && getSkillGenId(owner) === 'mou_xiaoqiao' && !owner.tieqiSealed) {
+  if (jc.suit === '♠') { jc.suit = '♥'; jc.color = 'red'; }
+  if (jc.suit === '♥' && verdictFn) {
+   const v0 = verdictFn(jc);
+   if (v0 && !v0.effective && !label.includes('樂不思蜀') && !label.includes('兵糧寸斷')) {
+    jc.suit = '♣'; jc.color = 'black';
+   }
+  }
+ }
  const isTiandu = !!(owner && owner.alive && getSkillGenId(owner) === 'xi_zhicai' && !owner.tieqiSealed);
  if (!isTiandu) toDiscard(jc);
  const verdict = verdictFn ? verdictFn(jc) : null;
@@ -5805,6 +6096,13 @@ function getAttackRange(player) {
  return 1;
 }
 
+function isInAttackRange(user, target) {
+ if (!user || !target || !target.alive) return false;
+ if (getSkillGenId(user) === 'shen_taishici' && Array.isArray(user.poweiInRangeOfIds) && user.poweiInRangeOfIds.includes(target.id)) return true;
+ if (user.faction === 'qun' && game && game.players.some(l => l.alive && l.role === 'lord' && getSkillGenId(l) === 'shi_zhonghui' && (l.kechangLevel || 0) >= 1)) return true;
+ return getDistance(user, target) <= getAttackRange(user);
+}
+
 // Ground-truth helper ONLY for win/loss scoring & unit testing (NEVER for NPC decisions!)
 function isAlly(p1, p2) {
  if (p1.id === p2.id) return true;
@@ -6086,9 +6384,15 @@ async function runGameLoop(mySession) {
  let next = (game.turnIdx + 1) % game.players.length;
  if (next === game.firstTurnIdx) {
  game.round++;
+ game.roundHadDeath = false;
  for (const pl of game.players) {
  pl.daozhuanDisabledRound = false;
  pl.daozhuanUsedNames = [];
+ pl.hujiaUsedRound = false;
+ pl.xiongjinSelfUsedRound = false;
+ pl.xiongjinOtherUsedRound = false;
+ pl.baoxiBasicUsedRound = false;
+ pl.baoxiNonBasicUsedRound = false;
  }
  }
  game.turnIdx = next;
@@ -6150,8 +6454,24 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  p.zhuangshiUnblockLeft = 0; p.zhuangshiFreeCountLeft = 0; p.qianchongUnlimitedType = null;
  p.quediUsed = 0; p.quediLimit = 1; p.zhuifengUsed = 0; p.zhuifengDisabled = false;
  p.yanyuCount = 0; p.yanyuDiscarded = 0; p.shensuLastTargetId = null; p.turnDamageDealt = 0;
+ p.zhiyanDrawUsed = false; p.zhiyanGiveUsed = false; p.zhiyanBanOthers = false;
+ p.runweiUsedCount = 0; p.runweiLostCount = 0; p.runweiTargets = [];
+ p.tianxiangUsedCount = 0;
+ p.chuhaiUsedTurn = false; p.chuhaiWonTargetId = null;
+ p.siziUsedTurn = false; p.yizhengUsedTurn = false;
+ p.poweiInRangeOfIds = []; p.shenzhuBanSlash = false;
+ p.xiongjinDropNonBasic = false; p.xiongjinDropBasic = false;
+ p.mingjianUsedTurn = false;
+ p.lixianPrepareDone = false; p.lixianEndDone = false;
+ game.firstBasicUsedThisTurn = false;
  game.damagedThisTurnIds = new Set();
  game.caopiDmgGainThisTurn = false;
+ for (const pl of game.players) {
+  pl.shuanghuaiUsedTurn = false;
+  pl.zhangmingUsedTurn = false;
+ }
+ if (p.permSlashBonus > 0) p.extraSlashThisTurn += p.permSlashBonus;
+ if (p.mingjianNextBonus > 0) p.extraSlashThisTurn += p.mingjianNextBonus;
  for (const pl of game.players) {
  pl.lostCardsThisTurn = 0;
  pl.shangjianLostThisTurn = 0;
@@ -6235,6 +6555,100 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  showSkillToast(p.name, '志繼', '丞相之志，維豈敢忘之！');
  addLog('🌟 謀姜維覺醒【志繼】，減1上限、回1血摸2牌並獲得【北伐】！', true);
  renderAll(); await delay(400);
+ }
+
+ // 謀小喬【天香】準備階段清除場上「天香」並摸牌
+ if (gid === 'mou_xiaoqiao' && !p.tieqiSealed) {
+  let cleared = 0;
+  for (const pl of game.players) {
+   if (pl.tianxiangMark) { pl.tianxiangMark = null; cleared++; }
+  }
+  if (cleared > 0) {
+   const drawAmt = (game.mode === 'rank2v2') ? (cleared + 2) : cleared;
+   showSkillToast(p.name, '天香', p.general.quote);
+   drawCards(p, drawAmt, false, true);
+   addLog(`🌸 謀小喬【天香】清除場上 ${cleared} 枚標記，摸 ${drawAmt} 張牌！`, true);
+  }
+ }
+
+ // 楊彪【昭漢】準備階段前4次+1上限回1血，後3次-1上限
+ if (gid === 'yang_biao') {
+  if (p.zhaohanCount < 4) {
+   p.zhaohanCount++;
+   changeMaxHp(p, 1);
+   await healHp(p, 1);
+   showSkillToast(p.name, '昭漢', p.general.quote);
+   addLog(`📜 楊彪【昭漢】(${p.zhaohanCount}/4)：體力上限+1並回復1點體力！`, true);
+  } else if (p.zhaohanCount < 7) {
+   p.zhaohanCount++;
+   changeMaxHp(p, -1);
+   showSkillToast(p.name, '昭漢', '漢室衰微，老臣力竭……');
+   addLog(`📜 楊彪【昭漢】(${p.zhaohanCount}/7)：體力上限-1（${p.maxHp}）！`, true);
+  }
+ }
+
+ // 神太史慈【破圍】回合開始順移「圍」與使命成功判定
+ if (gid === 'shen_taishici' && !p.tieqiSealed) {
+  const aliveList = game.players.filter(x => x.alive);
+  if (aliveList.length > 1) {
+   const holders = aliveList.filter(x => x.weiMark).map(x => x.id);
+   for (const pl of game.players) pl.weiMark = false;
+   for (const hid of holders) {
+    const curIdx = aliveList.findIndex(x => x.id === hid);
+    if (curIdx !== -1) {
+     let nxt = aliveList[(curIdx + 1) % aliveList.length];
+     if (nxt.id === p.id) nxt = aliveList[(curIdx + 2) % aliveList.length];
+     if (nxt && nxt.id !== p.id) nxt.weiMark = true;
+    }
+   }
+  }
+  const anyWei = game.players.some(x => x.alive && x.weiMark);
+  if (!anyWei && p.poweiState === 'pending') {
+   p.poweiState = 'success';
+   showSkillToast(p.name, '破圍·成功', '矢貫重圍，神著乃成！');
+   addLog(`🌟 神太史慈【破圍】使命成功！場上無「圍」，獲得技能【神著】！`, true);
+  }
+ }
+
+ // 有「圍」的角色回合開始：神太史慈發動【破圍】
+ if (p.weiMark && !game.isOver) {
+  const stc = game.players.find(x => x.alive && getSkillGenId(x) === 'shen_taishici' && !x.tieqiSealed && x.poweiState !== 'failed');
+  if (stc && !aiIsAlly(stc, p)) {
+   if (stc.hand.length >= 2 && p.hp <= 2) {
+    stc.hand.sort((a, b) => cardKeepScore(a, stc) - cardKeepScore(b, stc));
+    discardCard(stc, stc.hand[0].uid);
+    showSkillToast(stc.name, '破圍', stc.general.quote);
+    addLog(`🏹 神太史慈發動【破圍】棄1手牌，對 ${p.name} 造成1點傷害！`, true);
+    await dealDamage(stc, p, 1);
+   } else if (p.hp <= stc.hp && p.hand.length > 0) {
+    const stolen = removeCardFromPlayer(p, p.hand[Math.floor(Math.random() * p.hand.length)].uid, true);
+    if (stolen) {
+     stc.hand.push(stolen);
+     if (!stc.poweiInRangeOfIds.includes(p.id)) stc.poweiInRangeOfIds.push(p.id);
+     showSkillToast(stc.name, '破圍', stc.general.quote);
+     addLog(`🏹 神太史慈發動【破圍】獲得 ${p.name} 1張手牌，本回合視為在其攻擊範圍內！`, true);
+    }
+   } else if (stc.hand.length >= 1) {
+    stc.hand.sort((a, b) => cardKeepScore(a, stc) - cardKeepScore(b, stc));
+    discardCard(stc, stc.hand[0].uid);
+    showSkillToast(stc.name, '破圍', stc.general.quote);
+    addLog(`🏹 神太史慈發動【破圍】棄1手牌，對 ${p.name} 造成1點傷害！`, true);
+    await dealDamage(stc, p, 1);
+   }
+  }
+ }
+
+ // 謀黃月英【理賢】集齊並才3牌名後準備階段亦可發動
+ if (gid === 'mou_huangyueying' && !p.tieqiSealed && !p.lixianPrepareDone && p.lixianUnlocked.length >= 3 && p.hand.length >= 1) {
+  p.lixianPrepareDone = true;
+  p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
+  const pay = removeCardFromPlayer(p, p.hand[0].uid, true);
+  if (pay) {
+   toDiscard(pay);
+   showSkillToast(p.name, '理賢', p.general.quote);
+   addLog(`📜 謀黃月英準備階段發動【理賢】，將【${getCardDisplayName(pay)}】當【無中生有】使用！`, true);
+   await resolveCardUse(p, makeVirtualCard('無中生有', pay), p);
+  }
  }
 
  // 謀張飛【協擊】/ 謀趙雲【積著】準備階段「協力」
@@ -6448,6 +6862,11 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  if (!p.alive || game.aborted || game.isOver) return;
 
  // ---- Draw Phase ----
+ if (p.yizhengSkipDraw) {
+  p.yizhengSkipDraw = false;
+  skipDraw = true;
+  addLog(`📜 ${p.name} 因楊彪【義爭】跳過摸牌階段！`, true);
+ }
  if (!skipDraw) {
  // 謀夏侯淵【神速】選項2：跳過摸牌與出牌（若與選項1重覆則翻面）
  let usedShensu2 = false;
@@ -6545,6 +6964,76 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  }
  }
  }
+ // 謀曹操【清正】出牌階段開始
+ if (gid === 'mou_caocao' && !p.tieqiSealed && p.hand.length >= 2) {
+  const needSuits = Math.max(1, 3 - (p.zhishiCount || 0));
+  const suitGroups = {};
+  for (const c of p.hand) {
+   if (!suitGroups[c.suit]) suitGroups[c.suit] = [];
+   suitGroups[c.suit].push(c);
+  }
+  const availSuits = Object.keys(suitGroups).sort((a, b) => suitGroups[a].length - suitGroups[b].length);
+  const enemies = getSortedEnemies(p).filter(e => e.hand.length > 0);
+  if (availSuits.length >= needSuits && enemies.length > 0) {
+   let dropped = 0;
+   const droppedCards = [];
+   for (let k = 0; k < needSuits; k++) {
+    for (const c of suitGroups[availSuits[k]]) {
+     const rm = removeCardFromPlayer(p, c.uid, true);
+     if (rm) { toDiscard(rm); droppedCards.push(rm); dropped++; }
+    }
+   }
+   await onCardsEnteredDiscardPile(droppedCards, false);
+   const tgt = enemies[0];
+   const tGroups = {};
+   for (const c of tgt.hand) {
+    if (!tGroups[c.suit]) tGroups[c.suit] = [];
+    tGroups[c.suit].push(c);
+   }
+   const tSuits = Object.keys(tGroups).sort((a, b) => tGroups[b].length - tGroups[a].length);
+   let tDropped = 0;
+   const tDropCards = [];
+   if (tSuits.length > 0) {
+    for (const c of tGroups[tSuits[0]]) {
+     const rm = removeCardFromPlayer(tgt, c.uid, true);
+     if (rm) { toDiscard(rm); tDropCards.push(rm); tDropped++; }
+    }
+    await onCardsEnteredDiscardPile(tDropCards, false);
+   }
+   showSkillToast(p.name, '清正', p.general.quote);
+   recordPublicAction(p, tgt, 'attack');
+   addLog(`👑 謀曹操【清正】棄 ${needSuits} 花色(${dropped}張)，棄置 ${tgt.name} ${tSuits[0] || ''}花色(${tDropped}張)！`, true);
+   if (tDropped < dropped && tgt.alive) {
+    await dealDamage(p, tgt, 1);
+   }
+   if (p.alive && p.zhishiCount < 2) p.zhishiCount++;
+  }
+ }
+
+ // 星董卓【雄進】出牌階段開始
+ for (const dz of game.players) {
+  if (!dz.alive || getSkillGenId(dz) !== 'xing_dongzhuo' || dz.tieqiSealed) continue;
+  const x = Math.min(3, Math.max(1, dz.maxHp - dz.hp));
+  if (dz.id === p.id && !dz.xiongjinSelfUsedRound) {
+   if (dz.hand.length <= dz.maxHp + 1) {
+    dz.xiongjinSelfUsedRound = true;
+    dz.xiongjinDropNonBasic = true;
+    drawCards(dz, x, false, true);
+    showSkillToast(dz.name, '雄進', dz.general.quote);
+    addLog(`🦁 星董卓發動【雄進】摸 ${x} 張牌（棄牌階段將棄所有非基本牌）！`, true);
+   }
+  } else if (dz.id !== p.id && !dz.xiongjinOtherUsedRound) {
+   if (aiIsEnemy(dz, p) && p.hand.length >= 2) {
+    dz.xiongjinOtherUsedRound = true;
+    p.xiongjinDropBasic = true;
+    drawCards(p, x, false, true);
+    showSkillToast(dz.name, '雄進', '將者當有勇有謀，屢戰屢勝！');
+    recordPublicAction(dz, p, 'disrupt');
+    addLog(`🦁 星董卓對 ${p.name} 發動【雄進】令其摸 ${x} 張牌（棄牌階段將棄所有基本牌）！`, true);
+   }
+  }
+ }
+
  // 勢魏延【壯誓】
  if (gid === 'shi_weiyan' && p.zhongaoState !== 'failed' && !p.tieqiSealed) {
  let didZhuangshi = false;
@@ -6581,28 +7070,78 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  p.zhuangshiUnblockLeft = 0; p.zhuangshiFreeCountLeft = 0; p.qianchongUnlimitedType = null;
  if (!p.alive || game.aborted || game.isOver) return;
 
+ // 勢陸郁生【潤微】階段結束棄置以此法獲得的手牌
+ if (gid === 'shi_luyusheng' && p.runweiTempUids && p.runweiTempUids.length > 0) {
+  const rwDropped = [];
+  for (const uid of p.runweiTempUids) {
+   const idx = p.hand.findIndex(c => c.uid === uid);
+   if (idx !== -1) {
+    const rm = removeCardFromPlayer(p, uid, true);
+    if (rm) { toDiscard(rm); rwDropped.push(rm); }
+   }
+  }
+  p.runweiTempUids = [];
+  if (rwDropped.length > 0) {
+   addLog(`🌸 勢陸郁生【潤微】階段結束棄置 ${rwDropped.length} 張牌`);
+   await onCardsEnteredDiscardPile(rwDropped, false);
+  }
+ }
+
  // ---- Discard Phase ----
  if (!skipDiscard) {
  p.phaseText = '棄牌';
+ // 星董卓【雄進】棄置所有非基本牌 / 基本牌
+ if (p.xiongjinDropNonBasic) {
+  p.xiongjinDropNonBasic = false;
+  const toDrop = p.hand.filter(c => c.type !== 'basic');
+  if (toDrop.length > 0) {
+   for (const c of toDrop) discardCard(p, c.uid);
+   addLog(`🦁 ${p.name} 因【雄進】棄置 ${toDrop.length} 張非基本牌`);
+   await onCardsEnteredDiscardPile(toDrop, false);
+  }
+ }
+ if (p.xiongjinDropBasic) {
+  p.xiongjinDropBasic = false;
+  const toDrop = p.hand.filter(c => c.type === 'basic');
+  if (toDrop.length > 0) {
+   for (const c of toDrop) discardCard(p, c.uid);
+   addLog(`🦁 ${p.name} 因【雄進】棄置 ${toDrop.length} 張基本牌`);
+   await onCardsEnteredDiscardPile(toDrop, false);
+  }
+ }
  const normalHand = p.hand.filter(c => !isCardNoHandLimit(p, c));
- let handLimit = Math.max(0, p.hp);
+ let handLimit = (gid === 'xing_dongzhuo') ? Math.max(0, p.maxHp) : Math.max(0, p.hp);
  if (gid === 'mou_lumeng' && !p.tieqiSealed) handLimit += p.armor;
  if (gid === 'shen_zhaoyun') handLimit += 2;
+ if (p.permMaxHandBonus > 0) handLimit += p.permMaxHandBonus;
+ if (p.mingjianNextBonus > 0) { handLimit += p.mingjianNextBonus; p.mingjianNextBonus = 0; }
+ if (game.players.some(zc => zc.alive && zc.id !== p.id && getSkillGenId(zc) === 'zhou_chu' && zc.chuhaiState !== 'success' && !zc.tieqiSealed)) {
+  handLimit = Math.max(0, handLimit - 1);
+ }
  if (normalHand.length > handLimit) {
  const need = normalHand.length - handLimit;
+ const phaseDropped = [];
  if (p.isHuman) {
- await humanDiscardPhase(p, need);
+  const beforeLen = p.hand.length;
+  await humanDiscardPhase(p, need);
+  if (beforeLen > p.hand.length) await onCardsEnteredDiscardPile(game.discardPile.slice(-(beforeLen - p.hand.length)), false);
  } else {
- for (let i = 0; i < need; i++) {
- const candidates = p.hand.filter(c => !isCardNoHandLimit(p, c)).sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
- if (candidates.length > 0) discardCard(p, candidates[0].uid);
- }
- addLog(`${p.name} 棄置了 ${need} 張牌`);
- renderAll();
- await delay(280);
+  for (let i = 0; i < need; i++) {
+   const candidates = p.hand.filter(c => !isCardNoHandLimit(p, c)).sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
+   if (candidates.length > 0) {
+    const dc = candidates[0];
+    discardCard(p, dc.uid);
+    phaseDropped.push(dc);
+   }
+  }
+  addLog(`${p.name} 棄置了 ${need} 張牌`);
+  if (phaseDropped.length > 0) await onCardsEnteredDiscardPile(phaseDropped, false);
+  renderAll();
+  await delay(280);
  }
  }
  } else {
+ p.mingjianNextBonus = 0;
  addLog(`⚡ 謀夏侯淵跳過棄牌階段，保留全部手牌！`);
  }
  if (!p.alive || game.aborted || game.isOver) return;
@@ -6640,6 +7179,16 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  await loseHp(p, 1);
  if (p.alive && !game.isOver) drawCards(p, 2, false, true);
  renderAll(); await delay();
+ } else if (gid === 'mou_huangyueying' && !p.tieqiSealed && !p.lixianEndDone && p.lixianUnlocked.length >= 3 && p.hand.length >= 1) {
+  p.lixianEndDone = true;
+  p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
+  const pay = removeCardFromPlayer(p, p.hand[0].uid, true);
+  if (pay) {
+   toDiscard(pay);
+   showSkillToast(p.name, '理賢', p.general.quote);
+   addLog(`📜 謀黃月英結束階段發動【理賢】，將【${getCardDisplayName(pay)}】當【無中生有】使用！`, true);
+   await resolveCardUse(p, makeVirtualCard('無中生有', pay), p);
+  }
  } else if (gid === 'mou_diaochan') {
  const cnt = Math.min(4, game.damagedThisTurnIds.size + 1);
  showSkillToast(p.name, '閉月', p.general.quote);
@@ -6650,6 +7199,27 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  p.tongyeEquipSnap = countAllEquips();
  p.tongyeGuessChange = Math.random() < 0.6;
  addLog(`謀孫權發動【統業】，預測下回合裝備數將${p.tongyeGuessChange ? '變化' : '不變'}`);
+ }
+ // 勢鍾會【肆恣】任意角色回合結束時結算
+ for (const zh of game.players) {
+  if (!zh.alive || getSkillGenId(zh) !== 'shi_zhonghui' || zh.siziActiveTurns <= 0) continue;
+  zh.siziActiveTurns--;
+  drawCards(zh, 2, false, true);
+  showSkillToast(zh.name, '肆恣', zh.general.quote);
+  addLog(`⚔️ 勢鍾會【肆恣】結算，摸 2 張牌（剩餘 ${zh.siziActiveTurns} 回合）！`, true);
+  let anySlash = false;
+  for (const pl of game.players) {
+   if (pl.alive && pl.slashUsed > 0 && pl.id === p.id) { anySlash = true; }
+  }
+  if (anySlash) {
+   if (p.alive) await loseHp(p, 1);
+  } else if (zh.siziExtraNoKill && p.alive) {
+   await loseHp(p, 1);
+   addLog(`⚔️ 勢鍾會【肆恣】無人出殺，${p.name} 失去 1 點體力！`, true);
+  }
+  if (zh.siziActiveTurns <= 0) zh.siziExtraNoKill = false;
+ }
+ if (false) {
  } else if (gid === 'shi_caozhen' && !p.tieqiSealed) {
  const enemies = getSortedEnemies(p);
  if (enemies.length > 0) {
@@ -7111,6 +7681,7 @@ function evaluateAoeNetValue(p, cardName) {
 async function loseHp(target, amount) {
  if (!target.alive || amount <= 0) return;
  target.hp -= amount;
+ triggerZhongHuiXiezhi(target, -amount);
  playLoseHpSfx();
  triggerSeatAnim(target.id, 'anim-loss');
  spawnFloatText(target.id, `流失 -${amount}`, '#c084fc', '16px');
@@ -7126,6 +7697,7 @@ async function healHp(target, amount, opts = {}) {
  target.hp = Math.min(target.maxHp, target.hp + amount);
  const actual = target.hp - before;
  if (actual > 0) {
+ triggerZhongHuiXiezhi(target, actual);
  triggerSeatAnim(target.id, 'anim-heal');
  spawnFloatText(target.id, `+${actual}`, '#34d399', '18px');
  if (!opts.isXianfuMirror && game && game.players) {
@@ -7161,6 +7733,68 @@ async function dealDamage(source, target, amount, card = null, elem = null, isCh
  return 0;
  }
  }
+ }
+
+ // 勢鍾會【肆恣】全場殺傷+1
+ if (card && card.subType === 'slash' && game.players.some(zh => zh.alive && getSkillGenId(zh) === 'shi_zhonghui' && zh.siziActiveTurns > 0)) {
+  dmg += 1;
+ }
+
+ // 謀曹操主公技【護駕】：每輪限1次轉移傷害給其他魏勢力角色
+ if (getSkillGenId(target) === 'mou_caocao' && target.role === 'lord' && !target.hujiaUsedRound && !opts.isHujiaTransfer) {
+  const weiOther = game.players.find(w => w.alive && w.id !== target.id && w.faction === 'wei' && (!aiIsAlly(target, w) || w.hp >= 2));
+  if (weiOther) {
+   target.hujiaUsedRound = true;
+   showSkillToast(target.name, '護駕', '魏將何在，替孤擋此一擊！');
+   addLog(`👑 謀曹操發動【護駕】，將 ${dmg} 點傷害轉移給 ${weiOther.name}！`, true);
+   return await dealDamage(source, weiOther, dmg, card, elem, isChain, ignoreArmor, { ...opts, isHujiaTransfer: true });
+  }
+ }
+
+ // 勢陸郁生【霜懷】：距離1內其他角色受傷時選防傷或從棄牌堆獲【桃】
+ if (!opts.isShuanghuai && game.players) {
+  const lys = game.players.find(x => x.alive && x.id !== target.id && getSkillGenId(x) === 'shi_luyusheng' && !x.shuanghuaiUsedTurn && !x.tieqiSealed && getDistance(x, target) <= 1);
+  if (lys && aiIsAlly(lys, target)) {
+   lys.shuanghuaiUsedTurn = true;
+   const same = (lys.shuanghuaiLastId === target.id);
+   lys.shuanghuaiLastId = target.id;
+   const peachIdx = game.discardPile.findIndex(c => c.name === '桃');
+   showSkillToast(lys.name, '霜懷', lys.general.quote);
+   if (target.hp <= dmg || peachIdx === -1) {
+    addLog(`❄️ 勢陸郁生【霜懷】為 ${target.name} 防止此傷害！`, true);
+    if (same) { drawCards(lys, 1, false, true); drawCards(target, 1, false, true); }
+    else if (lys.hp > 1) await loseHp(lys, 1);
+    return 0;
+   } else {
+    const [pc] = game.discardPile.splice(peachIdx, 1);
+    target.hand.push(pc);
+    addLog(`❄️ 勢陸郁生【霜懷】令 ${target.name} 從棄牌堆獲得【桃】！`, true);
+    if (same) { drawCards(lys, 1, false, true); drawCards(target, 1, false, true); }
+    else await loseHp(lys, 1);
+   }
+  }
+ }
+
+ // 謀小喬【天香】：受傷時移去有標記角色之標記
+ if (getSkillGenId(target) === 'mou_xiaoqiao' && !target.tieqiSealed && !opts.isTianxiang) {
+  const marked = game.players.filter(x => x.alive && x.id !== target.id && x.tianxiangMark);
+  if (marked.length > 0) {
+   const pick = marked.find(x => !aiIsAlly(target, x) && x.tianxiangMark === '♥') || marked.find(x => x.tianxiangMark === '♦') || marked[0];
+   const mk = pick.tianxiangMark;
+   pick.tianxiangMark = null;
+   showSkillToast(target.name, '天香', target.general.quote);
+   if (mk === '♥') {
+    addLog(`🌸 謀小喬移去 ${pick.name} 的「天香♥」，防止此傷害並令傷害來源對其造成1點傷害！`, true);
+    await dealDamage(source, pick, 1, null, null, false, false, { isTianxiang: true });
+    return 0;
+   } else {
+    addLog(`🌸 謀小喬移去 ${pick.name} 的「天香♦」，${pick.name} 交給謀小喬 2 張牌！`, true);
+    for (let k = 0; k < 2; k++) {
+     const c = getAllCards(pick, false)[0];
+     if (c) { removeCardFromPlayer(pick, c.uid, true); target.hand.push(c); }
+    }
+   }
+  }
  }
 
  // 防具判定（藤甲火焰+1 / 白銀獅子傷≤1）
@@ -7331,6 +7965,157 @@ async function dealDamage(source, target, amount, card = null, elem = null, isCh
  }
  }
 
+ // 勢鍾會【挾志】體力減少獲蓄力
+ triggerZhongHuiXiezhi(target, -dealtHpDmg);
+
+ // 神太史慈【破圍】有「圍」者受傷後移去「圍」
+ if (target.weiMark) {
+  target.weiMark = false;
+  addLog(`🏹 ${target.name} 受到傷害，移去「圍」標記！`);
+ }
+
+ // 謀曹操【奸雄】：受傷害後獲造成傷害牌並摸(2-治世)牌，可移1枚治世
+ if (target.alive && !game.isOver && getSkillGenId(target) === 'mou_caocao' && !target.tieqiSealed) {
+  if (card && !card.isVirtual) {
+   const di = game.discardPile.findIndex(x => x.uid === card.uid);
+   if (di !== -1) {
+    const [gained] = game.discardPile.splice(di, 1);
+    target.hand.push(gained);
+   }
+  }
+  const extraDraw = Math.max(0, 2 - (target.zhishiCount || 0));
+  if (extraDraw > 0) drawCards(target, extraDraw, false, true);
+  showSkillToast(target.name, '奸雄', target.general.quote);
+  addLog(`👑 謀曹操發動【奸雄】，獲得傷害牌並摸 ${extraDraw} 張牌！`, true);
+  if (target.zhishiCount > 0 && target.hand.length <= 4) {
+   target.zhishiCount--;
+   addLog(`謀曹操移去 1 枚「治世」（餘 ${target.zhishiCount} 枚）`);
+  }
+ }
+
+ // 界全琮【邀名】：每受1點傷可用次數+1，並可發動一次
+ if (target.alive && !game.isOver && getSkillGenId(target) === 'jie_quanzong' && !target.tieqiSealed) {
+  target.yaomingLeft = Math.min(4, (target.yaomingLeft || 0) + dealtHpDmg);
+  if (target.yaomingLeft > 0) {
+   const canOpt1 = target.yaomingLastOpt !== 1 && getSortedEnemies(target).some(e => e.hand.length >= target.hand.length && getAllCards(e, false).length > 0);
+   const opt = canOpt1 ? 1 : 2;
+   if (opt === 1) {
+    const eTgt = getSortedEnemies(target).find(e => e.hand.length >= target.hand.length && getAllCards(e, false).length > 0);
+    if (eTgt) {
+     target.yaomingLeft--;
+     const diff = (target.yaomingLastOpt !== null && target.yaomingLastOpt !== 1);
+     target.yaomingLastOpt = diff ? null : 1;
+     if (diff) target.yaomingLeft = Math.min(4, target.yaomingLeft + 1);
+     const pk = pickSmartCardToStrip(target, eTgt, false);
+     if (pk) discardCard(eTgt, pk.uid, true, { moveLabel: '被棄' });
+     showSkillToast(target.name, '邀名', target.general.quote);
+     addLog(`界全琮受傷發動【邀名】棄置 ${eTgt.name} 1張牌（剩餘${target.yaomingLeft}次）！`, true);
+    }
+   } else {
+    const ally = game.players.filter(a => a.alive && aiIsAlly(target, a) && a.hand.length <= target.hand.length).sort((a, b) => a.hand.length - b.hand.length)[0] || target;
+    target.yaomingLeft--;
+    const diff = (target.yaomingLastOpt !== null && target.yaomingLastOpt !== 2);
+    target.yaomingLastOpt = diff ? null : 2;
+    if (diff) target.yaomingLeft = Math.min(4, target.yaomingLeft + 1);
+    drawCards(ally, 1, false, true);
+    showSkillToast(target.name, '邀名', target.general.quote);
+    addLog(`界全琮受傷發動【邀名】令 ${ally.name} 摸1牌（剩餘${target.yaomingLeft}次）！`, true);
+   }
+  }
+ }
+
+ // 楊彪【讓節】：每受1點傷摸1牌並移動場上1牌或從牌堆/棄牌堆獲指定類牌
+ if (target.alive && !game.isOver && getSkillGenId(target) === 'yang_biao' && !target.tieqiSealed) {
+  for (let k = 0; k < dealtHpDmg; k++) {
+   if (!target.alive || game.isOver) break;
+   drawCards(target, 1, false, true);
+   showSkillToast(target.name, '讓節', '老臣謹讓，望保漢室！');
+   const wantScroll = game.deck.findIndex(c => c.type === 'scroll');
+   const wantBasic = game.deck.findIndex(c => c.name === '桃' || c.subType === 'slash');
+   const pickIdx = wantScroll !== -1 ? wantScroll : wantBasic;
+   if (pickIdx !== -1) {
+    const [gc] = game.deck.splice(pickIdx, 1);
+    target.hand.push(gc);
+    addLog(`📜 楊彪【讓節】摸1牌並獲得【${getCardDisplayName(gc)}】！`, true);
+   }
+  }
+ }
+
+ // 謀黃月英【理賢】：受傷後將1牌當【無中生有】使用
+ if (target.alive && !game.isOver && getSkillGenId(target) === 'mou_huangyueying' && !target.tieqiSealed && target.hand.length >= 1) {
+  target.hand.sort((a, b) => cardKeepScore(a, target) - cardKeepScore(b, target));
+  const pay = removeCardFromPlayer(target, target.hand[0].uid, true);
+  if (pay) {
+   toDiscard(pay);
+   showSkillToast(target.name, '理賢', target.general.quote);
+   addLog(`📜 謀黃月英受傷發動【理賢】，將【${getCardDisplayName(pay)}】當【無中生有】使用！`, true);
+   await resolveCardUse(target, makeVirtualCard('無中生有', pay), target);
+  }
+ }
+
+ // 曹睿【恢拓】：受傷害後令1人判定，紅回1血／黑摸X牌
+ if (target.alive && !game.isOver && getSkillGenId(target) === 'cao_rui' && !target.tieqiSealed) {
+  const ally = game.players.filter(a => a.alive && aiIsAlly(target, a)).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0] || target;
+  showSkillToast(target.name, '恢拓', target.general.quote);
+  const jc = await drawJudgeCard(
+   `${target.name}【恢拓】`,
+   c => c.color === 'red' ? { effective: true, text: `紅色・${ally.name}回復1血` } : { effective: true, text: `黑色・${ally.name}摸${dealtHpDmg}牌` },
+   target.isHuman,
+   target
+  );
+  if (jc && ally.alive) {
+   if (jc.color === 'red') {
+    await healHp(ally, 1);
+    addLog(`👑 曹睿【恢拓】判紅，${ally.name} 回復1點體力！`, true);
+   } else {
+    drawCards(ally, dealtHpDmg, false, true);
+    addLog(`👑 曹睿【恢拓】判黑，${ally.name} 摸 ${dealtHpDmg} 張牌！`, true);
+   }
+  }
+ }
+
+ // 周處【除害】：本階段對拼點贏目標造傷後置入空置裝備欄裝備並檢查成功
+ if (source && source.alive && !game.isOver && getSkillGenId(source) === 'zhou_chu' && source.chuhaiWonTargetId === target.id && game.players[game.turnIdx]?.id === source.id) {
+  const emptySlot = ['weapon', 'armor', 'plus1', 'minus1'].find(k => !source.equips[k]);
+  if (emptySlot) {
+   let eq = null;
+   const di = game.deck.findIndex(c => c.type === 'equip' && c.subType === emptySlot);
+   if (di !== -1) eq = game.deck.splice(di, 1)[0];
+   else {
+    const dpi = game.discardPile.findIndex(c => c.type === 'equip' && c.subType === emptySlot);
+    if (dpi !== -1) eq = game.discardPile.splice(dpi, 1)[0];
+   }
+   if (eq) {
+    source.equips[emptySlot] = eq;
+    addLog(`⚔️ 周處【除害】置入裝備【${getCardDisplayName(eq)}】！`, true);
+    checkZhouChuChuhaiSuccess(source);
+   }
+  }
+ }
+
+ // 周處【彰名】：每回合限1次對他人造傷後其隨機棄1手牌，你獲除該類外各類牌各1張
+ if (source && source.alive && target.alive && source.id !== target.id && !game.isOver && getSkillGenId(source) === 'zhou_chu' && source.chuhaiState === 'success' && !source.zhangmingUsedTurn && !source.tieqiSealed) {
+  source.zhangmingUsedTurn = true;
+  let dropType = null;
+  if (target.hand.length > 0) {
+   const rCard = target.hand[Math.floor(Math.random() * target.hand.length)];
+   dropType = rCard.type;
+   discardCard(target, rCard.uid, true, { moveLabel: '被棄' });
+   addLog(`🌟 周處【彰名】令 ${target.name} 隨機棄置【${getCardDisplayName(rCard)}】`);
+  }
+  for (const tp of ['basic', 'scroll', 'equip']) {
+   if (tp === dropType) continue;
+   const di = game.deck.findIndex(c => c.type === tp);
+   if (di !== -1) {
+    const [gc] = game.deck.splice(di, 1);
+    gc.noHandLimit = true;
+    source.hand.push(gc);
+   }
+  }
+  showSkillToast(source.name, '彰名', '心懷遠志，何愁聲名不彰！');
+  addLog(`🌟 周處【彰名】從牌堆獲得各類牌（本回合不計手牌上限）！`, true);
+ }
+
  // 造成傷害後技能：勢魏延【狂骨】
  if (source && source.alive && !game.isOver && getSkillGenId(source) === 'shi_weiyan' && !source.tieqiSealed && distAtHit <= 1) {
  if (source.hp < source.maxHp) {
@@ -7377,6 +8162,23 @@ async function resolveDying(target, killer) {
  }
  renderAll();
  await delay(260);
+
+ // 神太史慈【破圍】成功前進入瀕死：回至1血、移全圍、棄全裝備、使命失敗
+ if (getSkillGenId(target) === 'shen_taishici' && target.poweiState === 'pending' && !target.tieqiSealed) {
+  target.poweiState = 'failed';
+  target.hp = 1;
+  for (const pl of game.players) pl.weiMark = false;
+  for (const k of ['weapon', 'armor', 'plus1', 'minus1']) {
+   if (target.equips[k]) {
+    toDiscard(target.equips[k]);
+    target.equips[k] = null;
+   }
+  }
+  showSkillToast(target.name, '破圍·失敗', '重圍難破，暫且退守！');
+  addLog(`💔 神太史慈進入瀕死，【破圍】使命失敗：回復至1血、移除全「圍」並棄置全裝備！`, true);
+  renderAll();
+  return;
+ }
 
  // 勢魏延【忠傲】進入瀕死即失敗
  if (getSkillGenId(target) === 'shi_weiyan' && target.zhongaoState === 'pending' && !target.tieqiSealed) {
@@ -7635,11 +8437,33 @@ async function resolveDying(target, killer) {
  } else if (isZetuFirstDying) {
  renderAll();
  }
+ }
+ // 曹睿主公技限定技【興衰】
+ if (target.hp <= 0 && getSkillGenId(target) === 'cao_rui' && target.role === 'lord' && !target.xingshuaiUsed && !target.tieqiSealed) {
+  target.xingshuaiUsed = true;
+  const xsHelpers = [];
+  for (const pl of game.players) {
+   if (pl.alive && pl.id !== target.id && pl.faction === 'wei' && pl.hp >= 2 && target.hp <= 0) {
+    xsHelpers.push(pl);
+    target.hp = Math.min(target.maxHp, target.hp + 1);
+   }
+  }
+  if (xsHelpers.length > 0) {
+   showSkillToast(target.name, '興衰', '大魏基業，豈容傾頹！');
+   addLog(`👑 曹睿發動【興衰】，${xsHelpers.map(x => x.name).join('、')} 助主公回復 ${xsHelpers.length} 點體力！`, true);
+   for (const h of xsHelpers) {
+    if (h.alive) await loseHp(h, 1);
+   }
+  }
+ }
+ if (target.hp > 0) {
+  renderAll();
  } else {
  if (target.isHuman) {
  addLog(`場上無人再出【桃】相救，浪人未能脫離瀕死（體力 ${target.hp}）`, true);
  await delay(350);
  }
+ game.roundHadDeath = true;
  target.alive = false;
  target.chained = false;
  target.roleRevealed = true;
@@ -7656,7 +8480,10 @@ async function resolveDying(target, killer) {
  triggerRoninSkillSpeech(target.wenxinState === 'success' ? 'death_success' : 'death_default', { allowOnGameOver: true });
  }
  showDeathFlash(target.name, getRoleDisplay(target).text);
- if (killer && killer.alive && killer.id !== target.id && killer.isHuman) game.stats.kills++;
+ if (killer && killer.alive && killer.id !== target.id) {
+  if (killer.isHuman) game.stats.kills++;
+  triggerZhongHuiYunan(killer);
+ }
  renderAll();
  if (checkVictory()) { await delay(420); return; }
 
@@ -7802,6 +8629,31 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  if (gid === 'mou_guanyu' && user.wushengTargetId === target.id && !user.tieqiSealed) {
  user.wushengSlashCnt++;
  drawCards(user, game.mode === 'jun8' ? 2 : 1, false, true);
+ }
+
+ // 神太史慈【篤烈】：成為體力大於你者【殺】目標時判定♥取消
+ if (getSkillGenId(target) === 'shen_taishici' && !target.tieqiSealed && user.hp > target.hp) {
+  showSkillToast(target.name, '篤烈', target.general.quote);
+  const jc = await drawJudgeCard(
+   `${target.name}【篤烈】`,
+   c => c.suit === '♥' ? { effective: true, text: '紅桃・取消此【殺】' } : { effective: false, text: '非紅桃・無效' },
+   target.isHuman,
+   target
+  );
+  if (jc && jc.suit === '♥') {
+   addLog(`🏹 神太史慈【篤烈】判♥，取消 ${user.name} 的【殺】！`, true);
+   return 0;
+  }
+ }
+
+ // 勢鍾會【克昌】二級：你的【殺】不可被響應
+ if (gid === 'shi_zhonghui' && target.id !== user.id && (user.kechangLevel || 0) >= 2 && user.role === 'lord') {
+  unjinkable = true;
+ }
+
+ // 周處【彰名】：♣牌不可被響應
+ if (gid === 'zhou_chu' && user.chuhaiState === 'success' && card.suit === '♣') {
+  unjinkable = true;
  }
 
  // 謀張飛【咆哮】第2張起強命+1傷且封鎖
@@ -8275,6 +9127,20 @@ async function resolveSlash(user, target, card, skipCount = false, qinglongDepth
  if (user.alive && user.hand.length > 0) discardCard(user, user.hand[Math.floor(Math.random() * user.hand.length)].uid);
  }
 
+ // 神太史慈【神著】：非轉化/虛擬【殺】結算後選摸1+1殺或摸3禁殺
+ if (gid === 'shen_taishici' && user.alive && !game.isOver && user.poweiState === 'success' && !card.isVirtual) {
+  showSkillToast(user.name, '神著', '破圍而出，萬夫莫當！');
+  if (user.hand.some(c => c.subType === 'slash') && !user.shenzhuBanSlash) {
+   drawCards(user, 1, false, true);
+   user.extraSlashThisTurn++;
+   addLog(`🏹 神太史慈【神著】摸1牌，本回合出【殺】上限+1！`, true);
+  } else {
+   drawCards(user, 3, false, true);
+   user.shenzhuBanSlash = true;
+   addLog(`🏹 神太史慈【神著】摸3牌，本回合不能再出【殺】！`, true);
+  }
+ }
+
  renderAll();
  return dealtDmg;
 }
@@ -8298,6 +9164,38 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  }
 
  if (card.type === 'scroll') user.scrollNamesUsedThisTurn.push(card.name);
+ if (card.type === 'basic' && !game.firstBasicUsedThisTurn) {
+  game.firstBasicUsedThisTurn = true;
+  const isDmgBasic = (card.subType === 'slash');
+  for (const hyy of game.players) {
+   if (!hyy.alive || getSkillGenId(hyy) !== 'mou_huangyueying' || hyy.tieqiSealed || hyy.hand.length === 0) continue;
+   const scrollPool = hyy.hand.filter(c => c.type === 'scroll' && c.name !== '桃' && c.name !== '無懈可擊');
+   const matchPool = hyy.hand.filter(c => isDmgBasic ? (c.subType === 'slash' || c.name === '決鬥' || c.name === '火攻') : (c.subType !== 'slash' && c.name !== '桃'));
+   let pick = null;
+   if (hyy.lixianUnlocked.length < 3 && scrollPool.length > 0) pick = scrollPool[0];
+   else if (matchPool.length > 0 && target && ((isDmgBasic && aiIsEnemy(hyy, target)) || (!isDmgBasic && aiIsAlly(hyy, target)))) pick = matchPool[0];
+   if (pick) {
+    removeCardFromPlayer(hyy, pick.uid, true);
+    toDiscard(pick);
+    drawCards(hyy, 1, false, true);
+    const pickIsDmg = (pick.subType === 'slash' || ['決鬥', '火攻', '南蠻入侵', '萬箭齊發'].includes(pick.name));
+    showSkillToast(hyy.name, '並才', hyy.general.quote);
+    if (pick.type === 'scroll') {
+     const unlockOrder = ['順手牽羊', '過河拆橋', '鐵索連環'];
+     const nextUnlock = unlockOrder.find(n => !hyy.lixianUnlocked.includes(n));
+     if (nextUnlock) {
+      hyy.lixianUnlocked.push(nextUnlock);
+      addLog(`📜 謀黃月英【並才】重鑄錦囊，為【理賢】解鎖【${nextUnlock}】（${hyy.lixianUnlocked.length}/3）！`, true);
+     }
+    }
+    if (isDmgBasic === pickIsDmg && target && target.alive && !game.isOver) {
+     addLog(`📜 謀黃月英【並才】同為${isDmgBasic ? '傷害' : '非傷害'}牌，【${card.name}】額外結算1次！`, true);
+     if (card.subType === 'slash') await resolveSlash(user, target, card, true);
+     else if (card.name === '桃') await healHp(target, 1);
+    }
+   }
+  }
+ }
  if (game.players[game.turnIdx]?.id === user.id) {
  await checkSifengOnUse(user, card);
  if (!user.alive || game.isOver) { if (card.type !== 'equip') toDiscard(card); return; }
@@ -8317,6 +9215,7 @@ async function resolveCardUse(user, card, target = null, wasLastHandCard = false
  playWeaponEquipSfx();
  await animateEquipFly(user.id, card);
  user.equips[card.subType] = card;
+ checkZhouChuChuhaiSuccess(user);
  renderAll();
  return;
  }
@@ -9676,7 +10575,7 @@ async function aiPlayPhase(p) {
  if (!p.onlyBasicHandUntilTurnEnd) {
  const preEnemies = getSortedEnemies(p);
  while (p.alive && !game.isOver && !game.aborted) {
- const preEq = p.hand.find(c => shouldAiEquipCard(p, c, preEnemies));
+ const preEq = p.hand.find(c => !isZhouChuXiangHaiEquip(p, c) && shouldAiEquipCard(p, c, preEnemies));
  if (!preEq) break;
  removeCardFromPlayer(p, preEq.uid, false, { isEquipUse: true });
  await resolveCardUse(p, preEq, p);
@@ -9701,7 +10600,7 @@ async function aiPlayPhase(p) {
 
  if (!p.onlyBasicHandUntilTurnEnd) {
  // 3. 裝備與升級替換（含白銀獅子受傷換甲回血、連弩/青釭/古錠升級）
- const eq = p.hand.find(c => shouldAiEquipCard(p, c, enemies));
+ const eq = p.hand.find(c => !isZhouChuXiangHaiEquip(p, c) && shouldAiEquipCard(p, c, enemies));
  if (eq) { removeCardFromPlayer(p, eq.uid, false, { isEquipUse: true }); await resolveCardUse(p, eq, p); continue; }
 
  // 4. 無中生有 & 瞞天過海
@@ -9725,7 +10624,7 @@ async function aiPlayPhase(p) {
  removeCardFromPlayer(p, wg.uid); await resolveCardUse(p, wg, p); continue;
  }
 
- if (enemies.length === 0) break;
+ if (enemies.length === 0 || p.zhiyanBanOthers) break;
  const unlimScroll = (gid === 'wang_yuanji' && p.qianchongUnlimitedType === 'scroll');
 
  // 7. 過河拆橋 / 順手牽羊（先救隊友樂兵，再拆敵方防具/連弩/+1馬/關鍵手牌）
@@ -9829,7 +10728,7 @@ async function aiPlayPhase(p) {
  const wushengFreeTarget = (gid === 'mou_guanyu' && !p.tieqiSealed && p.wushengTargetId !== null && p.wushengSlashCnt < 3)
  ? enemies.find(e => e.id === p.wushengTargetId) : null;
 
- if (p.slashUsed < maxS || canFree || wushengFreeTarget) {
+ if (!p.shenzhuBanSlash && (p.slashUsed < maxS || canFree || wushengFreeTarget)) {
  const range = (gid === 'mou_zhangfei' && p.equips.weapon) || p.zhuangshiUnblockLeft > 0 || unlimBasic ? 99 : getAttackRange(p);
  const ignArmorBase = (p.equips.weapon?.name === '青釭劍') || (gid === 'mou_lumeng' && !p.tieqiSealed && p.dujiangAwakened && p.armor > 0);
  const handSlashes = p.hand.filter(c => c.subType === 'slash');
@@ -9926,7 +10825,7 @@ async function aiPlayPhase(p) {
  removeCardFromPlayer(p, wine.uid);
  await resolveCardUse(p, wine, p);
  if (!p.alive || game.isOver || !chosenTarget.alive) continue;
- } else if (gid === 'wen_yang' && p.faction === 'wu' && !p.tieqiSealed && !vChongjianEq && p.hand.some(c => c.type === 'equip')) {
+ } else if ((gid === 'wen_yang' && p.faction === 'wu' && !p.tieqiSealed && !vChongjianEq && p.hand.some(c => c.type === 'equip')) || (gid === 'zhou_chu' && p.chuhaiState !== 'success' && !p.tieqiSealed && p.hand.some(c => c.type === 'equip'))) {
  const eqWine = p.hand.find(c => c.type === 'equip');
  if (eqWine) {
  removeCardFromPlayer(p, eqWine.uid);
@@ -10262,6 +11161,149 @@ async function aiUseGeneralSkills(p) {
  addLog(`神趙雲發動【龍魂】將 ${lh.count} 張♥牌當【桃】使用（回復 ${1 + (lh.redBonus ? 1 : 0)} 血）！`, true);
  await resolveCardUse(p, lh.vCard, p);
  renderAll(); await delay(220);
+ }
+ } else if (gid === 'xing_xuhuang' && !p.tieqiSealed) {
+ if (!p.zhiyanDrawUsed && p.hand.length < p.maxHp && p.slashUsed >= 1) {
+  p.zhiyanDrawUsed = true;
+  p.zhiyanBanOthers = true;
+  drawCards(p, p.maxHp - p.hand.length, false, true);
+  showSkillToast(p.name, '治嚴', p.general.quote);
+  addLog(`🛡️ 星徐晃發動【治嚴】將手牌摸至體力上限(${p.maxHp})，本階段禁對他人用牌！`, true);
+ }
+ if (!p.zhiyanGiveUsed && p.hand.length > p.hp && allies.length > 0) {
+  const giveCnt = p.hand.length - p.hp;
+  const ally = allies.sort((a, b) => a.hand.length - b.hand.length)[0];
+  if (ally && giveCnt > 0) {
+   p.zhiyanGiveUsed = true;
+   p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
+   for (let k = 0; k < giveCnt && p.hand.length > 0; k++) {
+    const gc = p.hand.shift();
+    ally.hand.push(gc);
+   }
+   showSkillToast(p.name, '治嚴', p.general.quote);
+   recordPublicAction(p, ally, 'help');
+   addLog(`🛡️ 星徐晃【治嚴】將 ${giveCnt} 張手牌交給 ${ally.name}！`, true);
+  }
+ }
+ } else if (gid === 'shi_luyusheng' && !p.tieqiSealed && (p.runweiUsedCount === 0 || (p.runweiUsedCount === 1 && p.runweiLostCount > 0))) {
+ const cand = [p, ...allies].find(x => !p.runweiTargets.includes(x.id));
+ if (cand) {
+  p.runweiUsedCount++;
+  p.runweiTargets.push(cand.id);
+  const shown = [];
+  for (let k = 0; k < 5; k++) {
+   const c = popOneCardFromDeck();
+   if (c) shown.push(c);
+  }
+  const reds = shown.filter(c => c.color === 'red');
+  const blacks = shown.filter(c => c.color === 'black');
+  const pickRed = reds.length >= blacks.length;
+  const chosen = pickRed ? reds : blacks;
+  const rest = pickRed ? blacks : reds;
+  for (const c of rest) toDiscard(c);
+  for (const c of chosen) {
+   cand.hand.push(c);
+   if (cand.id === p.id) p.runweiTempUids.push(c.uid);
+  }
+  showSkillToast(p.name, '潤微', p.general.quote);
+  if (cand.id !== p.id) recordPublicAction(p, cand, 'help');
+  addLog(`🌸 勢陸郁生【潤微】亮5牌，令 ${cand.name} 獲得 ${chosen.length} 張${pickRed ? '紅' : '黑'}牌！`, true);
+ }
+ } else if (gid === 'mou_xiaoqiao' && !p.tieqiSealed) {
+ while (p.alive && !game.isOver && p.tianxiangUsedCount < 3) {
+  const redC = p.hand.find(c => getEffectiveColor(p, c) === 'red' && c.name !== '桃');
+  if (!redC) break;
+  const redSuit = getEffectiveSuit(p, redC);
+  const tgt = (redSuit === '♥' ? enemies : allies).find(x => x.id !== p.id && !x.tianxiangMark);
+  if (!tgt) break;
+  p.tianxiangUsedCount++;
+  removeCardFromPlayer(p, redC.uid, true);
+  tgt.hand.push(redC);
+  tgt.tianxiangMark = redSuit;
+  showSkillToast(p.name, '天香', p.general.quote);
+  addLog(`🌸 謀小喬【天香】交1紅牌給 ${tgt.name} 並標記「${redSuit}」！`, true);
+ }
+ } else if (gid === 'zhou_chu' && !p.tieqiSealed && !p.chuhaiUsedTurn && enemies.length > 0 && p.hand.length >= 1) {
+ const t = enemies[0];
+ p.chuhaiUsedTurn = true;
+ drawCards(p, 1, false, true);
+ const pd = runPindian(p, t);
+ if (pd) {
+  showSkillToast(p.name, '除害', p.general.quote);
+  if (pd.win) {
+   p.chuhaiWonTargetId = t.id;
+   const types = [...new Set(t.hand.map(c => c.type))];
+   for (const tp of types) {
+    const di = game.deck.findIndex(c => c.type === tp);
+    if (di !== -1) p.hand.push(game.deck.splice(di, 1)[0]);
+   }
+   addLog(`⚔️ 周處【除害】拼點贏 ${t.name}（${pd.aVal} vs ${pd.dVal}），獲得 ${types.length} 類牌！`, true);
+  } else if (pd.aVal <= 6 && p.chuhaiState === 'pending') {
+   p.chuhaiState = 'failed';
+   addLog(`💔 周處【除害】拼點敗於 ${t.name}（${pd.aVal} ≤ 6），使命失敗！`, true);
+  } else {
+   addLog(`周處【除害】拼點未贏 ${t.name}（${pd.aVal} vs ${pd.dVal}）。`);
+  }
+ }
+ } else if (gid === 'shi_zhonghui' && !p.tieqiSealed && !p.siziUsedTurn && p.siziCharge >= 2 && enemies.length > 0 && p.hp >= 2) {
+ const spend = Math.min(p.siziCharge, p.hp);
+ p.siziUsedTurn = true;
+ p.siziCharge -= spend;
+ p.siziActiveTurns = spend;
+ p.siziExtraNoKill = spend > p.hp;
+ showSkillToast(p.name, '肆恣', p.general.quote);
+ addLog(`⚔️ 勢鍾會消耗 ${spend} 點蓄力發動【肆恣】，持續 ${spend} 回合全場【殺】傷+1！`, true);
+ } else if (gid === 'jie_quanzong' && !p.tieqiSealed) {
+ while (p.alive && !game.isOver && p.yaomingLeft > 0) {
+  const canOpt1 = p.yaomingLastOpt !== 1 && enemies.some(e => e.hand.length >= p.hand.length && getAllCards(e, false).length > 0);
+  const canOpt2 = p.yaomingLastOpt !== 2 && [p, ...allies].some(a => a.hand.length <= p.hand.length);
+  if (canOpt1) {
+   const eTgt = enemies.find(e => e.hand.length >= p.hand.length && getAllCards(e, false).length > 0);
+   p.yaomingLeft--;
+   const diff = (p.yaomingLastOpt !== null && p.yaomingLastOpt !== 1);
+   p.yaomingLastOpt = diff ? null : 1;
+   if (diff) p.yaomingLeft = Math.min(4, p.yaomingLeft + 1);
+   const pk = pickSmartCardToStrip(p, eTgt, false);
+   if (pk) discardCard(eTgt, pk.uid, true, { moveLabel: '被棄' });
+   showSkillToast(p.name, '邀名', p.general.quote);
+   addLog(`界全琮【邀名】棄置 ${eTgt.name} 1張牌（剩餘${p.yaomingLeft}次）！`, true);
+  } else if (canOpt2) {
+   const aTgt = [p, ...allies].filter(a => a.hand.length <= p.hand.length).sort((a, b) => a.hand.length - b.hand.length)[0];
+   p.yaomingLeft--;
+   const diff = (p.yaomingLastOpt !== null && p.yaomingLastOpt !== 2);
+   p.yaomingLastOpt = diff ? null : 2;
+   if (diff) p.yaomingLeft = Math.min(4, p.yaomingLeft + 1);
+   drawCards(aTgt, 1, false, true);
+   showSkillToast(p.name, '邀名', p.general.quote);
+   addLog(`界全琮【邀名】令 ${aTgt.name} 摸1牌（剩餘${p.yaomingLeft}次）！`, true);
+  } else break;
+ }
+ } else if (gid === 'yang_biao' && !p.tieqiSealed && !p.yizhengUsedTurn && p.hand.length >= 2) {
+ const t = enemies.find(e => e.hp <= p.hp && e.hand.length > 0);
+ if (t) {
+  p.yizhengUsedTurn = true;
+  const pd = runPindian(p, t);
+  if (pd) {
+   showSkillToast(p.name, '義爭', p.general.quote);
+   if (pd.win) {
+    t.yizhengSkipDraw = true;
+    addLog(`📜 楊彪【義爭】拼點贏 ${t.name}（${pd.aVal} vs ${pd.dVal}），其跳過下個摸牌階段！`, true);
+   } else {
+    changeMaxHp(p, -1);
+    addLog(`📜 楊彪【義爭】拼點未贏 ${t.name}（${pd.aVal} vs ${pd.dVal}），體力上限-1（${p.maxHp}）！`);
+   }
+  }
+ }
+ } else if (gid === 'cao_rui' && !p.tieqiSealed && !p.mingjianUsedTurn && p.hand.length >= 1 && allies.length > 0) {
+ const ally = allies.sort((a, b) => (b.maxHp - a.maxHp) || (a.hand.length - b.hand.length))[0];
+ if (ally && (p.hand.length <= 3 || !p.hand.some(c => c.subType === 'slash'))) {
+  p.mingjianUsedTurn = true;
+  const cnt = p.hand.length;
+  while (p.hand.length > 0) ally.hand.push(p.hand.shift());
+  ally.mingjianNextBonus = (ally.mingjianNextBonus || 0) + 1;
+  showSkillToast(p.name, '明鑒', p.general.quote);
+  recordPublicAction(p, ally, 'help');
+  addLog(`👑 曹睿【明鑒】將全部 ${cnt} 張手牌交給 ${ally.name}（下回合手牌與出殺上限+1）！`, true);
  }
  }
 }
@@ -10769,6 +11811,18 @@ function buildSpecialSkillBadgesHtml(p) {
  h += p.yingjiaUsed
  ? mk('skill-seal-gray', 'limited-used', '迎駕', '限定技【迎駕】已使用')
  : mk('skill-seal-gold', 'limited-ready', '迎駕', '限定技【迎駕】未使用');
+ } else if (gid === 'zhou_chu') {
+ if (p.chuhaiState === 'success') h += mk('skill-seal-mission-success', 'mission-success', '除害', '使命技【除害】成功');
+ else if (p.chuhaiState === 'failed') h += mk('skill-seal-gray', 'mission-failed', '除害', '使命技【除害】失敗');
+ } else if (gid === 'shi_zhonghui') {
+ if (p.yunanAwakened) h += mk('skill-seal-gold', 'awaken-success', '迂難', '覺醒技【迂難】已覺醒');
+ } else if (gid === 'shen_taishici') {
+ if (p.poweiState === 'success') h += mk('skill-seal-mission-success', 'mission-success', '破圍', '使命技【破圍】成功');
+ else if (p.poweiState === 'failed') h += mk('skill-seal-gray', 'mission-failed', '破圍', '使命技【破圍】失敗');
+ } else if (gid === 'cao_rui' && p.role === 'lord') {
+ h += p.xingshuaiUsed
+ ? mk('skill-seal-gray', 'limited-used', '興衰', '限定技【興衰】已使用')
+ : mk('skill-seal-gold', 'limited-ready', '興衰', '限定技【興衰】未使用');
  }
  return h;
 }
@@ -10801,6 +11855,13 @@ function buildStatusMarkersHtml(p) {
  if (gid === 'luo_tong') m += `<span class="px-1 rounded bg-emerald-900 text-emerald-200 text-[8px]">政${p.qinzhengCount || 0}</span>`;
  if (gid === 'wen_yang') m += `<span class="px-1 rounded bg-sky-900 text-sky-200 text-[8px]">${p.faction === 'wu' ? '吳・衝堅' : '魏・椎鋒'}</span>`;
  if (gid === 'mou_xiahoushi' && p.yanyuDiscarded > 0) m += `<span class="px-1 rounded bg-rose-900 text-rose-200 text-[8px]">燕×${p.yanyuDiscarded}</span>`;
+ if (gid === 'mou_caocao') m += `<span class="px-1 rounded bg-blue-900 text-blue-200 text-[8px]">治${p.zhishiCount || 0}</span>`;
+ if (p.tianxiangMark) m += `<span class="px-1 rounded bg-pink-900 text-pink-200 text-[8px]">香${p.tianxiangMark}</span>`;
+ if (gid === 'shi_zhonghui') m += `<span class="px-1 rounded bg-indigo-900 text-indigo-200 text-[8px]">肆${p.siziCharge || 0}${p.siziActiveTurns > 0 ? '★' : ''}</span>`;
+ if (gid === 'jie_quanzong') m += `<span class="px-1 rounded bg-emerald-900 text-emerald-200 text-[8px]">邀${p.yaomingLeft || 0}</span>`;
+ if (p.weiMark) m += `<span class="px-1 rounded bg-cyan-900 text-cyan-200 text-[8px]">圍</span>`;
+ if (gid === 'mou_huangyueying' && p.lixianUnlocked && p.lixianUnlocked.length > 0) m += `<span class="px-1 rounded bg-amber-900 text-amber-200 text-[8px]">賢${p.lixianUnlocked.length}/3</span>`;
+ if (gid === 'xing_dongzhuo' && p.zhenbianSuits && p.zhenbianSuits.length > 0) m += `<span class="px-1 rounded bg-stone-800 text-stone-200 text-[8px]">邊${p.zhenbianSuits.join('')}</span>`;
  return m;
 }
 

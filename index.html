@@ -1106,7 +1106,7 @@
  <!-- Skill Summary -->
  <div class="bg-black/45 rounded-xl p-2.5 text-[11px] text-stone-300 space-y-1.5 border border-stone-800 leading-snug">
  <div class="text-amber-300 font-bold text-xs">【浪人】群・4體力（點擊牌桌武將可查詳情）</div>
- <div><b class="text-amber-400">岐路</b>(轉換・限1)：陽＝交1牌結「緣」（紅你回1血／黑你摸1牌）；陰＝失1血打1傷（打他人護「緣」摸1牌；打「緣」各棄1牌）。</div>
+ <div><b class="text-amber-400">岐路</b>(轉換・限1)：陽＝交1牌給其他角色結「緣」（紅你回1血／黑你摸1牌）；陰＝失1血對其他角色造成1點傷害（打他人護「緣」摸1牌；打「緣」各棄1牌）。</div>
  <div><b class="text-amber-400">困奮</b>(鎖定)：結束階段失1血摸2牌（擇途成功後改為可選）。</div>
  <div><b class="text-amber-400">擇途</b>(使命)：首瀕死紅桃可當【桃】，活下獲1甲；他救過→<span class="text-emerald-400 font-bold">歸仁</span>，純自救→<span class="text-red-400 font-bold">孤戾</span>＋摸2牌。</div>
  <div class="pt-1 border-t border-stone-800/90"><b class="text-emerald-400">歸仁</b>(限1)：交他人1～2牌；交2張時含紅你回1血、含黑你摸2牌。</div>
@@ -1220,7 +1220,7 @@
 
  <!-- Tab: 技能 -->
  <div id="cap-panel-skills" class="hidden p-3 flex-1 overflow-y-auto space-y-2 text-[11px] text-stone-200 leading-snug">
- <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【岐路】</b>轉換技（出牌限1次）。<br>• <b>陽</b>：交1牌結「緣」（紅你回1血／黑你摸1牌）<br>• <b>陰</b>：失1血打1傷（打他人護「緣」摸1牌；打「緣」雙方各棄1牌）</div>
+ <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【岐路】</b>轉換技（出牌限1次）。<br>• <b>陽</b>：交1牌給其他角色結「緣」（紅你回1血／黑你摸1牌）<br>• <b>陰</b>：失1血對其他角色造成1點傷害（打他人護「緣」摸1牌；打「緣」雙方各棄1牌）</div>
  <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【困奮】</b>鎖定技：結束階段失1血摸2牌（擇途成功後改為可選發動）。</div>
  <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【擇途】</b>使命技：首瀕死紅桃可當【桃】，活下獲1甲。<br>• <b>成功（他救過）</b>：失岐路獲【歸仁】，困奮變可選<br>• <b>失敗（純自救）</b>：失岐路獲【孤戾】＋摸2牌</div>
  <div class="bg-emerald-950/35 rounded-lg p-2 border border-emerald-500/40"><b class="text-emerald-300">【歸仁】</b>（成功獲得・出牌限1次）交他人1～2張牌；交2張時含紅你回1血、含黑你摸2牌。</div>
@@ -2356,7 +2356,7 @@ const WENXINKE_GENERAL = {
  id: 'wenxinke', name: '浪人', faction: 'qun', maxHp: 4, gender: 'M', accent: '#d97706',
  bio: '自小遭人欺凌，卻始終憑一己之力熬過重重難關。成年後曾想藉自己的職業報復世間；幸得貴人施恩相助，遂放下原本的職業改行為師，守護並幫助與自己昔日身世相同的孩童。而在另一個平行世界，未曾遇見貴人的他孤絕掙扎，終走向報復社會之途。',
  skills: [
- { name: '岐路', desc: '轉換技（出牌限1次）。陽：交1牌結「緣」（紅你回1血／黑你摸1牌）。陰：失1血打1傷（打他人護「緣」摸1牌；打「緣」雙方各棄1牌）。' },
+ { name: '岐路', desc: '轉換技（出牌限1次）。陽：交1牌給其他角色結「緣」（紅你回1血／黑你摸1牌）。陰：失1血對其他角色造成1點傷害（打他人護「緣」摸1牌；打「緣」雙方各棄1牌）。' },
  { name: '困奮', desc: '鎖定技：結束階段失1血摸2牌（擇途成功後改為可選發動）。' },
  { name: '擇途', desc: '使命技：首瀕死紅桃可當【桃】，活下獲1甲。成功（他救過）：失岐路獲【歸仁】，困奮變可選；失敗（純自救）：失岐路獲【孤戾】＋摸2牌。' },
  { name: '歸仁', desc: '（使命成功）出牌限1次，交他人1～2牌；交2張時含紅你回1血、含黑你摸2牌。' },
@@ -11081,8 +11081,8 @@ function renderPlayerDashboard() {
  : `${uiState.respondConfig.title || '請響應'}${cntHint} — ${uiState.respondConfig.sub || '請選擇卡牌'}`;
  } else if (uiState.mode === 'discard') {
  hint = `棄牌階段，請選擇 ${uiState.selectedCardUids.length}/${uiState.needDiscardCount} 張手牌`;
- } else if (uiState.activeSkill === 'qilu_yang') hint = '岐路·陽：請選1張牌交給1名武將結「緣」（紅回1血／黑摸1牌）';
- else if (uiState.activeSkill === 'qilu_yin') hint = yuanP ? `岐路·陰：攻非「緣」目標摸1牌；攻「緣」目標(${yuanP.name})雙方各棄1牌` : '岐路·陰：請點選1名武將（失1血打1傷）';
+ } else if (uiState.activeSkill === 'qilu_yang') hint = '岐路·陽：請選1張牌交給1名其他角色結「緣」（紅回1血／黑摸1牌）';
+ else if (uiState.activeSkill === 'qilu_yin') hint = yuanP ? `岐路·陰：對其他角色造成1點傷害；攻非「緣」摸1牌，攻「緣」(${yuanP.name})雙方各棄1牌` : '岐路·陰：請點選1名其他角色（失1血造成1點傷害）';
  else if (uiState.activeSkill === 'guiren') hint = '歸仁：選1~2張牌交給1名武將（交2張時含紅回1血／含黑摸2牌）';
  else if (uiState.activeSkill === 'guli') hint = '孤戾：請點選1名武將（失1血打1傷，棄其1牌或摸1牌）';
  else if (uiState.activeSkill === 'zhangba') hint = '丈八蛇矛：請選2張手牌並點選攻擊範圍內目標當【殺】';

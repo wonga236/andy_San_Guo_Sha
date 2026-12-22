@@ -1106,11 +1106,11 @@
  <!-- Skill Summary -->
  <div class="bg-black/45 rounded-xl p-2.5 text-[11px] text-stone-300 space-y-1.5 border border-stone-800 leading-snug">
  <div class="text-amber-300 font-bold text-xs">【浪人】群・4體力（點擊牌桌武將可查詳情）</div>
- <div><b class="text-amber-400">岐路</b>(轉換)：出牌階段限1次。陽交1牌結「緣」(紅你回1血/黑你摸1牌)；陰失1血打1傷(護「緣」摸1牌；攻「緣」各棄1牌)。</div>
- <div><b class="text-amber-400">困奮</b>(鎖定)：結束階段失1血摸2牌（擇途成功後改為可選發動）。</div>
- <div><b class="text-amber-400">擇途</b>(使命)：首次瀕死可將1張紅桃牌當【桃】，脫離後獲1護甲；他救（由他人出【桃】救起）→失岐路獲<span class="text-emerald-400 font-bold">歸仁</span>；自救（自己用【桃】/【酒】/紅桃牌救起）→失岐路獲<span class="text-red-400 font-bold">孤戾</span>並摸2牌。</div>
- <div class="pt-1 border-t border-stone-800/90"><b class="text-emerald-400">歸仁</b>(成功衍生)：出牌階段限1次，交給他人1～2張牌；若一次交出2張：含紅你回1血，含黑你摸2牌。</div>
- <div><b class="text-red-400">孤戾</b>(失敗衍生)：出牌階段限2次，失1血對他人打1傷並選棄其1牌或摸1牌（背水：因技能瀕死時全執行；擊殺回1血摸2牌；1血時可棄2+X張手牌代失血）。</div>
+ <div><b class="text-amber-400">岐路</b>(轉換・限1)：陽＝交1牌結「緣」（紅你回1血／黑你摸1牌）；陰＝失1血打1傷（打他人護「緣」摸1牌；打「緣」各棄1牌）。</div>
+ <div><b class="text-amber-400">困奮</b>(鎖定)：結束階段失1血摸2牌（擇途成功後改為可選）。</div>
+ <div><b class="text-amber-400">擇途</b>(使命)：首瀕死紅桃可當【桃】，活下獲1甲；他救過→<span class="text-emerald-400 font-bold">歸仁</span>，純自救→<span class="text-red-400 font-bold">孤戾</span>＋摸2牌。</div>
+ <div class="pt-1 border-t border-stone-800/90"><b class="text-emerald-400">歸仁</b>(限1)：交他人1～2牌；交2張時含紅你回1血、含黑你摸2牌。</div>
+ <div><b class="text-red-400">孤戾</b>(限2)：失1血打1傷，選棄其1牌或摸1牌（背水：因技能瀕死全執行；擊殺回1血摸2牌；1血可棄2+X手牌代失血）。</div>
  </div>
  </div>
 
@@ -1118,10 +1118,11 @@
  <div class="md:col-span-5 cap-panel flex flex-col overflow-hidden">
  <!-- Header Tabs -->
  <div class="flex border-b border-[#8c7343] bg-gradient-to-b from-[#493824] to-[#291f14]">
- <button type="button" id="cap-tab-skills" onclick="switchHomeTab('skills')" class="cap-tab-btn flex-1 py-2 text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap transition cap-tab-idle">技能</button>
- <button type="button" id="cap-tab-guide" onclick="switchHomeTab('guide')" class="cap-tab-btn flex-1 py-2 text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap transition cap-tab-active">攻略</button>
- <button type="button" id="cap-tab-intro" onclick="switchHomeTab('intro')" class="cap-tab-btn flex-1 py-2 text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap transition cap-tab-idle">簡介</button>
- <button type="button" id="cap-tab-voices" onclick="switchHomeTab('voices')" class="cap-tab-btn flex-1 py-2 text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap transition cap-tab-idle">武將台詞</button>
+ <button type="button" id="cap-tab-skills" onclick="switchHomeTab('skills')" class="cap-tab-btn flex-1 py-2 px-1 text-[10.5px] sm:text-xs font-bold tracking-wide whitespace-nowrap transition cap-tab-idle">技能</button>
+ <button type="button" id="cap-tab-types" onclick="switchHomeTab('types')" class="cap-tab-btn flex-1 py-2 px-1 text-[10.5px] sm:text-xs font-bold tracking-wide whitespace-nowrap transition cap-tab-idle">技能類型</button>
+ <button type="button" id="cap-tab-guide" onclick="switchHomeTab('guide')" class="cap-tab-btn flex-1 py-2 px-1 text-[10.5px] sm:text-xs font-bold tracking-wide whitespace-nowrap transition cap-tab-active">攻略</button>
+ <button type="button" id="cap-tab-intro" onclick="switchHomeTab('intro')" class="cap-tab-btn flex-1 py-2 px-1 text-[10.5px] sm:text-xs font-bold tracking-wide whitespace-nowrap transition cap-tab-idle">簡介</button>
+ <button type="button" id="cap-tab-voices" onclick="switchHomeTab('voices')" class="cap-tab-btn flex-1 py-2 px-1 text-[10.5px] sm:text-xs font-bold tracking-wide whitespace-nowrap transition cap-tab-idle">台詞</button>
  </div>
 
  <!-- Tab: 攻略 (Capability Hexagonal Radar + Power Diamonds) -->
@@ -1219,11 +1220,24 @@
 
  <!-- Tab: 技能 -->
  <div id="cap-panel-skills" class="hidden p-3 flex-1 overflow-y-auto space-y-2 text-[11px] text-stone-200 leading-snug">
- <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【岐路】</b>轉換技，出牌階段限1次。陽：交給其他角色1張牌結「緣」（場上限1枚），紅牌你回1血、黑牌你摸1牌；陰：失1血對其他角色打1傷，若場上另有「緣」角色則移去「緣」並摸1牌；若攻擊「緣」角色則移去「緣」且目標與你各棄1牌。</div>
- <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【困奮】</b>鎖定技，結束階段失去1點體力並摸2張牌（擇途成功後改為非鎖定技，可自由選發）。</div>
- <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【擇途】</b>使命技：首次瀕死可將1張紅桃牌當【桃】使用，脫離首次瀕死獲1點護甲。成功・他救（由其他角色對你出【桃】救起）：失【岐路】獲【歸仁】，【困奮】改為非鎖定技；失敗・自救（由你自己用【桃】/【酒】或紅桃牌救起）：失【岐路】獲【孤戾】並摸2張牌。</div>
- <div class="bg-emerald-950/35 rounded-lg p-2 border border-emerald-500/40"><b class="text-emerald-300">【歸仁】</b>（使命成功獲得）出牌階段限1次，將1～2張牌交給一名其他角色；若一次交出2張牌：含紅牌你回1血，含黑牌你摸2牌。</div>
- <div class="bg-red-950/35 rounded-lg p-2 border border-red-500/40"><b class="text-red-300">【孤戾】</b>（使命失敗獲得）出牌階段限2次，失去1點體力對一名其他角色造成1點傷害並選擇一項：1.棄對方1張牌；2.摸1張牌（背水：當因技能進入瀕死時發動）。若以此法殺死角色，你回1血並摸2張牌。若你體力為1，可改為棄置2+X張手牌代替失去體力（X為本技能發動次數）。</div>
+ <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【岐路】</b>轉換技（出牌限1次）。<br>• <b>陽</b>：交1牌結「緣」（紅你回1血／黑你摸1牌）<br>• <b>陰</b>：失1血打1傷（打他人護「緣」摸1牌；打「緣」雙方各棄1牌）</div>
+ <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【困奮】</b>鎖定技：結束階段失1血摸2牌（擇途成功後改為可選發動）。</div>
+ <div class="bg-black/35 rounded-lg p-2 border border-[#4b3e2e]"><b class="text-amber-300">【擇途】</b>使命技：首瀕死紅桃可當【桃】，活下獲1甲。<br>• <b>成功（他救過）</b>：失岐路獲【歸仁】，困奮變可選<br>• <b>失敗（純自救）</b>：失岐路獲【孤戾】＋摸2牌</div>
+ <div class="bg-emerald-950/35 rounded-lg p-2 border border-emerald-500/40"><b class="text-emerald-300">【歸仁】</b>（成功獲得・出牌限1次）交他人1～2張牌；交2張時含紅你回1血、含黑你摸2牌。</div>
+ <div class="bg-red-950/35 rounded-lg p-2 border border-red-500/40"><b class="text-red-300">【孤戾】</b>（失敗獲得・出牌限2次）失1血打1傷，選「棄對方1牌」或「摸1牌」（背水：因技能瀕死時全執行）。擊殺回1血摸2牌；1血可棄2+X手牌代失血（X為本局發動次數）。</div>
+ </div>
+
+ <!-- Tab: 技能類型 -->
+ <div id="cap-panel-types" class="hidden p-3 flex-1 overflow-y-auto space-y-1.5 text-[11px] text-stone-200 leading-snug">
+ <div class="bg-black/35 rounded-lg px-2.5 py-1.5 border border-[#4b3e2e]"><span class="inline-block px-1.5 py-0.2 rounded bg-amber-900/70 text-amber-200 font-bold mr-1">鎖定技</span>滿足條件強制發動，不能主動放棄。</div>
+ <div class="bg-black/35 rounded-lg px-2.5 py-1.5 border border-[#4b3e2e]"><span class="inline-block px-1.5 py-0.2 rounded bg-stone-100 text-stone-900 font-bold mr-1">轉換技</span>陽／陰兩態交替切換，發動後自動轉換。</div>
+ <div class="bg-black/35 rounded-lg px-2.5 py-1.5 border border-[#4b3e2e]"><span class="inline-block px-1.5 py-0.2 rounded bg-yellow-600/80 text-white font-bold mr-1">限定技</span>整局僅限1次（框內金底＝可用，灰底＝已用）。</div>
+ <div class="bg-black/35 rounded-lg px-2.5 py-1.5 border border-[#4b3e2e]"><span class="inline-block px-1.5 py-0.2 rounded bg-amber-500/85 text-white font-bold mr-1">覺醒技</span>達條件自動覺醒，獲新技或改上限（金底顯示）。</div>
+ <div class="bg-black/35 rounded-lg px-2.5 py-1.5 border border-[#4b3e2e]"><span class="inline-block px-1.5 py-0.2 rounded bg-red-600/85 text-white font-bold mr-1">使命技</span>成功獲獎、失敗受罰（紅底＝成功，灰底＝失敗）。</div>
+ <div class="bg-black/35 rounded-lg px-2.5 py-1.5 border border-[#4b3e2e]"><span class="inline-block px-1.5 py-0.2 rounded bg-rose-900/80 text-rose-200 font-bold mr-1">主公技</span>僅主公身分生效，多與同勢力武將聯動。</div>
+ <div class="bg-black/35 rounded-lg px-2.5 py-1.5 border border-[#4b3e2e]"><span class="inline-block px-1.5 py-0.2 rounded bg-sky-900/80 text-sky-200 font-bold mr-1">勢力技</span>僅對應勢力時生效（如文鴦開局選魏／吳）。</div>
+ <div class="bg-black/35 rounded-lg px-2.5 py-1.5 border border-[#4b3e2e]"><span class="inline-block px-1.5 py-0.2 rounded bg-orange-900/80 text-orange-200 font-bold mr-1">背水</span>同時執行全部選項，並承擔對應代價。</div>
+ <div class="bg-black/35 rounded-lg px-2.5 py-1.5 border border-[#4b3e2e]"><span class="inline-block px-1.5 py-0.2 rounded bg-purple-900/80 text-purple-200 font-bold mr-1">蓄力技</span>累積點數後消耗發動或強化效果。</div>
  </div>
 
  <!-- Tab: 簡介 -->
@@ -2126,180 +2140,180 @@ const NPC_GENERALS = [
  id: 'mou_huangzhong', name: '謀黃忠', faction: 'shu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#dc2626',
  quote: '矢貫堅石，勁冠三軍！',
  skills: [
- { name: '烈弓', desc: '若你未裝備武器，你的【殺】只能當作普通【殺】使用或打出。你使用牌或成為其他角色使用牌的目標後記錄此牌花色。使用【殺】指定唯一目標後，可展示牌堆頂X張牌（X為已記花色數-1），每有一張花色已記錄便傷害+1，且目標不能使用已記錄花色的牌響應，結算後清空記錄。' }
+ { name: '烈弓', desc: '未裝武器時【殺】僅為普殺。用牌或成目標時記花色；出【殺】可亮牌堆頂(記數-1)張牌，每中1記花色傷+1且禁目標出該花色響應，後清空。' }
  ]
  },
  {
  id: 'mou_machao', name: '謀馬超', faction: 'shu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#b91c1c',
  quote: '敵軍防備空虛，出擊直取敵營！',
  skills: [
- { name: '馬術', desc: '鎖定技，你計算與其他角色的距離-1。' },
- { name: '鐵騎', desc: '當你使用【殺】指定目標後，令其所有非鎖定技失效直到回合結束且不能用【閃】響應此【殺】；然後與其進行「謀弈」（你選直取敵營／擾陣疲敵，目標選拱衛中軍／出陣迎戰；選擇不同則謀弈成功：直取敵營獲得其一張牌、擾陣疲敵摸兩張牌；選擇相同則失敗無額外收益）。' }
+ { name: '馬術', desc: '鎖定技：你與其他角色距離-1。' },
+ { name: '鐵騎', desc: '出【殺】指定目標後：封其非鎖定技至回合結束且不可【閃】，並「謀弈」猜不同則拿其1牌或摸2牌。' }
  ]
  },
  {
  id: 'mou_lumeng', name: '謀呂蒙', faction: 'wu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#059669',
  quote: '白衣搖櫓，晝夜兼行！',
  skills: [
- { name: '克己', desc: '出牌階段每項各限一次（覺醒後改為二選一）：1.棄1張手牌獲得1點護甲；2.失去1點體力獲得2點護甲（護甲上限5）。你的手牌上限+X（X為護甲值）。非瀕死時無法使用【桃】。' },
- { name: '渡江', desc: '覺醒技，準備階段，若你的護甲值不小於3，你獲得技能【奪荊】。' },
- { name: '奪荊', desc: '（覺醒獲得）當你使用【殺】指定目標時，可失去1點護甲，令此【殺】無視防具、獲得其一張手牌且本階段出【殺】上限+1。' }
+ { name: '克己', desc: '出牌每項限1次（覺醒後二選一）：棄1手牌+1甲；或失1血+2甲（上限5）。手牌上限+甲值；非瀕死不能吃【桃】。' },
+ { name: '渡江', desc: '覺醒技：準備階段若護甲≥3，獲得【奪荊】。' },
+ { name: '奪荊', desc: '（覺醒）出【殺】時可減1甲：此殺無視防具、拿目標1手牌且本階段出殺上限+1。' }
  ]
  },
  {
  id: 'mou_guanyu', name: '謀關羽', faction: 'shu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#991b1b',
  quote: '千軍斬將而回，於某又有何難？',
  skills: [
- { name: '武聖', desc: '你可以將一張手牌當任意一種【殺】使用或打出。出牌階段開始時可選定一名非主公其他角色：對其出【殺】無距離次數限制且指定時摸牌（軍八摸2／其餘摸1），對其用3張【殺】後本階段無法再以之為目標。' },
- { name: '義絕', desc: '鎖定技，一名其他角色於你的回合內首次將因你造成的傷害進入瀕死時，你防止此傷害且本回合不再對其用牌（每名角色限一次）。' }
+ { name: '武聖', desc: '任1手牌可當任意【殺】用／打。出牌開始可鎖定1名非主公：對其出殺無限距離次數且摸牌（軍八2／餘1），用3殺後本階段禁再指他。' },
+ { name: '義絕', desc: '鎖定技：你回合內首次因你傷害使某他人瀕死時，防止此傷害且本回合不再對其用牌（每人限1次）。' }
  ]
  },
  {
  id: 'mou_zhangfei', name: '謀張飛', faction: 'shu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#b91c1c',
  quote: '我乃燕人張飛，爾等休走！',
  skills: [
- { name: '咆哮', desc: '鎖定技，你使用【殺】無次數限制；若裝備武器則無距離限制。出牌階段第2張起的【殺】令目標本回合非鎖定技失效、不可被響應且傷害+1，每未殺死一名目標你失1血並隨機棄1張手牌。' },
- { name: '協擊', desc: '準備階段可選一名角色進行「協力」（同仇共傷≥4／並進共摸≥8）；其回合結束若達成，視為對至多3名敵人使用普通【殺】並摸等於造成傷害值的牌。' }
+ { name: '咆哮', desc: '鎖定技：出【殺】無限次數（有武器無限距離）。第2張起封目標非鎖定技、不可響應且傷+1；每沒殺死目標失1血並隨機棄1手牌。' },
+ { name: '協擊', desc: '準備階段選1人「協力」（共傷≥4／共摸≥8）；其回合結束達標則視為對至多3敵出普【殺】並摸等量傷牌。' }
  ]
  },
  {
  id: 'mou_zhaoyun', name: '謀趙雲', faction: 'shu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#0284c7',
  quote: '能進能退，乃真正法器！',
  skills: [
- { name: '龍膽', desc: '蓄力技（1/3，每名角色回合結束後+1）。你可以消耗1點蓄力將【殺】當【閃】或【閃】當普通【殺】使用或打出，然後摸1張牌。' },
- { name: '積著', desc: '準備階段可與一名其他角色進行「協力」；其回合結束若成功，直到你下回合結束前，【龍膽】升級為可將任意基本牌當任意基本牌使用或打出並摸1張牌。' }
+ { name: '龍膽', desc: '蓄力技(1/3，每回合結束+1)：耗1點將【殺】當【閃】或【閃】當普【殺】，並摸1牌。' },
+ { name: '積著', desc: '準備階段與1人「協力」；其回合結束達標則至你下回合結束前，【龍膽】可將任意基本牌互轉並摸1牌。' }
  ]
  },
  {
  id: 'mou_sunquan', name: '謀孫權', faction: 'wu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#047857',
  quote: '統業制衡，坐斷東南！',
  skills: [
- { name: '制衡', desc: '出牌階段限一次，棄置任意張牌摸等量牌；若棄置全部手牌則額外摸X+1張牌並移去1枚「業」（X為「業」數）。' },
- { name: '統業', desc: '鎖定技，結束階段預測場上裝備數下輪準備階段前是否變化：猜對獲得1枚「業」（上限2），猜錯失去1枚。' },
- { name: '救援', desc: '主公技，鎖定技，其他吳勢力角色使用【桃】時你摸1牌，對你使用【桃】回復量+1。' }
+ { name: '制衡', desc: '出牌限1次：棄任意牌摸等量牌；全棄手牌則額外摸(業+1)張並減1「業」。' },
+ { name: '統業', desc: '鎖定技：結束階段猜下輪前場上裝備數是否變化，猜對+1「業」(上限2)、猜錯-1。' },
+ { name: '救援', desc: '主公技・鎖定技：他吳角色用【桃】你摸1牌，對你用【桃】回血+1。' }
  ]
  },
  {
  id: 'mou_lubu', name: '謀呂布', faction: 'qun', maxHp: 4, gender: 'M', initArmor: 0, accent: '#7c2d12',
  quote: '神擋殺神，佛擋殺佛！',
  skills: [
- { name: '無雙', desc: '鎖定技，你的【殺】需兩張【閃】抵消；與你【決鬥】每次需打出兩張【殺】。每回合限一次，若對方未打出任何【殺】/【閃】，此【殺】或【決鬥】對其傷害+1。' },
- { name: '利馭', desc: '當你使用【殺】對其他角色造成傷害後，可獲得其區域內至多等於傷害值的牌，然後其摸等量牌。' }
+ { name: '無雙', desc: '鎖定技：你的【殺】需2【閃】；與你【決鬥】每次需2【殺】。每回合限1次：對方未出任何【閃】/【殺】則傷害+1。' },
+ { name: '利馭', desc: '用【殺】對他人造傷後，可拿其區域至多等於傷值的牌，然後其摸等量牌。' }
  ]
  },
  {
  id: 'mou_caopi', name: '謀曹丕', faction: 'wei', maxHp: 3, gender: 'M', initArmor: 0, accent: '#1d4ed8',
  quote: '世子之爭，素來如此！',
  skills: [
- { name: '行殤', desc: '每回合首次有角色受傷或角色陣亡時獲2枚「頌」（上限9）。出牌階段限兩次移去「頌」：2枚摸3牌；3枚加1血上限並回1血（體力上限至多9）；4枚「追思」已陣亡角色，獲得其技能並失去原技能。' },
- { name: '放逐', desc: '出牌階段限一次移去「頌」限制一名敵人至其下回合結束：2枚僅能用基本手牌；4枚不可響應他人的牌；8枚（非鬥地主）令其翻面。' },
- { name: '頌威', desc: '主公技，出牌階段開始時獲得等同於其餘存活魏勢力角色數兩倍的「頌」。' }
+ { name: '行殤', desc: '每回合首有人受傷或有人陣亡+2「頌」(上限9)。出牌限2次移「頌」：2摸3牌；3加1上限並回1血(上限9)；4「追思」亡將換其全套技。' },
+ { name: '放逐', desc: '出牌限1次移「頌」限1敵至其下回合結束：2僅用基本手牌；4禁響應他牌；8（非鬥地主）翻面。' },
+ { name: '頌威', desc: '主公技：出牌開始獲(其餘存活魏人數×2)枚「頌」。' }
  ]
  },
  {
  id: 'mou_jiangwei', name: '謀姜維', faction: 'shu', maxHp: 4, gender: 'M', initArmor: 1, accent: '#b91c1c',
  quote: '丞相之志，維豈敢忘之！',
  skills: [
- { name: '挑釁', desc: '出牌階段限一次，令一名敵人對你出無距離限制【殺】否則你棄其1張牌（可背水令本回合雙方受傷+1）。' },
- { name: '志繼', desc: '覺醒技，準備階段若你手牌數不大於體力值，減1血上限、回1血摸2牌並獲得【北伐】。' },
- { name: '北伐', desc: '（覺醒獲得）蓄力技（3/9），回合內棄牌或轉化牌獲蓄力；出牌階段限一次消耗牌名字數點蓄力，將1張手牌當未記錄過的單體普通錦囊或【殺】使用。' }
+ { name: '挑釁', desc: '出牌限1次：令1敵對你出無限距【殺】，否則你棄其1牌（可背水：本回合雙方受傷+1）。' },
+ { name: '志繼', desc: '覺醒技：準備階段手牌≤體力時，減1血上限、回1血摸2牌並獲【北伐】。' },
+ { name: '北伐', desc: '（覺醒）蓄力技(3/9)：棄／轉化牌獲蓄力；出牌限1次耗牌名字數點，將1手牌當未用過的單體錦囊或【殺】。' }
  ]
  },
  {
  id: 'mou_diaochan', name: '謀貂蟬', faction: 'qun', maxHp: 3, gender: 'F', initArmor: 0, accent: '#be185d',
  quote: '夫君，你要替妾身做主啊！',
  skills: [
- { name: '離間', desc: '出牌階段限一次，選擇兩名其他角色並棄置1張牌，令他們互相視為對對方使用一張【決鬥】。' },
- { name: '閉月', desc: '鎖定技，結束階段，你摸X張牌（X為本回合受過傷害的角色數+1，至多為4）。' }
+ { name: '離間', desc: '出牌限1次：棄1牌令兩名其他角色互相【決鬥】。' },
+ { name: '閉月', desc: '鎖定技：結束階段摸(本回合受傷人數+1)張牌，最多4張。' }
  ]
  },
  {
  id: 'mou_luxun', name: '謀陸遜', faction: 'wu', maxHp: 3, gender: 'M', initArmor: 0, accent: '#047857',
  quote: '蜀營連綿百里，正待吾燎原一炬！',
  skills: [
- { name: '謙遜', desc: '當其他角色使用的錦囊牌對你生效時記錄此牌名（上限5）；出牌階段開始時可移去一個普通錦囊記錄並視為使用之。' },
- { name: '連營', desc: '其他角色回合結束時，你觀看牌堆頂X張牌並分配給己方（X為本回合你失去的牌數，鬥地主則+1，上限5）。' }
+ { name: '謙遜', desc: '他人錦囊對你生效時記牌名(上限5)；出牌開始可移去1個普通錦囊記錄並視為使用。' },
+ { name: '連營', desc: '他人回合結束時，看牌堆頂X張牌分給己方（X＝本回合你失牌數，鬥地主+1，上限5）。' }
  ]
  },
  {
  id: 'shi_taishici', name: '勢太史慈', faction: 'wu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#0d9488',
  quote: '君壯情烈膽，某必當奉陪！',
  skills: [
- { name: '酣戰', desc: '出牌階段限一次，選一名敵人依次將手牌摸至體力上限（單次最多3張），然後視為對其使用【決鬥】。' },
- { name: '戰烈', desc: '每回合開始記錄你當前攻擊範圍X，本回合前X張【殺】進入棄牌堆時你獲得1枚「烈」（上限6）。出牌階段結束時可移去全部「烈」視為出一張【殺】：每3枚可強化傷害+1，≥6枚結算後摸2牌。' },
- { name: '振鋒', desc: '限定技，出牌階段可回復2點體力，或將【戰烈】記錄值改為場上存活角色數。' }
+ { name: '酣戰', desc: '出牌限1次：選1敵依序補牌至體力上限（單次最多3張），然後對其【決鬥】。' },
+ { name: '戰烈', desc: '回合開始記攻擊範圍X，前X張【殺】進棄牌堆+1「烈」(上限6)。出牌結束移去全「烈」出【殺】：每3烈傷+1，≥6烈後摸2牌。' },
+ { name: '振鋒', desc: '限定技：出牌階段回2血，或將【戰烈】計數改為存活角色數。' }
  ]
  },
  {
  id: 'shi_weiyan', name: '勢魏延', faction: 'shu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#be123c',
  quote: '我尚未全力一搏，又試問誰能阻擋？',
  skills: [
- { name: '壯誓', desc: '出牌階段開始時可執行任意項：1.棄置手牌令前等量牌無距離限制且不可響應；2.失血令前等量牌不計次數。' },
- { name: '飲戰', desc: '鎖定技，【殺】造成傷害時若體力≤目標則傷害+1；牌數≤目標則結算後棄其1牌。「乘勢」：全滿足時回1血並改為獲得該牌。' },
- { name: '忠傲', desc: '使命技，遊戲開始獲得【狂骨】。成功：擊殺角色後【狂骨】獲背水（棄1牌出殺上限+1）。失敗：進入瀕死或未發動【壯誓】，失【壯誓】獲【困奮】。' },
- { name: '狂骨', desc: '對距離1以內角色造成傷害後回復1點體力或摸1張牌。' }
+ { name: '壯誓', desc: '出牌開始可任選：1.棄牌令前等量牌無限距且不可響應；2.失血令前等量牌不計次數。' },
+ { name: '飲戰', desc: '鎖定技：【殺】傷時體力≤目標傷+1；牌數≤目標後棄其1牌；全滿足回1血並改拿該牌。' },
+ { name: '忠傲', desc: '使命技：開局獲【狂骨】。成功（擊殺）：【狂骨】獲背水（棄1牌出殺上限+1）。失敗（瀕死或未發壯誓）：失【壯誓】獲【困奮】。' },
+ { name: '狂骨', desc: '對距離1內角色造傷後，回1血或摸1牌。' }
  ]
  },
  {
  id: 'shi_caozhen', name: '勢曹真', faction: 'wei', maxHp: 4, gender: 'M', initArmor: 0, accent: '#1e3a8a',
  quote: '各路堅守自固，蜀軍疲而自退矣！',
  skills: [
- { name: '伺鋒', desc: '結束階段將牌堆頂3張牌作為「伺鋒」分配扣置於敵方武將牌上。其回合內每使用1牌便移去首張「伺鋒」，若顏色不同須棄1手牌；其回合結束若仍有剩餘「伺鋒」，你收回這些牌或移去並對其造成1點傷害。' }
+ { name: '伺鋒', desc: '結束階段將牌堆頂3張扣置敵方。其用牌移首張，異色須棄1手牌；其回合結束尚餘牌則你收回或移去打1傷。' }
  ]
  },
  {
  id: 'shi_xiahoushang', name: '勢夏侯尚', faction: 'wei', maxHp: 4, gender: 'M', initArmor: 0, accent: '#2563eb',
  quote: '探鋒知銳，以待進取之機！',
  skills: [
- { name: '探鋒', desc: '準備階段可執行任意項：1.棄置一名角色至多2張牌，若其手牌數≤你則跳過摸牌階段；2.對一名角色造成1點火焰傷害，若其體力≤你則跳過出牌階段。' }
+ { name: '探鋒', desc: '準備階段可任選：1.棄他人至多2牌（其手牌≤你跳摸牌）；2.打1火傷（其體力≤你跳出牌）。' }
  ]
  },
  {
  id: 'shi_yuji', name: '勢于吉', faction: 'qun', maxHp: 3, gender: 'M', initArmor: 0, accent: '#6d28d9',
  quote: '此符上格神明，下通幽府，有諸般之神效！',
  skills: [
- { name: '符濟', desc: '出牌階段限一次，交給己方至多2張「符濟」牌：他人使用時獲1張同花色牌，若為【殺】傷害+1，【閃】結算後摸1牌。若給牌後手牌全場最少，你摸1牌並強化下次用【殺】/【閃】。' },
- { name: '道轉', desc: '每輪每牌名限一次，需用基本牌時可將你與當前回合敵方共兩張牌置入棄牌堆視為使用此牌（當前回合角色失去牌後本輪此技失效）。' }
+ { name: '符濟', desc: '出牌限1次：給己方至多2張「符濟」牌，他人用時獲1同花色牌（殺傷+1／閃後摸1）；給後手牌全場最少則摸1牌並強化下次殺閃。' },
+ { name: '道轉', desc: '每輪每名限1次：需用基本牌時可將你與當前回合敵方共2牌置棄牌堆當該牌用（當前回合者失牌後本輪失效）。' }
  ]
  },
  {
  id: 'shi_dongzhao', name: '勢董昭', faction: 'wei', maxHp: 3, gender: 'M', initArmor: 0, accent: '#1e40af',
  quote: '依吾計而行，此患乃除耳！',
  skills: [
- { name: '妙略', desc: '遊戲開始獲得2張【瞞天過海】（不計上限，取並返還至多兩名他人的牌）；受傷後可摸2張牌或從牌堆/棄牌堆獲得1張智囊（無中/過拆/無懈）。' },
- { name: '迎駕', desc: '限定技，任一回合結束時若你本回合用過至少兩張同名錦囊，可棄1手牌令己方（或自己）執行一個額外回合並摸2張牌。' }
+ { name: '妙略', desc: '開局獲2張【瞞天過海】（不計上限）；受傷後摸2牌或拿1張智囊（無中／過拆／無懈）。' },
+ { name: '迎駕', desc: '限定技：任一回合結束若本回合用過≥2張同名錦囊，可棄1手牌令己方（或自己）多1回合並摸2牌。' }
  ]
  },
  {
  id: 'wang_yuanji', name: '王元姬', faction: 'wei', maxHp: 3, gender: 'F', initArmor: 0, accent: '#3b82f6',
  quote: '謙謙君子，儉德以避禍。',
  skills: [
- { name: '謙沖', desc: '鎖定技，若你裝備區裡的牌均為黑色，你擁有【帷幕】（不能成為黑色錦囊目標）；均為紅色，你擁有【明哲】（回合外失去紅牌時摸1牌）。出牌階段開始時，若你不滿足上述條件，選擇一種牌類別，本階段使用此類別牌無距離與次數限制。' },
- { name: '尚儉', desc: '鎖定技，任一角色的結束階段，若你於此回合內不因使用裝備牌失去的牌數X不大於你的體力值，你摸X張牌。' }
+ { name: '謙沖', desc: '鎖定技：裝備全黑獲【帷幕】、全紅獲【明哲】。不滿足時出牌開始選1牌類（基本／錦囊），本階段該類無限距與次數。' },
+ { name: '尚儉', desc: '鎖定技：任一回合結束若你本回合非因裝備失牌數X≤體力值，摸X張牌。' }
  ]
  },
  {
  id: 'xi_zhicai', name: '戲志才', faction: 'wei', maxHp: 3, gender: 'M', initArmor: 0, accent: '#1e3a8a',
  quote: '世事如棋，落子無悔，唯計先輔之。',
  skills: [
- { name: '天妒', desc: '當你的判定牌生效後，你獲得此牌。' },
- { name: '先輔', desc: '鎖定技，遊戲開始時選擇一名其他角色：當其受到傷害後，你受到等量無來源非屬性傷害；當其回復體力後，你回復等量體力。' },
- { name: '籌策', desc: '當你受到1點傷害後，可進行判定：若為黑色，你棄置一名角色區域內的1張牌；若為紅色，你令一名角色摸1張牌（若為先輔角色則改為摸2張）。' }
+ { name: '天妒', desc: '你的判定牌生效後，獲得此牌。' },
+ { name: '先輔', desc: '鎖定技：開局選1人；其受傷後你受等量傷害，其回血後你回等量血。' },
+ { name: '籌策', desc: '受1點傷後判定：黑棄1人區域1牌；紅令1人摸1牌（先輔目標摸2牌）。' }
  ]
  },
  {
  id: 'shen_zhaoyun', name: '神趙雲', faction: 'shen', maxHp: 2, gender: 'M', initArmor: 0, accent: '#06b6d4',
  quote: '戰龍在野，萬軍辟易！',
  skills: [
- { name: '絕境', desc: '鎖定技，你的手牌上限+2；當你進入或脫離瀕死狀態時，你摸1張牌。' },
- { name: '龍魂', desc: '你可以將至多兩張同花色的牌按花色當作對應牌使用或打出：♥當【桃】、♦當【火殺】、♣當【閃】、♠當【無懈可擊】。若轉化使用兩張紅牌則回復或傷害值+1；若兩張黑牌則棄置當前回合角色1張牌。' }
+ { name: '絕境', desc: '鎖定技：手牌上限+2；進入或脫離瀕死時各摸1牌。' },
+ { name: '龍魂', desc: '至多2張同花色牌轉換：♥【桃】、♦【火殺】、♣【閃】、♠【無懈】。2紅傷/回+1；2黑棄當前回合者1牌。' }
  ]
  },
  {
  id: 'luo_tong', name: '駱統', faction: 'wu', maxHp: 4, gender: 'M', initArmor: 0, accent: '#059669',
  quote: '勤政愛民，雖苦猶甘！',
  skills: [
- { name: '勤政', desc: '鎖定技，你每累計使用或打出：第3張牌隨機從牌堆獲得【殺】或【閃】；第5張牌獲得【桃】或【酒】；第8張牌獲得【無中生有】或【決鬥】。' }
+ { name: '勤政', desc: '鎖定技：每累計用／打第3張獲殺/閃；第5張獲桃/酒；第8張獲無中/決鬥。' }
  ]
  },
  {
@@ -2307,33 +2321,33 @@ const NPC_GENERALS = [
  chooseFactionOnStart: ['wei', 'wu'],
  quote: '七進七出不足為奇，吾獨退雄師百萬！',
  skills: [
- { name: '卻敵', desc: '每回合限一次，當你使用【殺】或【決鬥】指定唯一目標後，可選一：1.獲得其1張手牌；2.棄置1張基本牌令此牌傷害+1；背水（兩項皆選）：減1點體力上限。' },
- { name: '仇決', desc: '鎖定技，當你殺死其他角色後，加1點體力上限（至多9）、摸2張牌，且本回合【卻敵】次數上限+1。' },
- { name: '椎鋒', desc: '魏勢力技，出牌階段限兩次，可失去1點體力視為對一名角色使用【決鬥】；若此決鬥對你造成傷害，防止之且本階段【椎鋒】失效。' },
- { name: '衝堅', desc: '吳勢力技，可將1張裝備牌當【酒】或無距離且無視防具的【殺】使用；此【殺】造成傷害後，獲得目標裝備區至多X張牌（X為傷害值）。' }
+ { name: '卻敵', desc: '每回合限1次：用殺／決鬥指唯一目標後選拿1手牌或棄基本傷+1（背水：減1血上限）。' },
+ { name: '仇決', desc: '鎖定技：擊殺他人+1血上限(至多9)、摸2牌且本回合【卻敵】上限+1。' },
+ { name: '椎鋒', desc: '魏勢力技（出牌限2次）：失1血視為對1人【決鬥】；若此決鬥傷你則防之且本階段失效。' },
+ { name: '衝堅', desc: '吳勢力技：裝備牌可當【酒】或無限距無視防具【殺】；造傷後拿目標至多等於傷值的裝備。' }
  ]
  },
  {
  id: 'mou_xiahoushi', name: '謀夏侯氏', faction: 'shu', maxHp: 3, gender: 'F', initArmor: 0, accent: '#dc2626',
  quote: '燕語呢喃，君側相依；樵採山林，甘苦與共。',
  skills: [
- { name: '燕語', desc: '出牌階段限兩次，可棄置1張【殺】摸1張牌；出牌階段結束時可令一名其他角色摸3X張牌（X為本回合以此法棄【殺】數）。' },
- { name: '樵拾', desc: '每回合限一次，當你受到其他角色造成的傷害後，傷害來源可令你回復此次傷害值，然後其摸2張牌。' }
+ { name: '燕語', desc: '出牌限2次棄【殺】摸1牌；出牌結束令1名他人摸3X牌（X＝本回合棄殺數）。' },
+ { name: '樵拾', desc: '每回合限1次：受他人傷害後，傷害來源可令你回該血並其摸2牌。' }
  ]
  },
  {
  id: 'mou_xiahouyuan', name: '謀夏侯淵', faction: 'wei', maxHp: 4, gender: 'M', initArmor: 0, accent: '#1d4ed8',
  quote: '奔襲如電，千里之外取敵首級！',
  skills: [
- { name: '神速', desc: '回合開始可選任意項：1.跳過判定與摸牌；2.跳過摸牌與出牌；3.跳過出牌與棄牌。每選一項視為使用無距離任意【殺】（不可連續指定同一目標）；若跳出牌階段則不可響應；若跳過階段重覆則翻面。' },
- { name: '整輜', desc: '結束階段，若你本回合造成傷害值不小於當前體力值，你可回復1點體力並復原武將牌。' }
+ { name: '神速', desc: '回合開始任選：1.跳判摸；2.跳摸出；3.跳出棄。每項視為無限距【殺】（不連指同人）；跳出牌則不可響應；階段重覆則翻面。' },
+ { name: '整輜', desc: '結束階段若本回合造傷≥體力值，可回1血並復原武將牌。' }
  ]
  },
  {
  id: 'jie_yujin', name: '界于禁', faction: 'wei', maxHp: 4, gender: 'M', initArmor: 0, accent: '#1e40af',
  quote: '軍法嚴明，豈可廢弛！犯禁者，雖親不貸！',
  skills: [
- { name: '節鉞', desc: '結束階段，可交給一名其他角色1張手牌，令其選擇：1.僅保留1張手牌和1張裝備牌並棄置其餘所有牌；2.令你摸3張牌。' }
+ { name: '節鉞', desc: '結束階段交1手牌給1名他人，令其選「僅留1手1裝並棄餘牌」或「令你摸3牌」。' }
  ]
  }
 ];
@@ -2342,11 +2356,11 @@ const WENXINKE_GENERAL = {
  id: 'wenxinke', name: '浪人', faction: 'qun', maxHp: 4, gender: 'M', accent: '#d97706',
  bio: '自小遭人欺凌，卻始終憑一己之力熬過重重難關。成年後曾想藉自己的職業報復世間；幸得貴人施恩相助，遂放下原本的職業改行為師，守護並幫助與自己昔日身世相同的孩童。而在另一個平行世界，未曾遇見貴人的他孤絕掙扎，終走向報復社會之途。',
  skills: [
- { name: '岐路', desc: '轉換技，出牌階段限一次。陽：交給一名其他角色1張牌並令其獲得「緣」標記（場上限1枚），紅牌你回1血、黑牌你摸1牌。陰：失去1點體力，對一名其他角色造成1點傷害；若場上有另一名存活角色擁有「緣」，移去「緣」並摸1牌；若攻擊「緣」角色，移去「緣」且目標與你各棄1張牌。' },
- { name: '困奮', desc: '鎖定技，結束階段失去1點體力，然後摸兩張牌。（擇途成功後改為非鎖定技）' },
- { name: '擇途', desc: '使命技。當你首次進入瀕死狀態時，可將一張紅桃牌當【桃】使用；你脫離此瀕死狀態後獲得1點護甲。成功・他救（由其他角色對你出【桃】救起）：失【岐路】獲【歸仁】，【困奮】改為非鎖定技；失敗・自救（由你自己用【桃】/【酒】或紅桃牌救起）：失【岐路】獲【孤戾】並摸2張牌。' },
- { name: '歸仁', desc: '（使命成功獲得）出牌階段限一次，將1～2張牌交給一名其他角色；若一次交出2張牌：含紅牌你回復1點體力，含黑牌你摸2張牌。' },
- { name: '孤戾', desc: '（使命失敗獲得）出牌階段限兩次，失去1點體力，對一名其他角色造成1點傷害並選擇一項：1.棄對方1張牌；2.摸1張牌。背水：當因技能進入瀕死時發動。若以此法殺死角色，你回1血並摸2張牌。若你體力為1，可改為棄置2+X張手牌代替失去體力（X為本技能發動次數）。' }
+ { name: '岐路', desc: '轉換技（出牌限1次）。陽：交1牌結「緣」（紅你回1血／黑你摸1牌）。陰：失1血打1傷（打他人護「緣」摸1牌；打「緣」雙方各棄1牌）。' },
+ { name: '困奮', desc: '鎖定技：結束階段失1血摸2牌（擇途成功後改為可選發動）。' },
+ { name: '擇途', desc: '使命技：首瀕死紅桃可當【桃】，活下獲1甲。成功（他救過）：失岐路獲【歸仁】，困奮變可選；失敗（純自救）：失岐路獲【孤戾】＋摸2牌。' },
+ { name: '歸仁', desc: '（使命成功）出牌限1次，交他人1～2牌；交2張時含紅你回1血、含黑你摸2牌。' },
+ { name: '孤戾', desc: '（使命失敗）出牌限2次，失1血打1傷並選「棄對方1牌」或「摸1牌」（背水：因技能瀕死全執行）。擊殺回1血摸2牌；1血可棄2+X手牌代失血（X為本局發動次數）。' }
  ]
 };
 
@@ -2639,7 +2653,7 @@ function animateTrajectory(fromId, toId, kind = 'attack') {
 }
 
 function switchHomeTab(tab) {
- ['skills', 'guide', 'intro', 'voices'].forEach(t => {
+ ['skills', 'types', 'guide', 'intro', 'voices'].forEach(t => {
  const btn = document.getElementById('cap-tab-' + t);
  const panel = document.getElementById('cap-panel-' + t);
  if (btn) btn.className = 'cap-tab-btn flex-1 py-2 text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap transition ' + (t === tab ? 'cap-tab-active' : 'cap-tab-idle');

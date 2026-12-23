@@ -1157,6 +1157,27 @@
  </div>
  </div>
 
+ <!-- Offline Match Queue & Background Batch Sync Setting -->
+ <div class="bg-black/35 rounded-xl px-2.5 py-2 border border-stone-800/90 space-y-1">
+ <div class="flex items-center justify-between gap-2">
+ <div class="min-w-0">
+ <div class="text-xs font-bold text-amber-300 tracking-wider">三、離線對戰數據自動補傳</div>
+ <div class="text-[10px] text-stone-400 leading-tight">離線時先暫存本機，連網後於後台一次過自動上載</div>
+ </div>
+ <button type="button" id="btn-offline-sync-toggle" onclick="toggleOfflineBatchSync()" role="switch" aria-checked="true"
+ class="shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-emerald-950/80 border-emerald-400/70 text-emerald-200">
+ 已開啟
+ </button>
+ </div>
+ <div class="flex items-center justify-between gap-2 pt-0.5 text-[10px]">
+ <span id="offline-sync-status" class="text-emerald-300/90 truncate">🟢 已連線・數據已全部同步</span>
+ <button type="button" id="btn-sync-now" onclick="manualFlushPendingQueue()"
+ class="hidden shrink-0 px-2 py-0.5 rounded bg-amber-900/70 hover:bg-amber-800/80 border border-amber-400/50 text-amber-200 text-[10px] font-bold transition cursor-pointer">
+ 立即上載
+ </button>
+ </div>
+ </div>
+
  <!-- Skill Summary -->
  <div class="bg-black/45 rounded-xl p-2.5 text-[11px] text-stone-300 space-y-1.5 border border-stone-800 leading-snug">
  <div class="text-amber-300 font-bold text-xs">【浪人】群・4體力（點擊牌桌武將可查詳情）</div>
@@ -1651,7 +1672,8 @@ const appConfig = {
  mode: 'jun8', // 'jun8' | 'doudizhu' | 'rank2v2'
  jun8Role: 'random', // 'random' | 'lord' | 'loyal' | 'rebel' | 'spy'
  ddzRole: 'farmer', // 'farmer' | 'landlord'
- speedIdx: 2 // 0: 0.5x, 1: 0.75x, 2: 1x, 3: 1.5x, 4: 2x
+ speedIdx: 2, // 0: 0.5x, 1: 0.75x, 2: 1x, 3: 1.5x, 4: 2x
+ offlineBatchSync: true
 };
 
 // -------------------- 攻略動態評分 & Google Sheets 遙測模組 --------------------
@@ -1663,6 +1685,7 @@ const STATS_LOCAL_KEY = 'sgs_langren_local_records_v1';
 const STATS_QUEUE_KEY = 'sgs_langren_pending_queue_v1';
 const STATS_API_OVERRIDE_KEY = 'sgs_langren_stats_api';
 const STATS_PLAYER_ID_KEY = 'sgs_langren_player_id_v1';
+const STATS_OFFLINE_SYNC_KEY = 'sgs_langren_offline_sync_v1';
 
 const PRIOR_ROLE_WEIGHT = 5;
 const PRIOR_POWER_SCORE = 4.32;
@@ -2006,6 +2029,35 @@ function previewRadarRole(role) {
  updateHomeButtons();
 }
 
+const STATS_QUEUE_MAX = 200;
+let telemetryFlushInFlight = null;
+let telemetryBatchUnsupported = false;
+let offlineSyncPollTimer = null;
+let offlineSyncListenersBound = false;
+
+function isNetworkOnline() {
+ return !(typeof navigator !== 'undefined' && navigator.onLine === false);
+}
+
+function initOfflineSyncSetting() {
+ const saved = safeStorageGet(STATS_OFFLINE_SYNC_KEY);
+ appConfig.offlineBatchSync = (saved !== '0');
+ updateOfflineSyncUi();
+}
+
+function setOfflineBatchSync(enabled) {
+ appConfig.offlineBatchSync = Boolean(enabled);
+ safeStorageSet(STATS_OFFLINE_SYNC_KEY, appConfig.offlineBatchSync ? '1' : '0');
+ updateOfflineSyncUi();
+ if (appConfig.offlineBatchSync && isNetworkOnline() && loadPendingQueue().length > 0) {
+ scheduleBackgroundTelemetryFlush('setting_enabled');
+ }
+}
+
+function toggleOfflineBatchSync() {
+ setOfflineBatchSync(!appConfig.offlineBatchSync);
+}
+
 function loadPendingQueue() {
  try {
  const raw = safeStorageGet(STATS_QUEUE_KEY);
@@ -2013,8 +2065,80 @@ function loadPendingQueue() {
  return Array.isArray(arr) ? arr : [];
  } catch (e) { return []; }
 }
+
 function savePendingQueue(queue) {
- safeStorageSet(STATS_QUEUE_KEY, JSON.stringify(queue.slice(-50)));
+ safeStorageSet(STATS_QUEUE_KEY, JSON.stringify((Array.isArray(queue) ? queue : []).slice(-STATS_QUEUE_MAX)));
+}
+
+function enqueuePendingMatch(payload) {
+ const queue = loadPendingQueue();
+ if (payload && payload.matchId && !queue.some(q => q && q.matchId === payload.matchId)) {
+ queue.push(payload);
+ savePendingQueue(queue);
+ }
+ updateOfflineSyncUi();
+ return loadPendingQueue().length;
+}
+
+function removeMatchIdsFromPendingQueue(matchIds) {
+ if (!matchIds || matchIds.length === 0) return loadPendingQueue().length;
+ const idSet = new Set(matchIds.filter(Boolean));
+ const next = loadPendingQueue().filter(q => q && !idSet.has(q.matchId));
+ savePendingQueue(next);
+ updateOfflineSyncUi();
+ return next.length;
+}
+
+function updateOfflineSyncUi(isSyncing = false) {
+ if (typeof document === 'undefined') return;
+ const toggleBtn = document.getElementById('btn-offline-sync-toggle');
+ const statusEl = document.getElementById('offline-sync-status');
+ const syncNowBtn = document.getElementById('btn-sync-now');
+ const pending = loadPendingQueue().length;
+ const online = isNetworkOnline();
+ const enabled = !!appConfig.offlineBatchSync;
+
+ if (toggleBtn) {
+ toggleBtn.setAttribute('aria-checked', enabled ? 'true' : 'false');
+ toggleBtn.textContent = enabled ? '已開啟' : '已關閉';
+ toggleBtn.className = enabled
+ ? 'shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-emerald-950/80 border-emerald-400/70 text-emerald-200 hover:bg-emerald-900/80'
+ : 'shrink-0 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer bg-stone-900/80 border-stone-600 text-stone-400 hover:text-stone-200';
+ }
+
+ if (!statusEl) return;
+ if (isSyncing || telemetryFlushInFlight) {
+ statusEl.className = 'text-amber-300 truncate';
+ statusEl.textContent = `🔄 正在後台一次過上載 ${pending} 局離線對戰數據...`;
+ if (syncNowBtn) syncNowBtn.classList.add('hidden');
+ } else if (!online) {
+ statusEl.className = pending > 0 ? 'text-amber-300/95 truncate' : 'text-stone-300 truncate';
+ if (pending > 0) {
+ statusEl.textContent = `📴 離線模式・已暫存 ${pending} 局，${enabled ? '連網後於後台自動上載' : '請開啟自動補傳或連網後手動上載'}`;
+ } else {
+ statusEl.textContent = `📴 離線模式・${enabled ? '對戰結束將暫存本機，連網後自動補傳' : '離線暫存已關閉'}`;
+ }
+ if (syncNowBtn) syncNowBtn.classList.add('hidden');
+ } else if (pending > 0) {
+ statusEl.className = 'text-amber-300 truncate';
+ statusEl.textContent = `⏳ 已連線・尚有 ${pending} 局待上載`;
+ if (syncNowBtn) syncNowBtn.classList.remove('hidden');
+ } else {
+ statusEl.className = enabled ? 'text-emerald-300/90 truncate' : 'text-stone-400 truncate';
+ statusEl.textContent = enabled ? '🟢 已連線・數據已全部同步' : '🟢 已連線・離線補傳已關閉';
+ if (syncNowBtn) syncNowBtn.classList.add('hidden');
+ }
+}
+
+function applyCloudStats(rawStats) {
+ if (rawStats && rawStats.roles) {
+ const syncedStats = normalizeStatsPower(rawStats);
+ strategyState = { source: 'cloud', stats: syncedStats };
+ safeStorageSet(STATS_CACHE_KEY, JSON.stringify(syncedStats));
+ renderStrategyGuide();
+ return syncedStats;
+ }
+ return null;
 }
 
 async function postTelemetryPayload(apiUrl, payload) {
@@ -2028,53 +2152,154 @@ async function postTelemetryPayload(apiUrl, payload) {
  return await resp.json();
 }
 
-async function flushPendingTelemetryQueue(apiUrl) {
- const queue = loadPendingQueue();
- if (queue.length === 0) return null;
- const remaining = [];
+async function flushPendingTelemetryQueue(apiUrl, opts = {}) {
+ if (!apiUrl || typeof fetch !== 'function' || !isNetworkOnline()) {
+ return { uploaded: 0, remaining: loadPendingQueue().length, stats: null };
+ }
+ if (!opts.force && !appConfig.offlineBatchSync) {
+ return { uploaded: 0, remaining: loadPendingQueue().length, stats: null };
+ }
+ if (telemetryFlushInFlight) {
+ return await telemetryFlushInFlight;
+ }
+ const batch = loadPendingQueue();
+ if (batch.length === 0) {
+ return { uploaded: 0, remaining: 0, stats: null };
+ }
+
+ const run = (async () => {
+ updateOfflineSyncUi(true);
+ try {
+ if (batch.length >= 2 && !telemetryBatchUnsupported) {
+ let batchFallback = false;
+ try {
+ const res = await postTelemetryPayload(apiUrl, { action: 'recordBatch', records: batch });
+ if (res && res.ok && (res.batch === true || typeof res.uploadedCount === 'number')) {
+ removeMatchIdsFromPendingQueue(batch.map(x => x && x.matchId));
+ const synced = applyCloudStats(res.stats);
+ return {
+ uploaded: batch.length,
+ remaining: loadPendingQueue().length,
+ stats: synced || res.stats || null,
+ mode: 'batch'
+ };
+ }
+ if (res && res.ok === false && /Invalid mode/i.test(String(res.error || ''))) {
+ telemetryBatchUnsupported = true;
+ batchFallback = true;
+ } else {
+ return { uploaded: 0, remaining: loadPendingQueue().length, stats: null };
+ }
+ } catch (e) {
+ if (!batchFallback) {
+ return { uploaded: 0, remaining: loadPendingQueue().length, stats: null };
+ }
+ }
+ }
+
+ const uploadedIds = new Set();
  let latestStats = null;
- for (let i = 0; i < queue.length; i++) {
- const item = queue[i];
+ for (let i = 0; i < batch.length; i++) {
+ const item = batch[i];
  try {
  const res = await postTelemetryPayload(apiUrl, item);
  if (res && res.ok) {
+ if (item && item.matchId) uploadedIds.add(item.matchId);
  if (res.stats) latestStats = res.stats;
- } else {
- remaining.push(item);
  }
  } catch (e) {
- remaining.push(...queue.slice(i));
  break;
  }
  }
- savePendingQueue(remaining);
- return latestStats;
+ if (uploadedIds.size > 0) {
+ removeMatchIdsFromPendingQueue([...uploadedIds]);
+ latestStats = applyCloudStats(latestStats) || latestStats;
+ }
+ return {
+ uploaded: uploadedIds.size,
+ remaining: loadPendingQueue().length,
+ stats: latestStats,
+ mode: 'sequential'
+ };
+ } finally {
+ telemetryFlushInFlight = null;
+ updateOfflineSyncUi(false);
+ }
+ })();
+
+ telemetryFlushInFlight = run;
+ return await run;
+}
+
+function scheduleBackgroundTelemetryFlush(reason = 'auto', opts = {}) {
+ const apiUrl = getStatsApiUrl();
+ if (!apiUrl || typeof fetch !== 'function' || !isNetworkOnline()) return null;
+ if (!opts.force && !appConfig.offlineBatchSync) return null;
+ if (loadPendingQueue().length === 0) return null;
+ return flushPendingTelemetryQueue(apiUrl, opts).then(result => {
+ if (result && result.uploaded > 0 && reason !== 'init_silent' && typeof showBgSimToast === 'function') {
+ showBgSimToast(`✓ 已於後台一次過上載 ${result.uploaded} 局離線對戰數據！`, 3400);
+ }
+ return result;
+ }).catch(() => null);
+}
+
+function manualFlushPendingQueue() {
+ return scheduleBackgroundTelemetryFlush('manual', { force: true });
+}
+
+function initOfflineSyncManager() {
+ initOfflineSyncSetting();
+ if (offlineSyncListenersBound) return;
+ offlineSyncListenersBound = true;
+ if (typeof window !== 'undefined' && window.addEventListener) {
+ window.addEventListener('online', () => {
+ updateOfflineSyncUi();
+ scheduleBackgroundTelemetryFlush('online');
+ });
+ window.addEventListener('offline', () => {
+ updateOfflineSyncUi();
+ });
+ }
+ if (typeof document !== 'undefined' && document.addEventListener) {
+ document.addEventListener('visibilitychange', () => {
+ if (document.visibilityState === 'visible') {
+ updateOfflineSyncUi();
+ scheduleBackgroundTelemetryFlush('visibility');
+ }
+ });
+ }
+ if (typeof setInterval === 'function' && !offlineSyncPollTimer) {
+ offlineSyncPollTimer = setInterval(() => {
+ if (appConfig.offlineBatchSync && isNetworkOnline() && loadPendingQueue().length > 0) {
+ scheduleBackgroundTelemetryFlush('poll');
+ }
+ }, 30000);
+ }
 }
 
 async function syncCloudStatsOnLoad() {
  const apiUrl = getStatsApiUrl();
- if (!apiUrl || typeof fetch !== 'function') return;
+ if (!apiUrl || typeof fetch !== 'function') { updateOfflineSyncUi(); return; }
  try {
- const flushedStats = await flushPendingTelemetryQueue(apiUrl);
+ const flushRes = await flushPendingTelemetryQueue(apiUrl);
+ const flushedStats = flushRes && flushRes.stats;
+ if (!isNetworkOnline()) return;
  const resp = await fetch(apiUrl, { method: 'GET', redirect: 'follow' });
  if (resp.ok) {
  const data = await resp.json();
  if (data && data.ok && data.stats && data.stats.roles) {
- const syncedStats = normalizeStatsPower(data.stats);
- strategyState = { source: 'cloud', stats: syncedStats };
- safeStorageSet(STATS_CACHE_KEY, JSON.stringify(syncedStats));
- renderStrategyGuide();
+ applyCloudStats(data.stats);
  return;
  }
  }
  if (flushedStats && flushedStats.roles) {
- const syncedFlushed = normalizeStatsPower(flushedStats);
- strategyState = { source: 'cloud', stats: syncedFlushed };
- safeStorageSet(STATS_CACHE_KEY, JSON.stringify(syncedFlushed));
- renderStrategyGuide();
+ applyCloudStats(flushedStats);
  }
  } catch (e) {
  // 離線或未連線時保留快取/本機數據，不影響遊戲流程
+ } finally {
+ updateOfflineSyncUi();
  }
 }
 
@@ -2097,7 +2322,8 @@ function buildMatchPayload(gObj, win) {
  damage: (gObj.stats && gObj.stats.totalDamage) || 0,
  assists: (gObj.stats && gObj.stats.assists) || 0,
  kills: (gObj.stats && gObj.stats.kills) || 0,
- playerId: getOrCreateAnonPlayerId()
+ playerId: getOrCreateAnonPlayerId(),
+ recordedAt: new Date().toISOString()
  };
 }
 
@@ -2133,7 +2359,22 @@ async function submitMatchResult(win, targetGame = null, opts = {}) {
  return;
  }
 
+ if (!isNetworkOnline()) {
+ if (appConfig.offlineBatchSync) {
+ const qLen = enqueuePendingMatch(payload);
+ if (syncEl) {
+ syncEl.className = 'text-[11px] text-amber-300 min-h-[16px]';
+ syncEl.textContent = `📴 網路離線：已暫存本機（待同步 ${qLen} 局），連網後將於後台一次過上載`;
+ }
+ } else if (syncEl) {
+ syncEl.className = 'text-[11px] text-stone-400 min-h-[16px]';
+ syncEl.textContent = '📴 網路離線（離線自動補傳已關閉，僅保留本機紀錄）';
+ }
+ return;
+ }
+
  if (keepalive) {
+ if (appConfig.offlineBatchSync) enqueuePendingMatch(payload);
  try {
  fetch(apiUrl, {
  method: 'POST',
@@ -2141,8 +2382,30 @@ async function submitMatchResult(win, targetGame = null, opts = {}) {
  body: JSON.stringify(payload),
  redirect: 'follow',
  keepalive: true
+ }).then(r => (r && r.ok) ? r.json() : null).then(res => {
+ if (res && res.ok) removeMatchIdsFromPendingQueue([payload.matchId]);
  }).catch(() => {});
  } catch (e) {}
+ return;
+ }
+
+ if (appConfig.offlineBatchSync && loadPendingQueue().length > 0) {
+ enqueuePendingMatch(payload);
+ if (syncEl) {
+ syncEl.className = 'text-[11px] text-amber-300/80 min-h-[16px]';
+ syncEl.textContent = `正在一次過同步 ${loadPendingQueue().length} 局對戰數據至 Google Sheets...`;
+ }
+ const res = await flushPendingTelemetryQueue(apiUrl);
+ if (res && res.uploaded > 0 && res.remaining === 0) {
+ if (syncEl) {
+ syncEl.className = 'text-[11px] text-emerald-400 min-h-[16px]';
+ const totalTxt = (res.stats && typeof res.stats.totalGames === 'number') ? `（全服累計 ${res.stats.totalGames} 局）` : '';
+ syncEl.textContent = `✓ 已一次過同步 ${res.uploaded} 局對戰數據至 Google Sheets${totalTxt}`;
+ }
+ } else if (syncEl) {
+ syncEl.className = 'text-[11px] text-amber-400/80 min-h-[16px]';
+ syncEl.textContent = `⚠ 雲端同步暫時失敗，已暫存本機（待同步 ${loadPendingQueue().length} 局），連網後自動補傳`;
+ }
  return;
  }
 
@@ -2153,10 +2416,7 @@ async function submitMatchResult(win, targetGame = null, opts = {}) {
  try {
  const res = await postTelemetryPayload(apiUrl, payload);
  if (res && res.ok && res.stats && res.stats.roles) {
- const syncedStats = normalizeStatsPower(res.stats);
- strategyState = { source: 'cloud', stats: syncedStats };
- safeStorageSet(STATS_CACHE_KEY, JSON.stringify(syncedStats));
- renderStrategyGuide();
+ const syncedStats = applyCloudStats(res.stats);
  if (syncEl) {
  syncEl.className = 'text-[11px] text-emerald-400 min-h-[16px]';
  syncEl.textContent = `✓ 已同步至 Google Sheets（全服累計 ${syncedStats.totalGames} 局）`;
@@ -2165,18 +2425,18 @@ async function submitMatchResult(win, targetGame = null, opts = {}) {
  }
  throw new Error((res && res.error) || 'Invalid response');
  } catch (e) {
- const queue = loadPendingQueue();
- if (!queue.some(q => q && q.matchId === payload.matchId)) {
- queue.push(payload);
- savePendingQueue(queue);
- }
+ if (appConfig.offlineBatchSync) {
+ const qLen = enqueuePendingMatch(payload);
  if (syncEl) {
  syncEl.className = 'text-[11px] text-amber-400/80 min-h-[16px]';
- syncEl.textContent = '⚠ 雲端同步暫時失敗，已暫存本機將於下次自動補傳';
+ syncEl.textContent = `⚠ 雲端同步暫時失敗，已暫存本機（待同步 ${qLen} 局），連網後自動補傳`;
+ }
+ } else if (syncEl) {
+ syncEl.className = 'text-[11px] text-amber-400/80 min-h-[16px]';
+ syncEl.textContent = '⚠ 雲端同步失敗（離線自動補傳已關閉）';
  }
  }
 }
-
 
 const SPEEDS = [
  { label: '0.5x', factor: 4.0, baseMs: 2240 },
@@ -4583,7 +4843,11 @@ function finalizeBackgroundGame(bg, win, keepalive = false) {
  if (idx !== -1) activeBgGames.splice(idx, 1);
  submitMatchResult(win, bg, { isBackground: true, keepalive });
  if (!keepalive) {
+ if (!isNetworkOnline() && appConfig.offlineBatchSync) {
+ showBgSimToast(`✓ 後台對局結算完成（${win ? '我方獲勝' : '我方落敗'}，第${bg.round}輪），已離線暫存，連網後自動上載！`, 3400);
+ } else {
  showBgSimToast(`✓ 後台對局結算完成（${win ? '我方獲勝' : '我方落敗'}，第${bg.round}輪），數據已同步！`, 3400);
+ }
  }
 }
 
@@ -12523,6 +12787,7 @@ window.onload = function() {
  syncViewportHeight();
  initStrategyState();
  updateHomeButtons();
+ initOfflineSyncManager();
  syncCloudStatsOnLoad();
 };
 </script>

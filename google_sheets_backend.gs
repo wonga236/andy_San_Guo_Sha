@@ -1,5 +1,5 @@
 /**
- * 《三國殺・浪人》Google Sheets 實戰數據、玩家留言與管理員後台 (Google Apps Script v3)
+ * 《三國殺・浪人》Google Sheets 實戰數據、玩家留言與管理員後台 (Google Apps Script v4 - 支援 recordBatch 離線批次補傳)
  *
  * 更新／部署方式：
  * 1. 開啟 Google Sheet「浪人_實戰數據後台」，點選上方選單「擴充功能」→「Apps Script」
@@ -187,6 +187,69 @@ function formatCellTime_(val) {
     return Utilities.formatDate(val, 'Asia/Hong_Kong', 'yyyy-MM-dd HH:mm:ss');
   }
   return String(val === null || val === undefined ? '' : val).trim();
+}
+
+function formatMatchTimestamp_(rawRecordedAt) {
+  const nowMs = Date.now();
+  if (rawRecordedAt !== null && rawRecordedAt !== undefined && String(rawRecordedAt).trim() !== '') {
+    const parsed = new Date(String(rawRecordedAt).trim());
+    const ms = parsed.getTime();
+    if (!isNaN(ms) && ms >= nowMs - 30 * 86400000 && ms <= nowMs + 5 * 60000) {
+      return Utilities.formatDate(parsed, 'Asia/Hong_Kong', 'yyyy-MM-dd HH:mm:ss');
+    }
+  }
+  return Utilities.formatDate(new Date(), 'Asia/Hong_Kong', 'yyyy-MM-dd HH:mm:ss');
+}
+
+function parseMatchRecord_(data) {
+  if (!data || typeof data !== 'object') {
+    return { ok: false, error: 'Invalid record' };
+  }
+  const mode = normalizeMode_(data.mode);
+  if (!mode || !VALID_ROLES_BY_MODE[mode]) {
+    return { ok: false, error: 'Invalid mode' };
+  }
+
+  const rawRole = String(data.role || '').trim();
+  if (VALID_ROLES_BY_MODE[mode].indexOf(rawRole) === -1) {
+    return { ok: false, error: 'Invalid role for mode' };
+  }
+
+  const roleKey = normalizeRoleKey_(mode, rawRole);
+  let roleDisplay = ROLE_META[roleKey].label;
+  if (mode === 'rank2v2') {
+    if (rawRole === 'rank2v2_first') roleDisplay = '先手(1,2位)';
+    else if (rawRole === 'rank2v2_second') roleDisplay = '後手(3,4位)';
+    else roleDisplay = (rawRole === 'red' ? '2v2排位(紅)' : '2v2排位(藍)');
+  }
+
+  const isWin = Boolean(data.win);
+  const rounds = toIntClamped_(data.rounds, 1, 200, 1);
+  const mission = normalizeMission_(data.mission);
+  const damage = toIntClamped_(data.damage, 0, 100, 0);
+  const assists = toIntClamped_(data.assists, 0, 100, 0);
+  const kills = toIntClamped_(data.kills, 0, 7, 0);
+  const matchId = sanitizeSheetText_(data.matchId || Utilities.getUuid(), 64);
+  const playerId = sanitizeSheetText_(data.playerId || 'anon', 64) || 'anon';
+  const timestamp = formatMatchTimestamp_(data.recordedAt);
+
+  return {
+    ok: true,
+    matchId: matchId,
+    row: [
+      timestamp,
+      matchId,
+      MODE_LABELS[mode] || mode,
+      roleDisplay,
+      isWin ? '勝' : '敗',
+      rounds,
+      MISSION_LABELS[mission] || MISSION_LABELS.none,
+      damage,
+      assists,
+      kills,
+      playerId
+    ]
+  };
 }
 
 function getAdminHmacSecret_() {
@@ -794,33 +857,67 @@ function doPost(e) {
       });
     }
 
+    if (action === 'recordBatch') {
+      if (!Array.isArray(data.records)) {
+        return jsonResponse_({ ok: false, error: 'Invalid records array' });
+      }
+      const records = data.records.slice(0, 200);
+      lock.waitLock(15000);
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheets = ensureSheets_(ss);
+      const logSheet = sheets.logSheet;
+
+      const existingIds = {};
+      const lastRow = logSheet.getLastRow();
+      if (lastRow > 1) {
+        const checkCount = Math.min(500, lastRow - 1);
+        const startRow = lastRow - checkCount + 1;
+        const recentIds = logSheet.getRange(startRow, 2, checkCount, 1).getValues();
+        for (let i = 0; i < recentIds.length; i++) {
+          const id = String(recentIds[i][0] || '').trim();
+          if (id) existingIds[id] = true;
+        }
+      }
+
+      const rowsToAppend = [];
+      let deduplicatedCount = 0;
+      let skippedCount = 0;
+
+      for (let i = 0; i < records.length; i++) {
+        const parsed = parseMatchRecord_(records[i]);
+        if (!parsed.ok) {
+          skippedCount++;
+          continue;
+        }
+        if (existingIds[parsed.matchId]) {
+          deduplicatedCount++;
+          continue;
+        }
+        existingIds[parsed.matchId] = true;
+        rowsToAppend.push(parsed.row);
+      }
+
+      if (rowsToAppend.length > 0) {
+        logSheet.getRange(logSheet.getLastRow() + 1, 1, rowsToAppend.length, LOG_HEADERS.length).setValues(rowsToAppend);
+      }
+
+      const stats = computeAndRefreshSummary_(ss, rowsToAppend.length > 0);
+      return jsonResponse_({
+        ok: true,
+        batch: true,
+        uploadedCount: rowsToAppend.length,
+        deduplicatedCount: deduplicatedCount,
+        skippedCount: skippedCount,
+        stats: stats
+      });
+    }
+
     // Default: record match result
-    const mode = normalizeMode_(data.mode);
-    if (!mode || !VALID_ROLES_BY_MODE[mode]) {
-      return jsonResponse_({ ok: false, error: 'Invalid mode' });
+    const parsedSingle = parseMatchRecord_(data);
+    if (!parsedSingle.ok) {
+      return jsonResponse_({ ok: false, error: parsedSingle.error });
     }
-
-    const rawRole = String(data.role || '').trim();
-    if (VALID_ROLES_BY_MODE[mode].indexOf(rawRole) === -1) {
-      return jsonResponse_({ ok: false, error: 'Invalid role for mode' });
-    }
-
-    const roleKey = normalizeRoleKey_(mode, rawRole);
-    let roleDisplay = ROLE_META[roleKey].label;
-    if (mode === 'rank2v2') {
-      if (rawRole === 'rank2v2_first') roleDisplay = '先手(1,2位)';
-      else if (rawRole === 'rank2v2_second') roleDisplay = '後手(3,4位)';
-      else roleDisplay = (rawRole === 'red' ? '2v2排位(紅)' : '2v2排位(藍)');
-    }
-
-    const isWin = Boolean(data.win);
-    const rounds = toIntClamped_(data.rounds, 1, 200, 1);
-    const mission = normalizeMission_(data.mission);
-    const damage = toIntClamped_(data.damage, 0, 100, 0);
-    const assists = toIntClamped_(data.assists, 0, 100, 0);
-    const kills = toIntClamped_(data.kills, 0, 7, 0);
-    const matchId = sanitizeSheetText_(data.matchId || Utilities.getUuid(), 64);
-    const playerId = sanitizeSheetText_(data.playerId || 'anon', 64) || 'anon';
+    const matchId = parsedSingle.matchId;
 
     lock.waitLock(10000);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -829,7 +926,7 @@ function doPost(e) {
 
     const lastRow = logSheet.getLastRow();
     if (lastRow > 1) {
-      const checkCount = Math.min(50, lastRow - 1);
+      const checkCount = Math.min(200, lastRow - 1);
       const startRow = lastRow - checkCount + 1;
       const recentIds = logSheet.getRange(startRow, 2, checkCount, 1).getValues();
       for (let i = 0; i < recentIds.length; i++) {
@@ -840,20 +937,7 @@ function doPost(e) {
       }
     }
 
-    const timestamp = Utilities.formatDate(new Date(), 'Asia/Hong_Kong', 'yyyy-MM-dd HH:mm:ss');
-    logSheet.appendRow([
-      timestamp,
-      matchId,
-      MODE_LABELS[mode] || mode,
-      roleDisplay,
-      isWin ? '勝' : '敗',
-      rounds,
-      MISSION_LABELS[mission] || MISSION_LABELS.none,
-      damage,
-      assists,
-      kills,
-      playerId
-    ]);
+    logSheet.appendRow(parsedSingle.row);
 
     const stats = computeAndRefreshSummary_(ss, true);
     return jsonResponse_({ ok: true, deduplicated: false, stats: stats });

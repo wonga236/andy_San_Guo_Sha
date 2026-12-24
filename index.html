@@ -4804,7 +4804,8 @@ function bgStepOneTurn(gObj) {
 
  // Discard phase
  if (p.alive) {
- const lim = Math.max(0, p.hp) + (gid === 'mou_lumeng' ? (p.armor || 0) : 0) + (gid === 'shen_zhaoyun' ? 2 : 0);
+ const lim = getHandLimitInfo(p, gObj).limit;
+ p.mingjianNextBonus = 0;
  while (p.hand.length > lim) {
  p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
  bgDiscard(gObj, p, p.hand[0].uid);
@@ -5797,6 +5798,51 @@ function hasJudge(p, name) {
 
 function isCardNoHandLimit(p, c) {
  return !!(c && (c.noHandLimit || c.name === '瞞天過海'));
+}
+
+function getHandLimitInfo(p, gObj = game) {
+ if (!p) return { limit: 0, baseHpLimit: 0, diff: 0, state: 'normal', reasons: [] };
+ const gid = getSkillGenId(p);
+ const baseHpLimit = Math.max(0, p.hp);
+ const reasons = [];
+ let limit = baseHpLimit;
+
+ if (gid === 'xing_dongzhuo') {
+  const maxLim = Math.max(0, p.maxHp);
+  if (maxLim !== limit) {
+   const d = maxLim - limit;
+   reasons.push(`鎮邊${d > 0 ? '+' : ''}${d}`);
+   limit = maxLim;
+  }
+ }
+ if (gid === 'mou_lumeng' && !p.tieqiSealed && (p.armor || 0) > 0) {
+  limit += p.armor;
+  reasons.push(`克己+${p.armor}`);
+ }
+ if (gid === 'shen_zhaoyun') {
+  limit += 2;
+  reasons.push('絕境+2');
+ }
+ if ((p.permMaxHandBonus || 0) > 0) {
+  limit += p.permMaxHandBonus;
+  reasons.push(`挾志+${p.permMaxHandBonus}`);
+ }
+ if ((p.mingjianNextBonus || 0) > 0) {
+  limit += p.mingjianNextBonus;
+  reasons.push(`明鑒+${p.mingjianNextBonus}`);
+ }
+ const players = (gObj && Array.isArray(gObj.players)) ? gObj.players : [];
+ const xiangHaiCnt = players.filter(zc =>
+  zc && zc.alive && zc.id !== p.id && getSkillGenId(zc) === 'zhou_chu' && zc.chuhaiState !== 'success'
+ ).length;
+ if (xiangHaiCnt > 0) {
+  limit = Math.max(0, limit - xiangHaiCnt);
+  reasons.push(`周處【鄉害】-${xiangHaiCnt}`);
+ }
+
+ const diff = limit - baseHpLimit;
+ const state = diff < 0 ? 'decreased' : (diff > 0 ? 'increased' : 'normal');
+ return { limit, baseHpLimit, diff, state, reasons };
 }
 
 function getEffectiveSuit(p, card) {
@@ -7428,14 +7474,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
   }
  }
  const normalHand = p.hand.filter(c => !isCardNoHandLimit(p, c));
- let handLimit = (gid === 'xing_dongzhuo') ? Math.max(0, p.maxHp) : Math.max(0, p.hp);
- if (gid === 'mou_lumeng' && !p.tieqiSealed) handLimit += p.armor;
- if (gid === 'shen_zhaoyun') handLimit += 2;
- if (p.permMaxHandBonus > 0) handLimit += p.permMaxHandBonus;
- if (p.mingjianNextBonus > 0) { handLimit += p.mingjianNextBonus; p.mingjianNextBonus = 0; }
- if (game.players.some(zc => zc.alive && zc.id !== p.id && getSkillGenId(zc) === 'zhou_chu' && zc.chuhaiState !== 'success' && !zc.tieqiSealed)) {
-  handLimit = Math.max(0, handLimit - 1);
- }
+ const handLimit = getHandLimitInfo(p, game).limit;
  if (normalHand.length > handLimit) {
  const need = normalHand.length - handLimit;
  const phaseDropped = [];
@@ -7458,6 +7497,7 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
   await delay(280);
  }
  }
+ p.mingjianNextBonus = 0;
  } else {
  p.mingjianNextBonus = 0;
  addLog(`⚡ 謀夏侯淵跳過棄牌階段，保留全部手牌！`);
@@ -11622,6 +11662,7 @@ async function aiUseGeneralSkills(p) {
   showSkillToast(p.name, '明鑒', p.general.quote);
   recordPublicAction(p, ally, 'help');
   addLog(`👑 曹睿【明鑒】將全部 ${cnt} 張手牌交給 ${ally.name}（下回合手牌與出殺上限+1）！`, true);
+  renderAll();
  }
  }
 }
@@ -11854,11 +11895,13 @@ function inspectPlayer(id) {
  if (gid === 'luo_tong') tags.push(`📋勤政計數:${p.qinzhengCount || 0}`);
  if (gid === 'wen_yang') tags.push(`⚔️當前勢力:${p.faction === 'wu' ? '吳（衝堅生效）' : '魏（椎鋒生效）'}`);
 
+ const hl = getHandLimitInfo(p, game);
+ const hlCls = hl.state === 'decreased' ? 'text-red-400' : (hl.state === 'increased' ? 'text-green-300' : '');
  document.getElementById('insp-stats').innerHTML = `
  <span>座位：<b>${((p.id - game.firstTurnIdx + game.players.length) % game.players.length) + 1}號位</b></span>
  <span>體力：<b>${p.hp}/${p.maxHp}</b></span>
  <span>護甲：<b>${p.armor}</b></span>
- <span>手牌：<b>${p.hand.length}</b></span>
+ <span>手牌：<b>${p.hand.length}/<span class="${hlCls}" data-hand-limit-state="${hl.state}">${hl.limit}</span></b></span>
  <span>距離：<b>${getDistance(game.players[0], p)}</b></span>
  <span>攻距：<b>${getAttackRange(p)}</b></span>
  ${tags.length ? `<span class="w-full text-emerald-300 font-bold">狀態：${tags.join('、')}</span>` : ''}
@@ -12335,7 +12378,16 @@ function renderPlayerDashboard() {
 
  document.getElementById('p-hp-bar').innerHTML = buildVerticalHpHtml(p);
  const handRatioEl = document.getElementById('p-hand-ratio');
- if (handRatioEl) handRatioEl.textContent = `🃏 ${p.hand.length}/${Math.max(0, p.hp)}`;
+ if (handRatioEl) {
+  const hl = getHandLimitInfo(p, game);
+  const hlColorCls = hl.state === 'decreased'
+   ? 'text-red-400'
+   : (hl.state === 'increased' ? 'text-green-300' : 'text-stone-100');
+  handRatioEl.innerHTML = `🃏 ${p.hand.length}/<span class="${hlColorCls}" data-hand-limit-state="${hl.state}">${hl.limit}</span>`;
+  handRatioEl.title = hl.reasons.length > 0
+   ? `手牌數 ${p.hand.length} / 手牌上限 ${hl.limit}（${hl.reasons.join('、')}）`
+   : `手牌數 ${p.hand.length} / 手牌上限 ${hl.limit}`;
+ }
 
  // Passive / Mission Skills: Text Only (No Buttons)
  const passiveBox = document.getElementById('p-passive-skills');

@@ -6177,6 +6177,16 @@ async function startGame(opts = {}) {
 
  const usedIds = new Set([humanGen.id]);
  if (npcLordGen) usedIds.add(npcLordGen.id);
+ const eligibleNpcRoninSeats = [];
+ if (humanGen.id !== 'wenxinke') {
+ for (let i = 1; i < count; i++) {
+ if (mode === 'jun8' && roles[i] === 'lord' && npcLordGen) continue;
+ eligibleNpcRoninSeats.push(i);
+ }
+ }
+ const npcRoninSeatIdx = eligibleNpcRoninSeats.length > 0
+ ? eligibleNpcRoninSeats[Math.floor(Math.random() * eligibleNpcRoninSeats.length)]
+ : -1;
  const remNpcs = shuffle(NPC_GENERALS.filter(g => !usedIds.has(g.id)));
  const players = [];
  for (let i = 0; i < count; i++) {
@@ -6185,6 +6195,7 @@ async function startGame(opts = {}) {
  let gen = null;
  if (isHuman) gen = humanGen;
  else if (mode === 'jun8' && role === 'lord' && npcLordGen) gen = npcLordGen;
+ else if (i === npcRoninSeatIdx) gen = WENXINKE_GENERAL;
  else gen = remNpcs.shift() || NPC_GENERALS[0];
  const bonusHp = (role === 'lord' || role === 'landlord') ? 1 : 0;
  const maxHp = Math.min(MAX_HP_LIMIT, gen.maxHp + bonusHp);
@@ -9787,6 +9798,14 @@ async function resolveDying(target, killer) {
  if (c) {
  discardCard(target, c.uid, false, { silentAnim: true });
  await applyDyingHeal(target, c);
+ } else if (isZetuFirstDying && !zetuHeartUsed && getAllCards(target, false).some(x => x.suit === '♥')) {
+ const hc = getAllCards(target, false).find(x => x.suit === '♥');
+ zetuHeartUsed = true;
+ discardCard(target, hc.uid, false, { silentAnim: true });
+ const ztLine = triggerRoninSkillSpeech('zetu_heart');
+ showSkillToast(target.name, '擇途', ztLine ? ztLine.text : '赤心化桃，逆命求生！');
+ addLog(`${target.name} 發動【擇途】，將【${hc.suit}${hc.rank} ${getCardDisplayName(hc)}】當【桃】使用！`, true);
+ await applyDyingHeal(target, makeVirtualCard('桃', hc));
  } else if (getSkillGenId(target) === 'mou_zhaoyun' && target.jizhuUpgraded && target.longdanCharge > 0 && !target.tieqiSealed) {
  const b = target.hand.find(x => x.type === 'basic');
  if (!b) break;
@@ -9851,7 +9870,7 @@ async function resolveDying(target, killer) {
  if (otherHealed) {
  target.wenxinState = 'success';
  target.kunfenLocked = false;
- game.stats.missionResult = '成功（歸仁・正道）';
+ if (target.isHuman) game.stats.missionResult = '成功（歸仁・正道）';
  addLog('✨ 【擇途】使命成功！獲得【歸仁】與1點護甲，【困奮】改為非鎖定技！', true);
  renderAll();
  const zsLine = triggerRoninSkillSpeech('zetu_success');
@@ -9863,7 +9882,7 @@ async function resolveDying(target, killer) {
  );
  } else {
  target.wenxinState = 'failed';
- game.stats.missionResult = '失敗（孤戾・魔道）';
+ if (target.isHuman) game.stats.missionResult = '失敗（孤戾・魔道）';
  drawCards(target, 2, true, true);
  addLog('🔥 【擇途】使命失敗！獲得【孤戾】、1點護甲並摸2張牌！', true);
  renderAll();
@@ -13165,7 +13184,110 @@ async function aiUseGeneralSkills(p) {
  const enemies = getSortedEnemies(p);
  const allies = game.players.filter(x => x.alive && aiIsAlly(p, x));
 
- if (gid === 'mou_sunquan' && p.hand.length > 0) {
+ if (gid === 'wenxinke') {
+ if (p.wenxinState === 'pending' && !p.qiluUsed) {
+ if (p.qiluState === 'yang') {
+ const cardPool = getAllCards(p, false);
+ const allyTarget = allies.find(a => a.id !== p.id) || game.players.find(x => x.alive && x.id !== p.id && !aiIsEnemy(p, x));
+ if (cardPool.length > 0 && allyTarget) {
+ const preferRed = (p.hp < p.maxHp);
+ const pickC = cardPool.find(c => preferRed ? c.color === 'red' : c.color === 'black') || [...cardPool].sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p))[0];
+ const qZone = detectPlayerCardZone(p, pickC.uid) || 'hand';
+ const qCoords = getPlayerZoneCoords(p, qZone, pickC);
+ removeCardFromPlayer(p, pickC.uid, true);
+ allyTarget.hand.push(pickC);
+ p.qiluUsed = true; p.qiluState = 'yin'; game.qiluYuanId = allyTarget.id;
+ recordPublicAction(p, allyTarget, 'help');
+ animateTrajectory(p.id, allyTarget.id, 'assist');
+ animateZoneCardMove({ player: p, zone: qZone, coords: qCoords }, { player: allyTarget, zone: 'hand' }, pickC, { faceDown: !allyTarget.isHuman, moveLabel: '交出', addToCenter: false });
+ const qyLine = triggerRoninSkillSpeech('qilu_yang');
+ showSkillToast(p.name, '岐路·陽', qyLine ? qyLine.text : '贈君寸心，願結善緣。');
+ if (pickC.color === 'red') { await healHp(p, 1); addLog(`${p.name}【岐路·陽】贈紅牌給 ${allyTarget.name} 結「緣」，回復1點體力！`, true); }
+ else { drawCards(p, 1, false, true); addLog(`${p.name}【岐路·陽】贈黑牌給 ${allyTarget.name} 結「緣」，摸1張牌！`, true); }
+ renderAll(); await delay(220);
+ }
+ } else if (p.qiluState === 'yin' && p.hp >= 2 && enemies.length > 0) {
+ const nonYuanE = enemies.find(e => e.id !== game.qiluYuanId);
+ const tgt = nonYuanE || enemies[0];
+ const yuanHolder = (game.qiluYuanId !== null) ? game.players[game.qiluYuanId] : null;
+ if (tgt) {
+ p.qiluUsed = true; p.qiluState = 'yang';
+ if (yuanHolder) game.qiluYuanId = null;
+ const qnLine = triggerRoninSkillSpeech('qilu_yin');
+ showSkillToast(p.name, '岐路·陰', qnLine ? qnLine.text : '縱傷己身，替斬荊棘！');
+ recordPublicAction(p, tgt, 'attack');
+ animateTrajectory(p.id, tgt.id, 'attack');
+ await loseHp(p, 1);
+ if (p.alive && tgt.alive && !game.isOver) {
+ await dealDamage(p, tgt, 1);
+ if (p.alive && !game.isOver) {
+ if (yuanHolder && yuanHolder.alive && yuanHolder.id !== tgt.id) {
+ drawCards(p, 1, false, true);
+ addLog(`☯【岐路·善緣】護佑 ${yuanHolder.name} 斬敵，${p.name} 摸1張牌！`, true);
+ } else if (yuanHolder && yuanHolder.id === tgt.id) {
+ if (tgt.alive && getAllCards(tgt, false).length > 0) {
+ const td = pickSmartCardToStrip(p, tgt, false);
+ if (td) discardCard(tgt, td.uid, true, { moveLabel: '棄置' });
+ }
+ if (p.alive && getAllCards(p, false).length > 0) {
+ const pd = [...getAllCards(p, false)].sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p))[0];
+ if (pd) discardCard(p, pd.uid, true, { moveLabel: '棄置' });
+ }
+ }
+ }
+ }
+ renderAll(); await delay(220);
+ }
+ }
+ } else if (p.wenxinState === 'success' && !p.guirenUsed) {
+ const allyTarget = allies.find(a => a.id !== p.id);
+ const givePool = [...p.hand].sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
+ if (allyTarget && givePool.length >= 2) {
+ const g1 = removeCardFromPlayer(p, givePool[0].uid, true);
+ const g2 = removeCardFromPlayer(p, givePool[1].uid, true);
+ if (g1 && g2) {
+ p.guirenUsed = true;
+ allyTarget.hand.push(g1, g2);
+ recordPublicAction(p, allyTarget, 'help');
+ animateTrajectory(p.id, allyTarget.id, 'assist');
+ animateZoneCardMove({ player: p, zone: 'hand' }, { player: allyTarget, zone: 'hand' }, g1, { faceDown: !allyTarget.isHuman, moveLabel: '交出', staggerIdx: 0, addToCenter: false });
+ animateZoneCardMove({ player: p, zone: 'hand' }, { player: allyTarget, zone: 'hand' }, g2, { faceDown: !allyTarget.isHuman, moveLabel: '交出', staggerIdx: 1, addToCenter: false });
+ const grLine = triggerRoninSkillSpeech('guiren');
+ showSkillToast(p.name, '歸仁', grLine ? grLine.text : '仁心歸正道，薪火照寒門。');
+ const hasRed = (g1.color === 'red' || g2.color === 'red');
+ const hasBlack = (g1.color === 'black' || g2.color === 'black');
+ if (hasRed) await healHp(p, 1);
+ if (hasBlack) drawCards(p, 2, false, true);
+ addLog(`${p.name} 發動【歸仁】交2張牌給 ${allyTarget.name}${hasRed ? '（回1血）' : ''}${hasBlack ? '（摸2牌）' : ''}！`, true);
+ renderAll(); await delay(220);
+ }
+ }
+ } else if (p.wenxinState === 'failed' && p.guliUsed < 2 && p.hp >= 2 && enemies.length > 0) {
+ const tgt = enemies[0];
+ if (tgt) {
+ p.guliUsed++;
+ p.guliTotalUsed = (p.guliTotalUsed || 0) + 1;
+ const glLine = triggerRoninSkillSpeech('guli');
+ showSkillToast(p.name, '孤戾', glLine ? glLine.text : '孤戾化修羅，血債今日償！');
+ recordPublicAction(p, tgt, 'attack');
+ animateTrajectory(p.id, tgt.id, 'attack');
+ await loseHp(p, 1);
+ if (p.alive && tgt.alive && !game.isOver) {
+ await dealDamage(p, tgt, 1);
+ if (p.alive && !game.isOver) {
+ if (tgt.alive && getAllCards(tgt, false).length > 0 && p.hand.length >= 2) {
+ const td = pickSmartCardToStrip(p, tgt, false);
+ if (td) discardCard(tgt, td.uid, true, { moveLabel: '被棄' });
+ } else {
+ drawCards(p, 1, false, true);
+ }
+ if (!tgt.alive) { await healHp(p, 1); drawCards(p, 2, false, true); }
+ }
+ }
+ renderAll(); await delay(220);
+ }
+ }
+ } else if (gid === 'mou_sunquan' && p.hand.length > 0) {
  const keepGood = p.hand.filter(c => c.name === '桃' || c.name === '無懈可擊');
  const spares = p.hand.filter(c => c.name !== '桃' && c.name !== '無懈可擊');
  // 有「業」且手牌≤4時果斷全棄拿額外 X+1 牌！

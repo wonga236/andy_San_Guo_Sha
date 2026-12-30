@@ -416,6 +416,8 @@
 
  .hidden { display: none !important; }
  .seat-dead { filter: grayscale(1) brightness(0.55); border-color: #7f1d1d !important; }
+ .seat-dead.seat-targetable { filter: grayscale(0.3) brightness(0.95); border-color: #f5d97e !important; cursor: pointer; }
+ .seat-dead.seat-selected { filter: none; border-color: #fbbf24 !important; }
  .seat-chained {
  border-color: #cbd5e1 !important;
  box-shadow: 0 0 0 1.5px #94a3b8, 0 0 16px rgba(148, 163, 184, 0.75), inset 0 0 14px rgba(51, 65, 85, 0.8);
@@ -3157,6 +3159,8 @@ const uiState = {
  resolveSkillConfirm: null,
  skillChoiceConfig: null,
  resolveSkillChoice: null,
+ targetSelectConfig: null,
+ resolveTargetSelect: null,
  heroPickState: null
 };
 
@@ -3165,7 +3169,7 @@ function updatePreviewArrow() {
  const layer = document.getElementById('fx-preview-layer');
  if (!layer) return;
  layer.innerHTML = '';
- if (!game || uiState.mode !== 'play') return;
+ if (!game || (uiState.mode !== 'play' && uiState.mode !== 'skill_target')) return;
  const drawDashed = (fromId, toId, strokeColor = '#f5d97e', markerUrl = 'url(#arrowhead-preview)') => {
  if (fromId === toId) return;
  const p1 = getSeatCenter(fromId);
@@ -5112,6 +5116,14 @@ function closeAllModals() {
  uiState.heroPickState = null;
  r(null);
  }
+ if (uiState.resolveTargetSelect) {
+ const r = uiState.resolveTargetSelect;
+ uiState.targetSelectConfig = null;
+ uiState.resolveTargetSelect = null;
+ uiState.selectedTargetIds = [];
+ if (uiState.mode === 'skill_target') uiState.mode = 'idle';
+ r(null);
+ }
 }
 function delay(ms) {
  const s = SPEEDS[appConfig.speedIdx];
@@ -6308,12 +6320,10 @@ async function startGame(opts = {}) {
  let xf = null;
  if (p.isHuman && others.length > 0 && !(opts && opts.autoPickOpeningChoices)) {
  renderAll();
- const xfId = await requestHumanSkillChoice({
- hint: '【先輔】開局請選擇一名其他角色作為先輔對象（同受傷害／同回體力）：',
- choices: others.map(o => ({
- label: o.roleRevealed ? `${o.name}(${getRoleDisplay(o).text})` : o.name,
- value: o.id
- }))
+ const xfId = await requestHumanTargetSelection({
+ hint: '【先輔】請點選 1 名其他武將框作為先輔對象（同受傷害／同回體力），再按確定',
+ validIds: others.map(o => o.id),
+ mandatory: true
  });
  if (mySession !== sessionCounter || game.aborted) return;
  xf = others.find(o => o.id === xfId) || others[0];
@@ -7692,15 +7702,13 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  let partner = null;
  const othersX = game.players.filter(x => x.alive && x.id !== p.id);
  if (p.isHuman && othersX.length > 0) {
- const xPick = await requestHumanSkillChoice({
- hint: `【${gid === 'mou_zhangfei' ? '協擊' : '積著'}】請選擇一名「協力」夥伴（或不發動）：`,
- choices: [
- ...othersX.map(o => ({ label: o.roleRevealed ? `${o.name}(${getRoleDisplay(o).text})` : o.name, value: o.id })),
- { label: '不發動', value: -1 }
- ]
+ const xPick = await requestHumanTargetSelection({
+ hint: `【${gid === 'mou_zhangfei' ? '協擊' : '積著'}】請點選 1 名武將框發起「協力」，再按確定（或點不發動）`,
+ validIds: othersX.map(o => o.id),
+ cancelLabel: '不發動'
  });
  if (game.aborted) return;
- if (xPick !== -1 && xPick !== null && xPick !== undefined) partner = othersX.find(o => o.id === xPick) || null;
+ if (xPick !== null && xPick !== undefined) partner = othersX.find(o => o.id === xPick) || null;
  } else {
  const allies = game.players.filter(x => x.alive && x.id !== p.id && aiIsAlly(p, x));
  partner = allies[0] || null;
@@ -7717,12 +7725,10 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  if (p.isHuman) {
  const ssOpts = game.players.filter(x => x.alive && x.id !== p.id);
  if (ssOpts.length > 0) {
- const ss1 = await requestHumanSkillChoice({
- hint: '【神速(一)】是否跳過判定與摸牌階段，對1名角色視為使用無距離【殺】？',
- choices: [
- ...ssOpts.map(o => ({ label: `殺 ${o.name}`, value: o.id })),
- { label: '不發動', value: -1 }
- ]
+ const ss1 = await requestHumanTargetSelection({
+ hint: '【神速(一)】請點選 1 名目標武將框並按確定（跳過判定與摸牌，視為無距離【殺】）',
+ validIds: ssOpts.map(o => o.id),
+ cancelLabel: '不發動'
  });
  if (game.aborted) return;
  const tgt = ssOpts.find(o => o.id === ss1);
@@ -7754,9 +7760,10 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  if (p.isHuman) {
  const tfDiscTargets = game.players.filter(x => x.alive && x.id !== p.id && getAllCards(x, false).length > 0);
  if (tfDiscTargets.length > 0) {
- const t1Id = await requestHumanSkillChoice({
- hint: '【探鋒(棄牌)】是否棄置 1 名其他角色至多 2 張牌（若其手牌≤你則跳過摸牌）？',
- choices: [...tfDiscTargets.map(o => ({ label: `棄 ${o.name}`, value: o.id })), { label: '不發動', value: -1 }]
+ const t1Id = await requestHumanTargetSelection({
+ hint: '【探鋒(棄牌)】請點選 1 名武將框並按確定，棄置其至多 2 張牌（手牌≤你則跳過摸牌）',
+ validIds: tfDiscTargets.map(o => o.id),
+ cancelLabel: '不發動'
  });
  if (game.aborted) return;
  const e1 = tfDiscTargets.find(o => o.id === t1Id);
@@ -7773,9 +7780,10 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  }
  const tfFireTargets = game.players.filter(x => x.alive && x.id !== p.id);
  if (tfFireTargets.length > 0 && p.alive && !game.isOver) {
- const t2Id = await requestHumanSkillChoice({
- hint: '【探鋒(火傷)】是否對 1 名其他角色造成 1 點火傷（若其原體力≤你則跳過出牌）？',
- choices: [...tfFireTargets.map(o => ({ label: `火傷 ${o.name}`, value: o.id })), { label: '不發動', value: -1 }]
+ const t2Id = await requestHumanTargetSelection({
+ hint: '【探鋒(火傷)】請點選 1 名武將框並按確定，對其造成 1 點火傷（原體力≤你則跳過出牌）',
+ validIds: tfFireTargets.map(o => o.id),
+ cancelLabel: '不發動'
  });
  if (game.aborted) return;
  const e2 = tfFireTargets.find(o => o.id === t2Id);
@@ -7989,9 +7997,10 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  if (gid === 'mou_xiahouyuan' && !p.tieqiSealed && !skipPlay && p.isHuman) {
  const ssOpts2 = game.players.filter(x => x.alive && x.id !== p.id && x.id !== p.shensuLastTargetId);
  if (ssOpts2.length > 0) {
- const ss2 = await requestHumanSkillChoice({
- hint: `【神速(二)】是否跳過摸牌與出牌，對1名角色視為出不可響應【殺】${skipDraw ? '（將翻面）' : ''}？`,
- choices: [...ssOpts2.map(o => ({ label: `殺 ${o.name}`, value: o.id })), { label: '不發動', value: -1 }]
+ const ss2 = await requestHumanTargetSelection({
+ hint: `【神速(二)】請點選 1 名目標武將框並按確定（跳過摸牌與出牌，出不可響應【殺】${skipDraw ? '，將翻面' : ''}）`,
+ validIds: ssOpts2.map(o => o.id),
+ cancelLabel: '不發動'
  });
  if (game.aborted) return;
  const e2 = ssOpts2.find(o => o.id === ss2);
@@ -8032,9 +8041,10 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  if (gid === 'mou_xiahouyuan' && !p.tieqiSealed && !skipPlay && p.alive && p.isHuman) {
  const ssOpts3 = game.players.filter(x => x.alive && x.id !== p.id && x.id !== p.shensuLastTargetId);
  if (ssOpts3.length > 0) {
- const ss3 = await requestHumanSkillChoice({
- hint: '【神速(三)】是否跳過出牌與棄牌，對1名角色視為出不可響應【殺】？',
- choices: [...ssOpts3.map(o => ({ label: `殺 ${o.name}`, value: o.id })), { label: '正常出牌', value: -1 }]
+ const ss3 = await requestHumanTargetSelection({
+ hint: '【神速(三)】請點選 1 名目標武將框並按確定（跳過出牌與棄牌，出不可響應【殺】）',
+ validIds: ssOpts3.map(o => o.id),
+ cancelLabel: '正常出牌'
  });
  if (game.aborted) return;
  const c3 = ssOpts3.find(o => o.id === ss3);
@@ -8107,12 +8117,10 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  if (gid === 'mou_guanyu' && !p.tieqiSealed) {
  const nonLordAlive = game.players.filter(x => x.alive && x.id !== p.id && x.role !== 'lord');
  if (p.isHuman && nonLordAlive.length > 0) {
- const wsPick = await requestHumanSkillChoice({
- hint: '【武聖】出牌階段開始，是否鎖定1名非主公角色追擊（出殺無限距/次數並摸牌）？',
- choices: [
- ...nonLordAlive.map(o => ({ label: `鎖定 ${o.name}`, value: o.id })),
- { label: '不鎖定', value: -1 }
- ]
+ const wsPick = await requestHumanTargetSelection({
+ hint: '【武聖】請點選 1 名非主公武將框並按確定鎖定追擊（出殺無限距/次數並摸牌）',
+ validIds: nonLordAlive.map(o => o.id),
+ cancelLabel: '不鎖定'
  });
  if (game.aborted) return;
  const wsT = nonLordAlive.find(o => o.id === wsPick);
@@ -8138,18 +8146,24 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  });
  if (game.aborted) return;
  if (qPick) {
- p.qianxunNames = p.qianxunNames.filter(x => x !== qPick);
  const vScroll = makeVirtualCard(qPick);
  let t = null;
- if (['過河拆橋','順手牽羊','火攻','決鬥'].includes(qPick)) {
+ const needsT = ['過河拆橋','順手牽羊','火攻','決鬥'].includes(qPick);
+ if (needsT) {
  const vIds = getValidTargetsForCard(p, vScroll);
  const validPs = game.players.filter(x => vIds.includes(x.id));
  if (validPs.length > 0) {
- const tid = await requestHumanSkillChoice({ hint: `【謙遜・${qPick}】選擇目標：`, choices: validPs.map(x => ({ label: x.name, value: x.id })) });
- t = validPs.find(x => x.id === tid) || validPs[0];
+ const tid = await requestHumanTargetSelection({
+ hint: `【謙遜・${qPick}】請點選 1 名目標武將框並按確定`,
+ validIds: validPs.map(x => x.id),
+ cancelLabel: '取消'
+ });
+ if (game.aborted) return;
+ t = validPs.find(x => x.id === tid) || null;
  }
  }
- if (!['過河拆橋','順手牽羊','火攻','決鬥'].includes(qPick) || t) {
+ if (!needsT || t) {
+ p.qianxunNames = p.qianxunNames.filter(x => x !== qPick);
  showSkillToast(p.name, '謙遜', p.general.quote);
  addLog(`${p.name} 移去【謙遜】記錄，視為使用【${qPick}】！`, true);
  await resolveCardUse(p, vScroll, t);
@@ -8182,9 +8196,10 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  const availSuits = Object.keys(suitGroups);
  const enemiesQz = game.players.filter(e => e.alive && e.id !== p.id && e.hand.length > 0);
  if (availSuits.length >= needSuits && enemiesQz.length > 0) {
- const qzPick = await requestHumanSkillChoice({
- hint: `【清正】需棄 ${needSuits} 種花色全手牌（治世=${p.zhishiCount || 0}），選擇目標發動：`,
- choices: [...enemiesQz.map(e => ({ label: `${e.name}(${e.hand.length}手)`, value: e.id })), { label: '不發動', value: -1 }]
+ const qzPick = await requestHumanTargetSelection({
+ hint: `【清正】請點選 1 名有手牌的武將框並按確定（需棄 ${needSuits} 種花色，治世=${p.zhishiCount || 0}）`,
+ validIds: enemiesQz.map(e => e.id),
+ cancelLabel: '不發動'
  });
  if (game.aborted) return;
  const tgt = enemiesQz.find(e => e.id === qzPick);
@@ -8370,13 +8385,12 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  p.yanyuDiscarded = 0;
  const othersYy = game.players.filter(o => o.alive && o.id !== p.id);
  if (othersYy.length > 0) {
- const yyPick = await requestHumanSkillChoice({
- hint: `【燕語】出牌階段結束，請選擇 1 名其他角色摸 ${giveCnt} 張牌：`,
- choices: [
- ...othersYy.map(o => ({ label: o.name, value: o.id })),
- { label: '放棄', value: -1 }
- ]
+ const yyPick = await requestHumanTargetSelection({
+ hint: `【燕語】請點選 1 名其他武將框並按確定，令其摸 ${giveCnt} 張牌`,
+ validIds: othersYy.map(o => o.id),
+ cancelLabel: '放棄'
  });
+ if (game.aborted) return;
  const ally = othersYy.find(o => o.id === yyPick);
  if (ally) {
  drawCards(ally, giveCnt, false, true);
@@ -8392,13 +8406,12 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  const zTargets = game.players.filter(x => x.alive && x.id !== p.id && isInAttackRange(p, x));
  if (zTargets.length > 0) {
  const bonusY = Math.floor(p.lieCount / 3);
- const zPick = await requestHumanSkillChoice({
- hint: `【戰烈】現有 ${p.lieCount} 枚「烈」（可強化 ${bonusY} 項），是否移去並視為出【殺】？`,
- choices: [
- ...zTargets.map(o => ({ label: `殺 ${o.name}`, value: o.id })),
- { label: '保留烈', value: -1 }
- ]
+ const zPick = await requestHumanTargetSelection({
+ hint: `【戰烈】現有 ${p.lieCount} 枚「烈」（強化 ${bonusY} 項），請點選攻擊範圍內武將框並按確定出【殺】`,
+ validIds: zTargets.map(o => o.id),
+ cancelLabel: '保留烈'
  });
+ if (game.aborted) return;
  const zT = zTargets.find(o => o.id === zPick);
  if (zT) {
  const removed = p.lieCount;
@@ -8579,9 +8592,10 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  } else if (gid === 'shi_caozhen' && !p.tieqiSealed) {
  const enemies = p.isHuman ? game.players.filter(x => x.alive && x.id !== p.id) : getSortedEnemies(p);
  if (p.isHuman && enemies.length > 0) {
- const sfPick = await requestHumanSkillChoice({
- hint: '【伺鋒】結束階段是否將牌堆頂 3 張牌扣置於目標武將牌上？',
- choices: [...enemies.map(o => ({ label: `伺鋒 ${o.name}`, value: o.id })), { label: '不發動', value: -1 }]
+ const sfPick = await requestHumanTargetSelection({
+ hint: '【伺鋒】請點選 1 名武將框並按確定，將牌堆頂 3 張牌扣置於其武將牌上',
+ validIds: enemies.map(o => o.id),
+ cancelLabel: '不發動'
  });
  if (game.aborted) return;
  const tgt = enemies.find(o => o.id === sfPick);
@@ -8622,13 +8636,41 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  renderAll(); await delay(260);
  } else if (gid === 'jie_yujin' && !p.tieqiSealed && p.hand.length >= 1) {
  // 【節鉞】：結束階段交1張手牌給一名其他角色，令其選擇只留1手1裝並棄餘牌，或令于禁摸3牌
+ let jyTarget = null;
+ let gift = null;
+ if (p.isHuman) {
+ const othersJy = game.players.filter(o => o.alive && o.id !== p.id);
+ if (othersJy.length > 0) {
+ const jyId = await requestHumanTargetSelection({
+ hint: '【節鉞】結束階段請點選 1 名其他武將框並按確定，交其 1 張手牌發動【節鉞】',
+ validIds: othersJy.map(o => o.id),
+ cancelLabel: '不發動'
+ });
+ if (game.aborted) return;
+ jyTarget = othersJy.find(o => o.id === jyId) || null;
+ if (jyTarget) {
+ const pickedGift = await requestHumanCardResponse({
+ title: `【節鉞】交給 ${jyTarget.name} 1 張手牌`,
+ sub: '請選擇 1 張手牌交給目標',
+ mandatory: true,
+ keepCard: true,
+ filterFn: () => true
+ });
+ if (game.aborted) return;
+ if (pickedGift) gift = removeCardFromPlayer(p, pickedGift.uid, true);
+ }
+ }
+ } else {
  const enemies = getSortedEnemies(p);
  const allies = game.players.filter(a => a.alive && a.id !== p.id && aiIsAlly(p, a));
  const fatEnemy = enemies.find(e => (e.hand.length + Object.values(e.equips).filter(Boolean).length) >= 4);
- const jyTarget = fatEnemy || (allies.length > 0 ? allies.sort((a, b) => a.hand.length - b.hand.length)[0] : enemies[0]);
+ jyTarget = fatEnemy || (allies.length > 0 ? allies.sort((a, b) => a.hand.length - b.hand.length)[0] : enemies[0]);
  if (jyTarget) {
  p.hand.sort((a, b) => cardKeepScore(a, p) - cardKeepScore(b, p));
- const gift = removeCardFromPlayer(p, p.hand[0].uid, true);
+ gift = removeCardFromPlayer(p, p.hand[0].uid, true);
+ }
+ }
+ if (jyTarget) {
  if (gift) {
  showSkillToast(p.name, '節鉞', p.general.quote);
  jyTarget.hand.push(gift);
@@ -8799,9 +8841,10 @@ async function executeTurn(p, mySession, isExtraTurn = false) {
  let target = null;
  if (dz.isHuman) {
  const al = game.players.filter(a => a.alive);
- const yjPick = await requestHumanSkillChoice({
- hint: '【迎駕】（限定技）棄1手牌，令1名角色執行額外回合並摸2牌：',
- choices: [...al.map(a => ({ label: a.name, value: a.id })), { label: '暫不發動', value: -1 }]
+ const yjPick = await requestHumanTargetSelection({
+ hint: '【迎駕】（限定技）請點選 1 名武將框並按確定，棄1手牌令其執行額外回合',
+ validIds: al.map(a => a.id),
+ cancelLabel: '暫不發動'
  });
  if (game.aborted) return;
  target = al.find(a => a.id === yjPick) || null;
@@ -9137,12 +9180,10 @@ async function dealDamage(source, target, amount, card = null, elem = null, isCh
   const weiOthers = game.players.filter(w => w.alive && w.id !== target.id && w.faction === 'wei');
   let weiOther = null;
   if (target.isHuman && weiOthers.length > 0) {
-   const hjPick = await requestHumanSkillChoice({
-    hint: `【護駕】是否將此次 ${dmg} 點傷害轉移給一名其他魏勢力角色？`,
-    choices: [
-     ...weiOthers.map(w => ({ label: `${w.name}(♥${w.hp})`, value: w.id })),
-     { label: '自己承受', value: -1 }
-    ]
+   const hjPick = await requestHumanTargetSelection({
+    hint: `【護駕】請點選 1 名其他魏勢力武將框並按確定，將此 ${dmg} 點傷害轉移給他`,
+    validIds: weiOthers.map(w => w.id),
+    cancelLabel: '自己承受'
    });
    if (game.aborted) return 0;
    weiOther = weiOthers.find(w => w.id === hjPick) || null;
@@ -9199,9 +9240,10 @@ async function dealDamage(source, target, amount, card = null, elem = null, isCh
   if (marked.length > 0) {
    let pick = null;
    if (target.isHuman) {
-    const txPick = await requestHumanSkillChoice({
-     hint: `【天香】受到傷害，可移去1枚「天香」標記（♥轉1傷防傷／♦令其交2牌）：`,
-     choices: [...marked.map(x => ({ label: `${x.name}(${x.tianxiangMark})`, value: x.id })), { label: '不發動', value: -1 }]
+    const txPick = await requestHumanTargetSelection({
+     hint: '【天香】請點選 1 名帶「天香」標記的武將框並按確定（♥轉1傷防傷／♦令其交2牌）',
+     validIds: marked.map(x => x.id),
+     cancelLabel: '不發動'
     });
     if (game.aborted) return 0;
     pick = marked.find(x => x.id === txPick) || null;
@@ -9495,7 +9537,20 @@ async function dealDamage(source, target, amount, card = null, elem = null, isCh
 
  // 曹睿【恢拓】：受傷害後令1人判定，紅回1血／黑摸X牌
  if (target.alive && !game.isOver && getSkillGenId(target) === 'cao_rui' && !target.tieqiSealed) {
-  const ally = game.players.filter(a => a.alive && aiIsAlly(target, a)).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0] || target;
+  let ally = null;
+  if (target.isHuman) {
+   const aliveHt = game.players.filter(a => a.alive);
+   const htId = await requestHumanTargetSelection({
+    hint: `【恢拓】請點選 1 名武將框並按確定進行判定（紅回1血／黑摸 ${dealtHpDmg} 牌）`,
+    validIds: aliveHt.map(a => a.id),
+    cancelLabel: '不發動'
+   });
+   if (game.aborted) return dealtHpDmg;
+   ally = aliveHt.find(a => a.id === htId) || null;
+  } else {
+   ally = game.players.filter(a => a.alive && aiIsAlly(target, a)).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp))[0] || target;
+  }
+  if (ally) {
   showSkillToast(target.name, '恢拓', target.general.quote);
   const jc = await drawJudgeCard(
    `${target.name}【恢拓】`,
@@ -9511,6 +9566,7 @@ async function dealDamage(source, target, amount, card = null, elem = null, isCh
     drawCards(ally, dealtHpDmg, false, true);
     addLog(`👑 曹睿【恢拓】判黑，${ally.name} 摸 ${dealtHpDmg} 張牌！`, true);
    }
+  }
   }
  }
 
@@ -11646,6 +11702,7 @@ function getHumanCardLockInfo(p, c, isEquipped = false) {
 }
 
 function isHumanTargetingMode(p) {
+ if (uiState.mode === 'skill_target' && uiState.targetSelectConfig) return true;
  if (uiState.mode !== 'play') return false;
  const sk = uiState.activeSkill;
  if (['qilu_yin', 'guli', 'tiaoxin', 'fangzhu', 'hanzhan', 'zhuifeng', 'runwei', 'chuhai', 'yizheng', 'mingjian'].includes(sk)) return true;
@@ -11678,6 +11735,9 @@ function isHumanTargetingMode(p) {
 }
 
 function getValidTargetsForHuman(p) {
+ if (uiState.mode === 'skill_target' && uiState.targetSelectConfig) {
+ return Array.isArray(uiState.targetSelectConfig.validIds) ? uiState.targetSelectConfig.validIds : [];
+ }
  if (uiState.mode !== 'play') return [];
  const sk = uiState.activeSkill;
  const others = game.players.filter(x => x.alive && x.id !== p.id).map(x => x.id);
@@ -11715,6 +11775,9 @@ function getValidTargetsForHuman(p) {
 }
 
 function getMaxTargetsForHuman(p) {
+ if (uiState.mode === 'skill_target' && uiState.targetSelectConfig) {
+ return uiState.targetSelectConfig.maxCount || 1;
+ }
  if (uiState.mode === 'play') {
  if (uiState.activeSkill === 'lijian') return 2;
  if (uiState.activeSkill === 'fuji') return Math.min(2, uiState.selectedCardUids.length || 1);
@@ -11798,6 +11861,47 @@ function onSkillChoicePick(idx) {
  if (res) res(picked.value);
 }
 
+function requestHumanTargetSelection(config) {
+ return new Promise(resolve => {
+ uiState.mode = 'skill_target';
+ uiState.activeSkill = null;
+ uiState.selectedCardUids = [];
+ uiState.selectedTargetIds = [];
+ uiState.targetSelectConfig = config || {};
+ uiState.resolveTargetSelect = resolve;
+ renderAll();
+ });
+}
+
+function onTargetSelectConfirm() {
+ unlockCardVoiceAudio();
+ if (uiState.mode !== 'skill_target' || !uiState.targetSelectConfig) return;
+ const cfg = uiState.targetSelectConfig;
+ const minC = cfg.minCount || 1;
+ const maxC = cfg.maxCount || 1;
+ if (uiState.selectedTargetIds.length < minC || uiState.selectedTargetIds.length > maxC) return;
+ const picked = [...uiState.selectedTargetIds];
+ const res = uiState.resolveTargetSelect;
+ uiState.mode = 'busy';
+ uiState.targetSelectConfig = null;
+ uiState.selectedTargetIds = [];
+ uiState.resolveTargetSelect = null;
+ renderAll();
+ if (res) res(maxC === 1 ? (picked[0] !== undefined ? picked[0] : null) : picked);
+}
+
+function onTargetSelectCancel() {
+ if (uiState.mode !== 'skill_target') return;
+ if (uiState.targetSelectConfig && uiState.targetSelectConfig.mandatory) return;
+ const res = uiState.resolveTargetSelect;
+ uiState.mode = 'busy';
+ uiState.targetSelectConfig = null;
+ uiState.selectedTargetIds = [];
+ uiState.resolveTargetSelect = null;
+ renderAll();
+ if (res) res(null);
+}
+
 function onResponseConfirm() {
  unlockCardVoiceAudio();
  if (uiState.mode !== 'respond' || !uiState.respondConfig) return;
@@ -11857,6 +11961,8 @@ function onResponseIgnoreRound() {
 function onUnifiedConfirm() {
  if (uiState.mode === 'skill_confirm') {
  onSkillConfirmChoice(true);
+ } else if (uiState.mode === 'skill_target') {
+ onTargetSelectConfirm();
  } else if (uiState.mode === 'respond') {
  onResponseConfirm();
  } else {
@@ -11867,6 +11973,8 @@ function onUnifiedConfirm() {
 function onUnifiedSecondary() {
  if (uiState.mode === 'skill_confirm') {
  onSkillConfirmChoice(false);
+ } else if (uiState.mode === 'skill_target') {
+ onTargetSelectCancel();
  } else if (uiState.mode === 'respond') {
  onResponseCancel();
  } else if (uiState.mode === 'discard') {
@@ -11957,7 +12065,11 @@ async function executeInstantHumanSkill(p, skillKey) {
  const pick = await requestHumanSkillChoice({ hint: `【行殤】目前「頌」×${p.songCount}（本階段餘 ${2 - (p.xingshangUsedTurn || 0)} 次）：`, choices: opts });
  if (pick === 'draw3') {
  const al = game.players.filter(x => x.alive);
- const tid = await requestHumanSkillChoice({ hint: '【行殤】請選擇令哪名角色摸 3 張牌：', choices: al.map(x => ({ label: x.name, value: x.id })) });
+ const tid = await requestHumanTargetSelection({
+ hint: '【行殤】請點選 1 名武將框並按確定，令其摸 3 張牌',
+ validIds: al.map(x => x.id),
+ cancelLabel: '取消'
+ });
  const t = al.find(x => x.id === tid);
  if (t) {
  p.songCount -= 2; p.xingshangUsedTurn = (p.xingshangUsedTurn || 0) + 1;
@@ -11972,7 +12084,11 @@ async function executeInstantHumanSkill(p, skillKey) {
  showSkillToast(p.name, '行殤', p.general.quote);
  addLog(`${p.name} 消耗 3「頌」${gained > 0 ? '加 1 體力上限並' : ''}回 1 血！`, true);
  } else if (pick === 'zhuisi' && dead.length > 0) {
- const did = await requestHumanSkillChoice({ hint: '【行殤・追思】請選擇要繼承技能的陣亡武將：', choices: dead.map(x => ({ label: x.name, value: x.id })) });
+ const did = await requestHumanTargetSelection({
+ hint: '【行殤・追思】請點選 1 名已陣亡武將框並按確定，繼承其全套技能',
+ validIds: dead.map(x => x.id),
+ cancelLabel: '取消'
+ });
  const dTarget = dead.find(x => x.id === did);
  if (dTarget) {
  p.songCount = 0; p.zhuisiDone = true; p.skillGenId = dTarget.general.id;
@@ -12028,7 +12144,11 @@ async function executeInstantHumanSkill(p, skillKey) {
  const pick = await requestHumanSkillChoice({ hint: `【邀名】剩餘 ${p.yaomingLeft} 次，請選擇一項：`, choices: opts });
  if (pick === 1) {
  const tgts = game.players.filter(e => e.alive && e.id !== p.id && e.hand.length >= p.hand.length && getAllCards(e, false).length > 0);
- const tid = await requestHumanSkillChoice({ hint: '【邀名】選擇棄牌目標：', choices: tgts.map(x => ({ label: x.name, value: x.id })) });
+ const tid = await requestHumanTargetSelection({
+ hint: '【邀名】請點選 1 名手牌≥你的武將框並按確定，棄置其 1 張牌',
+ validIds: tgts.map(x => x.id),
+ cancelLabel: '取消'
+ });
  const t = tgts.find(x => x.id === tid);
  if (t) {
  p.yaomingLeft--;
@@ -12042,7 +12162,11 @@ async function executeInstantHumanSkill(p, skillKey) {
  }
  } else if (pick === 2) {
  const tgts = game.players.filter(a => a.alive && a.hand.length <= p.hand.length);
- const tid = await requestHumanSkillChoice({ hint: '【邀名】選擇摸牌目標：', choices: tgts.map(x => ({ label: x.name, value: x.id })) });
+ const tid = await requestHumanTargetSelection({
+ hint: '【邀名】請點選 1 名手牌≤你的武將框並按確定，令其摸 1 張牌',
+ validIds: tgts.map(x => x.id),
+ cancelLabel: '取消'
+ });
  const t = tgts.find(x => x.id === tid);
  if (t) {
  p.yaomingLeft--;
@@ -12068,21 +12192,28 @@ async function executeInstantHumanSkill(p, skillKey) {
  });
  const chosen = bfList.find(o => o.name === pick);
  if (chosen && p.hand.length >= 1) {
- const pay = await requestHumanCardResponse({ title: `【北伐】印【${chosen.name}】`, sub: '請選擇 1 張手牌作為代價', mandatory: true, filterFn: () => true });
- if (pay) {
  let tgt = chosen.needTarget ? null : (chosen.name === '無中生有' ? p : null);
  if (chosen.needTarget) {
  const vIds = getValidTargetsForCard(p, makeVirtualCard(chosen.name));
  const validPs = game.players.filter(x => vIds.includes(x.id));
- if (validPs.length > 0) {
- const tid = await requestHumanSkillChoice({ hint: `【北伐・${chosen.name}】選擇目標：`, choices: validPs.map(x => ({ label: x.name, value: x.id })) });
- tgt = validPs.find(x => x.id === tid) || validPs[0];
+ if (validPs.length === 0) { tgt = null; }
+ else {
+ const tid = await requestHumanTargetSelection({
+ hint: `【北伐・${chosen.name}】請點選 1 名目標武將框並按確定`,
+ validIds: validPs.map(x => x.id),
+ cancelLabel: '取消'
+ });
+ tgt = validPs.find(x => x.id === tid) || null;
  }
  }
+ if (!chosen.needTarget || tgt) {
+ const pay = await requestHumanCardResponse({ title: `【北伐】印【${chosen.name}】`, sub: '請選擇 1 張手牌作為代價', filterFn: () => true });
+ if (pay) {
  p.beifaCharge -= chosen.cost; p.beifaUsedNames.push(chosen.name);
  showSkillToast(p.name, '北伐', '討賊興漢，誓還舊都！');
  addLog(`${p.name} 消耗 ${chosen.cost} 蓄力【北伐】印出【${chosen.name}】！`, true);
  await resolveCardUse(p, makeVirtualCard(chosen.name, pay), tgt);
+ }
  }
  }
  } else if (skillKey === 'lixian') {
@@ -12092,25 +12223,41 @@ async function executeInstantHumanSkill(p, skillKey) {
  choices: [...names.map(n => ({ label: n, value: n })), { label: '取消', value: null }]
  });
  if (pick && p.hand.length >= 1) {
- const pay = await requestHumanCardResponse({ title: `【理賢】當【${pick}】使用`, sub: '選擇 1 張手牌', mandatory: true, filterFn: () => true });
- if (pay) {
- const vCard = makeVirtualCard(pick, pay);
+ const probeCard = makeVirtualCard(pick);
  let tgt = pick === '無中生有' ? p : null;
  let mTgts = null;
- if (pick !== '無中生有') {
- const vIds = getValidTargetsForCard(p, vCard);
+ const needsTarget = (pick !== '無中生有');
+ if (needsTarget) {
+ const vIds = getValidTargetsForCard(p, probeCard);
  const validPs = game.players.filter(x => vIds.includes(x.id));
  if (validPs.length > 0) {
- const tid = await requestHumanSkillChoice({ hint: `【理賢・${pick}】選擇目標：`, choices: validPs.map(x => ({ label: x.name, value: x.id })) });
- tgt = validPs.find(x => x.id === tid) || validPs[0];
- if (pick === '鐵索連環') mTgts = [tgt];
+ const isChain = (pick === '鐵索連環');
+ const resIds = await requestHumanTargetSelection({
+ hint: `【理賢・${pick}】請點選 ${isChain ? '1~2 名' : '1 名'}目標武將框並按確定`,
+ validIds: validPs.map(x => x.id),
+ minCount: 1,
+ maxCount: isChain ? Math.min(2, validPs.length) : 1,
+ cancelLabel: '取消'
+ });
+ if (Array.isArray(resIds) && resIds.length > 0) {
+ mTgts = resIds.map(id => game.players[id]).filter(Boolean);
+ tgt = mTgts[0] || null;
+ } else if (typeof resIds === 'number') {
+ tgt = validPs.find(x => x.id === resIds) || null;
+ if (isChain && tgt) mTgts = [tgt];
  }
  }
+ }
+ if (!needsTarget || tgt) {
+ const pay = await requestHumanCardResponse({ title: `【理賢】當【${pick}】使用`, sub: '選擇 1 張手牌', filterFn: () => true });
+ if (pay) {
+ const vCard = makeVirtualCard(pick, pay);
  if (!p.lixianUsedNamesTurn) p.lixianUsedNamesTurn = [];
  p.lixianUsedNamesTurn.push(pick);
  showSkillToast(p.name, '理賢', p.general.quote);
  addLog(`📜 ${p.name} 發動【理賢】，將【${getCardDisplayName(pay)}】當【${pick}】使用！`, true);
  await resolveCardUse(p, vCard, tgt, false, mTgts);
+ }
  }
  }
  }
@@ -14655,6 +14802,12 @@ function renderPlayerDashboard() {
  const singleSelCard = (!uiState.activeSkill && uiState.selectedCardUids.length === 1) ? p.hand.find(x => x.uid === uiState.selectedCardUids[0]) : null;
  if (uiState.mode === 'skill_choice' && uiState.skillChoiceConfig) {
  hint = uiState.skillChoiceConfig.hint || '請選擇一項';
+ } else if (uiState.mode === 'skill_target' && uiState.targetSelectConfig) {
+ const baseH = uiState.targetSelectConfig.hint || '請點選目標武將框並按確定';
+ const pickedNames = uiState.selectedTargetIds
+ .map(id => game.players[id] ? game.players[id].name : '')
+ .filter(Boolean);
+ hint = pickedNames.length > 0 ? `${baseH}（已選：${pickedNames.join('、')}）` : baseH;
  } else if (uiState.mode === 'skill_confirm' && uiState.skillConfirmConfig) {
  hint = uiState.skillConfirmConfig.hint || '請選擇是否發動技能';
  } else if (uiState.mode === 'respond' && uiState.respondConfig) {
@@ -14735,7 +14888,7 @@ function renderPlayerDashboard() {
  const sc = c.color === 'red' ? 'text-red-600' : 'text-stone-900';
  const vm = getCardVisualMeta(c);
  const lockCls = lockInfo ? 'sgs-card-locked' : '';
- const dimCls = (!lockInfo && !usable && (uiState.mode === 'play' || uiState.mode === 'respond')) ? 'disabled' : '';
+ const dimCls = (!lockInfo && !usable && (uiState.mode === 'play' || uiState.mode === 'respond' || uiState.mode === 'skill_target')) ? 'disabled' : '';
  const respCls = (isRespondValid && !sel) ? 'respond-valid' : '';
  const fujiTag = c.fuji ? `<span class="absolute top-0.5 right-0.5 px-1 rounded bg-amber-500 text-black text-[8px] font-black z-[3]">符</span>` : '';
  const eqTag = isEquipped ? `<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-sky-600 text-white text-[8px] font-black shadow z-[3]">已裝備</span>` : '';
@@ -14761,7 +14914,7 @@ function renderPlayerDashboard() {
  const btnIgn = document.getElementById('btn-ignore-round');
  const choiceBox = document.getElementById('skill-choice-buttons');
  const isChoiceMode = (uiState.mode === 'skill_choice' && uiState.skillChoiceConfig);
- const showBar = (uiState.mode === 'play' || uiState.mode === 'discard' || uiState.mode === 'respond' || uiState.mode === 'skill_confirm' || isChoiceMode);
+ const showBar = (uiState.mode === 'play' || uiState.mode === 'discard' || uiState.mode === 'respond' || uiState.mode === 'skill_confirm' || uiState.mode === 'skill_target' || isChoiceMode);
  if (actionBar) actionBar.classList.toggle('hidden', !showBar);
  if (choiceBox) {
  if (isChoiceMode) {
@@ -14794,6 +14947,14 @@ function renderPlayerDashboard() {
  canConfirm = true;
  btnS.className = 'sgs-secondary-btn';
  btnS.textContent = uiState.skillConfirmConfig.cancelLabel || '取消';
+ btnS.disabled = false;
+ } else if (uiState.mode === 'skill_target' && uiState.targetSelectConfig) {
+ const minC = uiState.targetSelectConfig.minCount || 1;
+ const maxC = uiState.targetSelectConfig.maxCount || 1;
+ btnC.textContent = uiState.targetSelectConfig.confirmLabel || '確定';
+ canConfirm = (uiState.selectedTargetIds.length >= minC && uiState.selectedTargetIds.length <= maxC);
+ btnS.className = 'sgs-secondary-btn' + (uiState.targetSelectConfig.mandatory ? ' hidden' : '');
+ btnS.textContent = uiState.targetSelectConfig.cancelLabel || '取消';
  btnS.disabled = false;
  } else if (uiState.mode === 'respond' && uiState.respondConfig) {
  btnC.textContent = uiState.respondConfig.confirmLabel || '確定';
